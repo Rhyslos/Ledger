@@ -12,6 +12,9 @@
 //                                            checked together; the last one is the one run
 //   data-check="mistake"                     shows a mistake on purpose: `veer check` must find one,
 //                                            and its output is what `veer run` says
+//   data-check="hint"                        runs, but shows a hint on purpose: `veer check` must find
+//                                            no mistakes and at least one hint, and its output is what
+//                                            `veer check` says
 //   data-check="no"                          a fragment, not checked (keep these few)
 //   data-step="0.5"                          seconds per frame for `veer run --step` (0.25 if not)
 // and the block straight after it, when it's <pre data-lang="text" data-output>, is exactly what
@@ -97,6 +100,12 @@ export function checkVeerExamples(program, html = readFileSync(join(ROOT, "guide
           continue;
         }
         if (checked.code !== 0) { bad.push(`${where}: veer check found mistakes:\n${checked.text}`); continue; }
+        if (f.check === "hint") {
+          // Shown as `veer check` shows it: each hint, then "No mistakes found in …".
+          if (!/: Hint: /.test(checked.text)) bad.push(`${where}: should show a hint, but veer check found none.`);
+          else if (f.output != null && checked.text !== f.output) bad.push(`${where}: veer check says\n${checked.text}\n  but the guide shows\n${f.output}`);
+          continue;
+        }
         if (f.output == null) continue;
         const args = f.run === "test" ? ["test", "--step", f.step, f.file] : ["run", "--step", f.step, "--frames", "2000", f.file];
         const ran = veer(program, dir, args);

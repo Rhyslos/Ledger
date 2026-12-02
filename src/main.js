@@ -55,7 +55,7 @@ import { ansiToHtml, esc } from "./ansi.js";
 import { LANGS, langOf, dotOf, fenceLanguage } from "./langs.js";
 import { Keymap, keyString } from "./keys.js";
 import { settings, DEFAULTS, loadSettings, setSetting, initSettings, settingsHtml, applySettingsFind, wireSettings, isRecording, refreshSettingsTools, openInBrowser, browserApp, INSTALLS, INSTALL_FOR, installTool, findVeer, veerProgram } from "./settings.js";
-import { veerFolders, veerRoot, veerRel, parseVeerCheck, VEER_MISSING } from "./veer.js";
+import { veerFolders, veerRoot, veerRel, parseVeerCheck, veerSeverity, veerCheckSummary, VEER_MISSING } from "./veer.js";
 import { APP_NAME } from "./app.js";
 import { bracketColors, indentGuides, stickyScroll } from "./editorx.js";
 import { followBottom } from "./follow.js";
@@ -1635,6 +1635,8 @@ saveHooks.push((path, b) => { if (b.lang === "lust") lustCheck(path); if (b.lang
 // ---------- Veer: mistakes in the Problems list ----------
 // When a .vr file is opened or saved, `veer check --json` runs quietly on it (and on the project's
 // main.vr, which brings in the files it imports), and the mistakes become problems and squiggles.
+// Hints (Veer 0.10: things that might be wrong but don't stop the program) show in the lighter
+// info style, and aren't counted as errors.
 // Veer runs from the project folder, the nearest one up with a main.vr (veer's own rule), and
 // names files from there, so clicking a mistake opens the right file.
 const veerProjects = new Map(); // a .vr file -> { root, main } (main: the project's main.vr, if it has one)
@@ -1658,7 +1660,7 @@ async function veerCheck(path) {
   const results = await Promise.all(targets.map((t) => veerCheckOne(t, root)));
   return results[0];
 }
-/** Checks one file; gives its mistakes (or null when veer couldn't check it). */
+/** Checks one file; gives its mistakes and hints (or null when veer couldn't check it). */
 async function veerCheckOne(target, root) {
   const seq = (veerSeqs.get(target) || 0) + 1;
   veerSeqs.set(target, seq);
@@ -1680,7 +1682,7 @@ async function veerCheckOne(target, root) {
       while (end < text.length && /\w/.test(text[end]) && /\w/.test(text[c] || "")) end++;
     }
     if (!found.has(file)) found.set(file, []);
-    found.get(file).push({ range: { start: { line: l, character: c }, end: { line: l, character: end } }, severity: 1, message: m.message, source: "veer" });
+    found.get(file).push({ range: { start: { line: l, character: c }, end: { line: l, character: end } }, severity: veerSeverity(m.kind), message: m.message, source: "veer" });
   }
   for (const [t, m] of veerFound) if (t !== target) for (const f of found.keys()) m.delete(f);
   veerFound.set(target, found);
@@ -1709,8 +1711,9 @@ async function veerCheckNow() {
   if (!(await haveVeer())) return;
   const list = await veerCheck(path);
   if (list == null) { toast("Veer couldn't check " + base(path) + ". Is veer.exe in Settings › Veer the right one?", 6000); return; }
-  if (list.length) showPanel("problems", true);
-  else toast(`No mistakes in ${base(path)}.`);
+  const said = veerCheckSummary(list, base(path));
+  if (said.panel) showPanel("problems", true);
+  if (!said.panel || !list.some((m) => m.kind === "mistake")) toast(said.text);
 }
 
 // ---------- Live Server ----------
