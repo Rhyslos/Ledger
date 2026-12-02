@@ -223,7 +223,7 @@ export function pickVeer(setting, own) {
 }
 
 /** What to say when veer can't be found, and how to get it. */
-export const VEER_MISSING = "Ledger can't find Veer (veer.exe). Download it from github.com/Rhyslos/veer/releases, then put the full path to veer.exe in Settings › Veer.";
+export const VEER_MISSING = "Ledger can't find Veer (veer.exe). Press Install Veer in Settings › Veer and Ledger downloads it for you, or download it yourself from github.com/Rhyslos/veer/releases and put the full path to veer.exe there.";
 
 /**
  * The folders that could be a Veer file's project folder, nearest first: its own folder and every
@@ -327,4 +327,124 @@ export function parseVeerTests(text) {
 /** The whole failure of a test as the Tests panel shows it: what it printed, then what went wrong. */
 export function veerFailure(t) {
   return [...t.printed.map((l) => "| " + l), t.message].filter(Boolean).join("\n");
+}
+
+// ----- installing and updating Veer (step L3) -----
+// Settings › Veer downloads Veer's ready-made release from GitHub: the zip for this computer,
+// checked against the release's SHA256SUMS, with veer.exe unpacked into Ledger's own data folder
+// (VEER_OWN). What's below picks the release and reads its checksums; settings.js asks GitHub
+// and the backend (install_veer) downloads, checks and swaps the file in.
+
+/** Veer's releases, newest first. Versions below 1.0 are pre-releases, which GitHub's "latest" skips. */
+export const VEER_RELEASES = "https://api.github.com/repos/Rhyslos/veer/releases?per_page=30";
+/** Where every Veer zip must come from: the backend refuses any other address. */
+export const VEER_DOWNLOADS = "https://github.com/Rhyslos/veer/releases/download/";
+
+/** The version in what `veer --version` says ("Veer 0.9.0"), or "" when it doesn't say one. */
+export function veerVersion(text) {
+  return /\b(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/.exec(String(text ?? ""))?.[1] ?? "";
+}
+
+/**
+ * Compares two versions like 0.9.0 and 1.0.0-beta.1: below 0 when a is older, above 0 when newer,
+ * 0 when the same. A test label makes a version older than the same one without it
+ * (1.0.0-beta.1 comes before 1.0.0), as Veer's releases treat it.
+ */
+export function compareVersions(a, b) {
+  const split = (v) => {
+    const [main, ...label] = String(v ?? "").trim().replace(/^v/i, "").split("-");
+    return { nums: main.split(".").map((n) => parseInt(n, 10) || 0), label: label.join("-") };
+  };
+  const x = split(a), y = split(b);
+  for (let i = 0; i < Math.max(x.nums.length, y.nums.length, 3); i++) {
+    const d = (x.nums[i] || 0) - (y.nums[i] || 0);
+    if (d) return Math.sign(d);
+  }
+  if (x.label === y.label) return 0;
+  if (!x.label) return 1;
+  if (!y.label) return -1;
+  // Both have labels (beta.1, beta.2, rc.1): part by part, numbers as numbers.
+  const p = x.label.split("."), q = y.label.split(".");
+  for (let i = 0; i < Math.max(p.length, q.length); i++) {
+    if (p[i] === undefined) return -1;
+    if (q[i] === undefined) return 1;
+    const m = /^\d+$/.test(p[i]), n = /^\d+$/.test(q[i]);
+    const d = m && n ? +p[i] - +q[i] : m ? -1 : n ? 1 : p[i] < q[i] ? -1 : p[i] > q[i] ? 1 : 0;
+    if (d) return Math.sign(d);
+  }
+  return 0;
+}
+
+/** The zip a Veer release holds for this computer: veer-0.9.0-windows-x64.zip (or linux-x64). */
+export const veerZipName = (version, windows) => `veer-${version}-${windows ? "windows" : "linux"}-x64.zip`;
+
+/**
+ * The newest Veer release in GitHub's list of releases (pre-releases count; drafts don't) that has
+ * this computer's zip and SHA256SUMS: { version, tag, zip, zipUrl, sumsUrl }, or null when there's
+ * none yet.
+ */
+export function newestVeerRelease(list, windows) {
+  let best = null;
+  for (const r of Array.isArray(list) ? list : []) {
+    if (!r || r.draft) continue;
+    const m = /^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(String(r.tag_name ?? ""));
+    if (!m) continue;
+    const version = m[1], zip = veerZipName(version, windows);
+    const assets = Array.isArray(r.assets) ? r.assets : [];
+    const z = assets.find((a) => a?.name === zip), s = assets.find((a) => a?.name === "SHA256SUMS");
+    if (!z?.browser_download_url || !s?.browser_download_url) continue;
+    if (best && compareVersions(version, best.version) <= 0) continue;
+    best = { version, tag: r.tag_name, zip, zipUrl: z.browser_download_url, sumsUrl: s.browser_download_url };
+  }
+  return best;
+}
+
+/**
+ * SHA256SUMS as written by sha256sum: one "checksum  file name" per line (a * before the name
+ * means it was read as binary). Gives a Map from file name to checksum, in small letters.
+ */
+export function parseSums(text) {
+  const out = new Map();
+  for (const line of String(text ?? "").replace(/\r/g, "").split("\n")) {
+    const m = /^([0-9a-fA-F]{64}) [ *](.+)$/.exec(line.trim());
+    if (m) out.set(m[2].trim().replace(/^\.\//, ""), m[1].toLowerCase());
+  }
+  return out;
+}
+
+// What to say when getting Veer goes wrong, each with what to do next.
+export const VEER_GET = {
+  offline: "Ledger couldn't reach GitHub to look for Veer. Check you're online (and, at work or school, that Windows' proxy setting is right), then try again.",
+  none: "Veer hasn't been released yet, so there's nothing to download. Once its first release is out on github.com/Rhyslos/veer/releases, Install Veer here will get it.",
+  noSums: "The newest Veer release has no checksum for its zip, so Ledger won't install it unchecked. Try again later, or tell the Veer project.",
+  busy: "Veer is running (a program or the tests). Stop it first, then install the new Veer.",
+};
+
+/**
+ * Finds the newest Veer release and its checksum, asking GitHub with `get(url)` (which gives the
+ * page's text or throws). Gives { version, zip, zipUrl, sha256 }, or throws an Error whose message
+ * says in plain words what went wrong and what to do.
+ */
+export async function findVeerRelease(get, windows) {
+  let list;
+  try { list = JSON.parse(await get(VEER_RELEASES)); } catch { throw new Error(VEER_GET.offline); }
+  const r = newestVeerRelease(list, windows);
+  if (!r) throw new Error(VEER_GET.none);
+  if (!r.zipUrl.startsWith(VEER_DOWNLOADS)) throw new Error(VEER_GET.none);
+  let sums;
+  try { sums = parseSums(await get(r.sumsUrl)); } catch { throw new Error(VEER_GET.offline); }
+  const sha256 = sums.get(r.zip);
+  if (!sha256) throw new Error(VEER_GET.noSums);
+  return { version: r.version, zip: r.zip, zipUrl: r.zipUrl, sha256 };
+}
+
+/**
+ * What Settings › Veer offers: "install" when no Veer is found, "update" when a newer release than
+ * the installed version is out (or the installed one doesn't say its version), and "" when it's up
+ * to date or nothing newer is known.
+ */
+export function veerOffer(found, installed, newest) {
+  if (!found) return "install";
+  if (!newest) return "";
+  return !installed || compareVersions(newest, installed) > 0 ? "update" : "";
 }

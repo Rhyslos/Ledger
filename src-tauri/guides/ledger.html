@@ -952,9 +952,9 @@ td pre.code { margin: 0.2em 0; }
 <li>Every time you open or save a <code>.vr</code> file, Ledger checks it quietly with <code>veer check</code>, along with the project's <code>main.vr</code>, and the mistakes show up in Problems and as squiggles. Clicking one opens the right file at the right line. <strong>Check</strong> (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>) does the same at once and opens Problems, or says there are no mistakes. Checking works in restricted mode too, since it runs none of your code.</li>
 <li><strong>Test</strong> runs the tests in the <a href="#tests">Tests panel</a>: each <code>test "what it shows" { … }</code> is listed under its file, marked passed or failed, and a failed one shows what it printed, what went wrong and the line, which you can click. <strong>Tests: create a test for this file</strong> adds a test block above the file's <code>end</code>.</li>
 <li>A Veer project is the nearest folder with a <code>main.vr</code> in it, from the file's folder up, the same rule Veer follows. Veer runs from there, so the files it imports and its saves are found.</li>
-<li>Ledger needs <code>veer.exe</code>. Leave Settings › Veer empty and Ledger finds it: a copy Ledger installed, or else <code>veer</code> on PATH. Or put the full path to <code>veer.exe</code> there. When Veer isn't found, Ledger says so and how to get it (from <a href="https://github.com/Rhyslos/veer/releases">Veer's releases</a>).</li>
+<li>Ledger needs <code>veer.exe</code>. Leave Settings › Veer empty and Ledger finds it: a copy Ledger installed, or else <code>veer</code> on PATH. Or put the full path to <code>veer.exe</code> there. When Veer isn't found, Ledger says so and how to get it.</li>
+<li><strong>Install Veer</strong> in Settings › Veer gets it for you, and <strong>Update Veer</strong> appears there when a newer Veer is out. Settings › Veer shows the version you have and the newest one on <a href="https://github.com/Rhyslos/veer/releases">Veer's releases</a> (<strong>Look again</strong> asks once more). Ledger downloads the ready-made Veer for your computer, checks it against the checksums published with the release (a long number worked out from every byte, so a download that was cut short or changed on the way is caught and not used), and keeps <code>veer.exe</code> in its own folder; nothing is compiled. The new Veer is saved beside the old one and only then swapped in, so if anything goes wrong the old one keeps working. It won't update while Veer is running (a program or the tests): stop it first.</li>
 </ul>
-<p>Installing and updating Veer from Settings › Veer comes next.</p>
 </section>
 
 <section id="godot">
@@ -1108,6 +1108,7 @@ td pre.code { margin: 0.2em 0; }
 <li><strong>A debugged program waits for input:</strong> it can't be typed to; set its input under <a href="#run-options">Arguments and input</a>, or use Run.</li>
 <li><strong>The browser doesn't open for Go Live:</strong> check Settings › Web's browser, or pick Windows default.</li>
 <li><strong>Lust isn't found:</strong> Settings › Lust › Install Lust, or set the path to your <code>lust.exe</code>. Building Lust programs needs Rust too.</li>
+<li><strong>Veer isn't found:</strong> Settings › Veer › Install Veer. If it says Veer hasn't been released yet, there's nothing to download until its first release is out; if it can't reach GitHub, check you're online and press <strong>Look again</strong>.</li>
 <li><strong>Deleting from the explorer</strong> moves files to the Recycle Bin, so they can come back.</li>
 <li><strong>Lost a change?</strong> <a href="#history">Local history</a> keeps the last 50 saves of every file.</li>
 </ul>
