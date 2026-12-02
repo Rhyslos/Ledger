@@ -1,6 +1,6 @@
 <section class="chapter" id="welcome">
 <h1><span class="logo" aria-hidden="true"></span>Ledger User Guide</h1>
-<p class="lead">Ledger is a code editor for Rust, C#, Godot, web projects, Lua and Lust. This guide walks through every part of it, with the keys for each. Everything in Ledger can be done from the keyboard.</p>
+<p class="lead">Ledger is a code editor for Rust, C#, Godot, web projects, Lua, Lust and Veer. This guide walks through every part of it, with the keys for each. Everything in Ledger can be done from the keyboard.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything, or pick a chapter on the left. Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
 <p><strong>Ledger has no AI in it, and never will.</strong> No assistant, no chat panel, no generated code, nothing sent off to a model. What's in your files is what you wrote.</p>
@@ -75,6 +75,7 @@
 <tr><td>TypeScript program</td><td>Plain TypeScript on Node.js: <code>tsc</code> turns <code>src/</code> into <code>dist/</code> and node runs it</td></tr>
 <tr><td>Node.js, Lua</td><td>A program to run with <kbd>F5</kbd></td></tr>
 <tr><td>Lust program, LustScript</td><td>A <code>main.lst</code> (or <code>.lsc</code>); a Lust program can start with a window and a piece in <code>ui/</code></td></tr>
+<tr><td>Veer program</td><td>A folder with a small <code>main.vr</code></td></tr>
 <tr><td>Rust</td><td>A <code>cargo</code> program or library</td></tr>
 <tr><td>C#</td><td>Any dotnet template: console, class library, Web API, Blazor, MVC, worker, WPF, test projects and more</td></tr>
 </tbody>
@@ -425,6 +426,18 @@
 <li>Ledger needs <code>lust.exe</code>: <strong>Install Lust</strong> in Settings › Lust runs Lust's installer, and <strong>Update Lust</strong> runs <code>lust update</code>. Both get a ready-made <code>lust.exe</code> from Lust's releases, so nothing is compiled. Or set the path to one you have.</li>
 </ul>
 <p>Everything about the language itself is in the <a href="lust.html#welcome">Lust language guide</a>.</p>
+</section>
+
+<section id="veer">
+<h3>Veer</h3>
+<p>Veer is the new game-first language after Lust. Ledger is learning it in steps; so far:</p>
+<ul>
+<li><code>.vr</code> files get Veer's own colours: green for the words that give a program its shape (<code>module</code>, <code>method</code>, <code>has</code>…) and a softer green for questions, loops and waiting (<code>is</code>, <code>loop</code>, <code>wait</code>…); blue for states (the word <code>state</code>, a state's name and its options) and for values (text, numbers, <code>true</code>, <code>nothing</code>). Values inside text, like <code>"{name} has {hp} hp"</code>, are coloured as code.</li>
+<li>Completion offers Veer's words, and after <code>Maths.</code>, <code>Random.</code>, <code>Save.</code> or <code>Ease.</code>, what's in them.</li>
+<li>Veer files have their own <strong>Vr</strong> icon, and the installer makes them open in Ledger.</li>
+<li><strong>New project › Veer program</strong> makes a folder with a small <code>main.vr</code>.</li>
+</ul>
+<p>Mistakes as you type, Run and Test come next.</p>
 </section>
 
 <section id="godot">

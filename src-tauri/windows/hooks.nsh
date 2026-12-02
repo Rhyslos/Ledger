@@ -3,6 +3,7 @@
 ; Tauri's file associations (bundle.fileAssociations in tauri.conf.json) give
 ; Lust files Ledger's own icon. This swaps in each kind's own: Lt for programs
 ; (.lst, and Lust 1's .lust), Ls for LustScript (.lsc), Lq for LustQL (.lql).
+; Veer files (.vr) get Vr.
 ; They're installed next to Ledger.exe. Then Explorer is told to refresh its icons.
 
 ; "Open with Ledger" in Explorer's right-click menu: on files, on folders, and on the empty
@@ -20,6 +21,7 @@
   WriteRegStr SHCTX "Software\Classes\Lust.Program\DefaultIcon" "" "$INSTDIR\lst.ico"
   WriteRegStr SHCTX "Software\Classes\Lust.Script\DefaultIcon" "" "$INSTDIR\lsc.ico"
   WriteRegStr SHCTX "Software\Classes\Lust.Query\DefaultIcon" "" "$INSTDIR\lql.ico"
+  WriteRegStr SHCTX "Software\Classes\Veer.Program\DefaultIcon" "" "$INSTDIR\vr.ico"
   ; Older Ledgers put every Lust file under one kind, with the L# icon.
   DeleteRegKey SHCTX "Software\Classes\Lust.Source"
   ReadRegStr $0 HKCU "Software\Ledger" "NoShellMenu"

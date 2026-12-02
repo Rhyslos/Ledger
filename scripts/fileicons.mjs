@@ -33,5 +33,7 @@ copyFileSync(join(pkg, "LICENSE"), join(dir, "LICENSE.txt"));
 copyFileSync("src/assets/lust-lst.svg", join(dir, "lust.svg"));
 copyFileSync("src/assets/lust-lsc.svg", join(dir, "lust-script.svg"));
 copyFileSync("src/assets/lust-lql.svg", join(dir, "lust-query.svg"));
+// Veer's own icon: Vr.
+copyFileSync("src/assets/veer-vr.svg", join(dir, "veer.svg"));
 writeFileSync("src/fileicons.json", JSON.stringify(out));
 console.log(`${n} icons in ${dir}, map in src/fileicons.json`);
