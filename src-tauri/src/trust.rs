@@ -29,6 +29,8 @@ pub fn safe_program(program: &str, args: &[String]) -> bool {
     match stem.as_str() {
         // Lust's checker and translators only read the program (Lust has no build scripts or macros).
         "lust" => matches!(first, "check" | "lua" | "rust"),
+        // Veer's checker only reads the program; run and test run it.
+        "veer" => matches!(first, "check" | "--version"),
         "dotnet" => first == "--list-sdks" || first == "--version",
         // Formatting text Ledger hands it (stdin to stdout): rustfmt runs none of the project's
         // code, only reads rustfmt.toml. Only that exact form.
@@ -193,6 +195,9 @@ mod tests {
         let a = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert!(safe_program("C:/tools/lust.exe", &a(&["check", "main.lst"])));
         assert!(!safe_program("lust", &a(&["run", "main.lst"])));
+        assert!(safe_program("C:/Users/me/AppData/Local/Ledger/veer/veer.exe", &a(&["check", "--json", "main.vr"])));
+        assert!(!safe_program("veer", &a(&["run", "main.vr"])));
+        assert!(!safe_program("veer", &a(&["test", "hero.vr"])));
         assert!(!safe_program("node", &a(&["-e", "x"])));
         assert!(!safe_program("cargo", &a(&["test"])));
         assert!(safe_program("rustfmt", &a(&["--emit", "stdout", "--edition", "2021"])));

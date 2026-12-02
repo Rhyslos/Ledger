@@ -6,6 +6,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { keyString, showKey } from "./keys.js";
 import { esc } from "./ansi.js";
 import { parseSdks, parseRuntimes, parseWorkloads, globalJsonProblem } from "./dotnetsdk.js";
+import { appLocalDataDir } from "@tauri-apps/api/path";
+import { VEER_OWN, pickVeer } from "./veer.js";
 
 export const DEFAULTS = {
   theme: "system",
@@ -53,6 +55,7 @@ export const DEFAULTS = {
   csharpArgs: "",
   godot: "",
   lust: "lust",
+  veer: "", // empty: the veer.exe Ledger installed, else veer on PATH
   lua: "lua",
   luaVersion: "Lua 5.4",
   luaServer: "",
@@ -195,6 +198,18 @@ export function openInBrowser(url) {
 
 export const refreshSettingsTools = () => refreshTools();
 
+// Veer: Settings › Veer's path when one is set; otherwise a veer.exe Ledger installed in its own
+// data folder (Install Veer, coming in Settings › Veer, puts it there); otherwise veer on PATH.
+let veerOwn = null;
+export async function findVeer() {
+  try {
+    const p = (await appLocalDataDir()).replace(/\\/g, "/").replace(/\/$/, "") + "/" + VEER_OWN(navigator.userAgent.includes("Windows"));
+    veerOwn = (await invoke("file_stats", { paths: [p] }))[0] != null ? p : null;
+  } catch { veerOwn = null; }
+  return veerOwn;
+}
+export const veerProgram = () => pickVeer(settings.veer, veerOwn);
+
 async function refreshTools() {
   const names = { ef: "dotnet-ef", roslyn: "roslyn-language-server", cargo: "cargo", ra: settings.rustAnalyzer || "rust-analyzer", dotnet: "dotnet", cs: settings.csharpServer || "csharp-ls", godot: settings.godot, git: "git", lust: settings.lust || "lust", lua: settings.lua || "lua", node: "node", rust: "cargo", tsls: "typescript-language-server", htmlls: "vscode-html-language-server", luals: settings.luaServer || "lua-language-server" };
   const out = {};
@@ -203,6 +218,9 @@ async function refreshTools() {
   out.netcoredbg = await ctx.debuggerFor?.("csharp").catch(() => null);
   // Which .NET SDKs are installed ("10.0.100 [C:\\Program Files\\dotnet\\sdk]" per line): csharp-ls needs 10.
   // "Lust 2.0.0-alpha.17", shown in Settings › Lust.
+  await findVeer();
+  out.veer = await invoke("tool_info", { name: veerProgram() }).catch(() => null);
+  out.veerVersion = out.veer ? ((await invoke("run_capture", { cwd: ".", program: veerProgram(), args: ["--version"] }).catch(() => null))?.out || "").trim() : "";
   out.lustVersion = out.lust ? ((await invoke("run_capture", { cwd: ".", program: settings.lust || "lust", args: ["version"] }).catch(() => null))?.out || "").trim() : "";
   out.shellMenu = await invoke("shell_menu_state").catch(() => false);
   out.tsserver = await invoke("global_tsserver").catch(() => null);
@@ -371,6 +389,10 @@ export function settingsHtml() {
       ${row("lust", text("sLustPath", "lust", "lust") + `<div class="tool">${tools.lustVersion ? esc(tools.lustVersion) + " · " : ""}${found(tools.lust, 'Use <b>Install Lust</b> below, or put the full path to lust.exe here.')}</div><div class="bar"><button class="btn" data-act="lust-install">${tools.lust ? "Update" : "Install"} Lust</button></div>`, "On Windows, Install runs Lust's installer from github.com/Rhyslos/Lust and Update runs lust update: both get a ready-made lust.exe, with nothing to compile. Building programs (Build) also needs Rust. Elsewhere, Install builds Lust with Rust. Runs Lust files, .lst and .lsc (Run, Check, Build), and checks them for mistakes when you save. A name on PATH or a full path to lust.exe.", "sLustPath")}
     </section>
 
+    <section aria-labelledby="sVeer"><h2 id="sVeer">Veer</h2>
+      ${row("veer", text("sVeerPath", "veer", "Find it for me") + `<div class="tool">${tools.veerVersion ? esc(tools.veerVersion) + " · " : ""}${found(tools.veer, 'Download veer.exe from <a href="https://github.com/Rhyslos/veer/releases" target="_blank">github.com/Rhyslos/veer/releases</a>, then put its full path here.')}</div>`, "Runs Veer files, .vr (Run, Check and the Tests panel), and checks them for mistakes when you save. Leave it empty and Ledger finds Veer for you: the copy Ledger installed, or else veer on PATH. Or put the full path to veer.exe here.", "sVeerPath")}
+    </section>
+
     <section aria-labelledby="sLua"><h2 id="sLua">Lua</h2>
       ${row("lua", text("sLuaPath", "lua", "lua") + `<div class="tool">${found(tools.lua, 'Install Lua from <a href="https://luabinaries.sourceforge.net" target="_blank">luabinaries</a> (or <code>winget install DEVCOM.Lua</code>), then put its name or full path here. Some installs call it lua54.exe.')}</div>`, "Runs .lua files with Run (F5). A name on PATH or a full path.", "sLuaPath")}
       ${row("Lua version", select("sLuaVer", "luaVersion", [["Lua 5.4", "Lua 5.4"], ["Lua 5.3", "Lua 5.3"], ["Lua 5.2", "Lua 5.2"], ["Lua 5.1", "Lua 5.1"], ["LuaJIT", "LuaJIT"]]), "Which Lua the language server checks your code against.", "sLuaVer")}
@@ -425,7 +447,7 @@ export function wireSettings(root, redraw) {
     if (el.type === "number") { v = parseFloat(v); if (!isFinite(v)) return; v = Math.min(+el.max || 99, Math.max(+el.min || 1, v)); }
     if (key === "tabSize") v = +v;
     setSetting(key, v);
-    if (["rustAnalyzer", "csharpServer", "godot", "debugRust", "debugCsharp", "lust"].includes(key)) refreshTools().then(() => rerender(true));
+    if (["rustAnalyzer", "csharpServer", "godot", "debugRust", "debugCsharp", "lust", "veer"].includes(key)) refreshTools().then(() => rerender(true));
     if (key === "csharpKind") rerender(true);
   };
   root.oninput = (ev) => {

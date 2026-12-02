@@ -1,4 +1,4 @@
-// Tests panel for Rust, C# and Lust: finds the tests in the folder, runs all of them, one file or
+// Tests panel for Rust, C#, Lust and Veer: finds the tests in the folder, runs all of them, one file or
 // one test, and shows what passed and failed, with the failure message and where it happened.
 // Results also show next to each test in the editor (✓, ✗), and clicking the mark runs that test.
 //
@@ -6,10 +6,13 @@
 //   C#    [Fact], [Theory], [Test], [TestCase], [TestMethod]; runs dotnet test with a TRX report.
 //   Lust  any .lst or .lsc with a .out or .err next to it (what it should print, or the mistakes
 //         it should report); runs lust test.
+//   Veer  each test "what it shows" { … } in a .vr file; runs veer test on the file, from its
+//         project folder, and reads its "passed:" and "failed:" lines.
 import { gutter, GutterMarker, Decoration, EditorView } from "@codemirror/view";
 import { StateField, StateEffect, RangeSet } from "@codemirror/state";
 import { on } from "./win.js";
 import { parseCobertura, coveredPercent } from "./coverage.js";
+import { veerTestsIn, parseVeerTests, veerFailure, veerRel, VEER_MISSING } from "./veer.js";
 
 export function initTests(app) {
   const { S, invoke, esc, toast, choose, norm, join, base, parent, isUnder } = app;
@@ -105,6 +108,16 @@ export function initTests(app) {
       if (!/\.ls[tc]$/i.test(f)) continue;
       const stem = f.replace(/\.ls[tc]$/i, "");
       if (has.has(norm(stem + ".out")) || has.has(norm(stem + ".err"))) add({ id: "lust:" + norm(f), kind: "lust", root: parent(f), file: norm(f), line: 0, name: base(f), label: base(f) });
+    }
+    // Veer: test "…" { } blocks in .vr files.
+    const vr = files.filter((f) => /\.vr$/i.test(f) && !/[\\/](target|node_modules)[\\/]/.test(f));
+    for (let i = 0; i < Math.min(vr.length, 3000); i += 40) {
+      await Promise.all(vr.slice(i, i + 40).map(async (f) => {
+        let text;
+        try { text = S.bufs.get(norm(f))?.state.doc.toString() ?? (await invoke("read_file", { path: f })); } catch { return; }
+        if (!/\btest\s+"/.test(text)) return;
+        for (const t of veerTestsIn(text)) add({ id: "veer:" + norm(f) + ":" + t.name, kind: "veer", root: null, file: norm(f), line: t.line, name: t.name, label: t.name });
+      }));
     }
     const code = files.filter((f) => /\.(rs|cs)$/i.test(f) && !/[\\/](target|bin|obj|node_modules)[\\/]/.test(f));
     const crates = new Set(files.filter((f) => base(f) === "Cargo.toml").map(parent));
@@ -267,9 +280,34 @@ export function initTests(app) {
     }
   }
 
+  // Each file runs on its own (veer test has no way to pick one test), from its project folder,
+  // and only the tests asked for take the results.
+  async function runVeer(list) {
+    if (!(await app.haveVeer())) { note = VEER_MISSING; return; }
+    for (const file of new Set(list.map((t) => t.file))) {
+      const mine = list.filter((t) => t.file === file);
+      const { root } = await app.veerProjectOf(file);
+      const r = await capture(root, app.veerProgram(), ["test", veerRel(root, file)]);
+      const text = (r.out || "") + "\n" + (r.err || "");
+      const found = parseVeerTests(text).find((x) => norm(join(root, x.file)) === file) || parseVeerTests(text)[0];
+      if (!found) { note = "Veer couldn't run the tests in " + base(file) + ":\n" + text.trim().split("\n").slice(0, 14).join("\n"); continue; }
+      if (found.mistakes.length) {
+        // The file has mistakes, so none of its tests ran: each shows the mistakes.
+        const m = found.mistakes[0];
+        for (const t of mine) set(t, "fail", { message: "This file has mistakes, so its tests didn't run:\n" + found.mistakes.map((x) => `${x.file}, line ${x.line}: ${x.message}`).join("\n"), at: { file: norm(join(root, m.file)), line: m.line - 1 } });
+        continue;
+      }
+      for (const t of mine) {
+        const v = found.tests.find((x) => x.line === t.line + 1 && x.name === t.name) || found.tests.find((x) => x.name === t.name);
+        if (!v) continue;
+        set(t, v.passed ? "pass" : "fail", { message: v.passed ? "" : veerFailure(v), at: v.at ? { file: norm(join(root, v.at.file)), line: v.at.line - 1 } : null, output: v.passed ? v.printed.join("\n") : "" }); // a failure's message starts with what it printed
+      }
+    }
+  }
+
   async function run(list, cover = false) {
     if (running) { toast("Tests are already running."); return; }
-    if (!list.length) { toast(tests.size ? "No tests to run there." : "No Rust, C# or Lust tests found in this folder."); return; }
+    if (!list.length) { toast(tests.size ? "No tests to run there." : "No Rust, C#, Lust or Veer tests found in this folder."); return; }
     if (!(await app.ensureTrusted("Running tests"))) return;
     running = true; stopped = false; note = ""; ran = true; log = [];
     await app.saveAll();
@@ -284,10 +322,11 @@ export function initTests(app) {
         try {
           if (kind === "rust") await runRust(g[0].root, g);
           else if (kind === "cs") await runCs(g[0].root, g, cover);
+          else if (kind === "veer") await runVeer(g);
           else await runLust(g);
         } catch (e) {
           if (stopped) break;
-          note = `Couldn't run the ${kind === "cs" ? "C#" : kind === "rust" ? "Rust" : "Lust"} tests: ${e}`;
+          note = `Couldn't run the ${{ cs: "C#", rust: "Rust", veer: "Veer" }[kind] || "Lust"} tests: ${e}`;
         }
         if (stopped) break;
       }
@@ -352,7 +391,7 @@ export function initTests(app) {
         ${ts.map((t) => `<div class="trow t-${t.status}" data-tid="${esc(t.id)}" tabindex="-1" title="${esc(t.name)}"><span class="tico">${ICON[t.status]}</span><span class="tname">${esc(t.label)}</span>${(t.traits || []).map((x) => `<span class="ttrait">${esc(x.replace(/^Category=/, ""))}</span>`).join("")}${t.ms != null ? `<span class="tms">${t.ms} ms</span>` : ""}${t.output ? `<button class="ibtn tob${openOut.has(t.id) ? " on" : ""}" data-tout="${esc(t.id)}" title="What the test printed" aria-label="Output of ${esc(t.label)}">≡</button>` : ""}${t.kind === "cs" ? `<button class="ibtn" data-tdbg="${esc(t.id)}" title="Debug this test" aria-label="Debug ${esc(t.label)}">${BUG}</button>` : ""}<button class="ibtn" data-trun="${esc(t.id)}" title="Run this test" aria-label="Run ${esc(t.label)}">▶</button></div>
           ${t.output && openOut.has(t.id) ? `<pre class="tmsg tout">${esc(t.output)}</pre>` : ""}
           ${t.status === "fail" && t.message ? `<pre class="tmsg" data-tid="${esc(t.id)}">${esc(t.message)}${t.at ? `\n<a data-at="${esc(t.id)}">${esc(app.rel(t.at.file))}:${t.at.line + 1}</a>` : ""}</pre>` : ""}`).join("")}`).join("")
-        : everything.length ? `<p class="hint" style="padding:10px">No test matches the filter.</p>` : `<p class="hint" style="padding:10px">No tests found yet. Rust: #[test] functions. C#: [Fact], [Test] or [TestMethod] in a test project. Lust: a program with a .out file next to it (what it should print), or a .err with the mistakes it should report. “Tests: create a test for this file” makes one.</p>`}`;
+        : everything.length ? `<p class="hint" style="padding:10px">No test matches the filter.</p>` : `<p class="hint" style="padding:10px">No tests found yet. Rust: #[test] functions. C#: [Fact], [Test] or [TestMethod] in a test project. Lust: a program with a .out file next to it (what it should print), or a .err with the mistakes it should report. Veer: test "what it shows" { … } in a .vr file. “Tests: create a test for this file” makes one.</p>`}`;
     if (focused) { const f = el.querySelector(".tfilter"); f.focus(); f.setSelectionRange(...focused); }
   }
   const BUG = `<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="9.2" rx="3.6" ry="4.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 5v8.5M4.4 8H1.8M14.2 8h-2.6M5.6 5.4L4 3.6M10.4 5.4L12 3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
@@ -459,7 +498,7 @@ export function initTests(app) {
 
   // Saving a file finds its tests again (new ones, renamed ones, moved lines).
   let findT = null;
-  app.saveHooks.push((path) => { if (/\.(rs|cs|lst|lsc|out|err)$/i.test(path) && tests.size) { clearTimeout(findT); findT = setTimeout(discover, 300); } });
+  app.saveHooks.push((path) => { if (/\.(rs|cs|lst|lsc|vr|out|err)$/i.test(path) && tests.size) { clearTimeout(findT); findT = setTimeout(discover, 300); } });
   app.folderHooks.push(() => { tests.clear(); ran = false; note = ""; filter = ""; openOut.clear(); coverage = null; covAll(); render(); });
 
   // ---------- making tests ----------
@@ -469,7 +508,8 @@ export function initTests(app) {
     if (/\.rs$/i.test(path)) return rustTest(path, b);
     if (/\.cs$/i.test(path)) return csTest(path, b);
     if (/\.ls[tc]$/i.test(path)) return lustTest(path);
-    toast("Tests can be made for Rust, C# and Lust files.");
+    if (/\.vr$/i.test(path)) return veerTest(path, b);
+    toast("Tests can be made for Rust, C#, Lust and Veer files.");
   }
   async function rustTest(path, b) {
     const text = b.state.doc.toString();
@@ -519,6 +559,17 @@ export function initTests(app) {
       ...(sln ? [{ label: "dotnet sln add", program: "dotnet", args: ["sln", sln, "add", testCsproj], cwd: where }] : []),
     ];
     app.startSteps(steps, async () => { await app.refreshTree(); await app.loadFiles(true); framework = "xunit"; make(testCsproj); });
+  }
+  // Veer: a test block just above the file's last `end`, with the cursor inside it.
+  function veerTest(path, b) {
+    const text = b.state.doc.toString();
+    const m = /(^|\n)[ \t]*end[ \t]*(\r?\n\s*)?$/.exec(text);
+    const at = m ? m.index + m[1].length : text.length;
+    const insert = `${at && !text.slice(0, at).endsWith("\n") ? "\n" : ""}test "it works" {\n    assert true;\n}\n${m ? "" : "end\n"}`;
+    app.dispatchBuf(path, { changes: { from: at, insert } });
+    const line = text.slice(0, at).split("\n").length - (at && !text.slice(0, at).endsWith("\n") ? 0 : 1);
+    app.openFile(path, { line, character: 6 });
+    toast("Write what the test checks with assert, then save: it shows in the Tests panel.", 6000);
   }
   async function lustTest(path) {
     const lust = app.settings.lust || "lust";

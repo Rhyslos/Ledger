@@ -871,7 +871,7 @@ td pre.code { margin: 0.2em 0; }
 <section id="tests">
 <h3>The Tests panel</h3>
 <ul>
-<li>Finds Rust, C# and Lust tests. Run all of them, the failed ones, a file, or one test; the output shows live with a Stop button.</li>
+<li>Finds Rust, C#, Lust and Veer tests (Veer's are the <code>test "…" { }</code> blocks in <code>.vr</code> files). Run all of them, the failed ones, a file, or one test; the output shows live with a Stop button.</li>
 <li>Each failure shows its message and line, and results are marked next to each test in the editor. ▶ Run test and Debug sit above each Rust and C# test and above <code>main</code>.</li>
 <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F10</kbd> and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F9</kbd> run or debug the test at the cursor.</li>
 <li>Filter by name or category (<code>Category=Fast</code>). <strong>Coverage</strong> runs the C# tests with coverlet and marks the lines that ran. <strong>Tests: create a test for this file</strong> gets you started.</li>
@@ -948,8 +948,13 @@ td pre.code { margin: 0.2em 0; }
 <li>Completion offers Veer's words, and after <code>Maths.</code>, <code>Random.</code>, <code>Save.</code> or <code>Ease.</code>, what's in them.</li>
 <li>Veer files have their own <strong>Vr</strong> icon, and the installer makes them open in Ledger.</li>
 <li><strong>New project › Veer program</strong> makes a folder with a small <code>main.vr</code>.</li>
+<li><strong>Run</strong> (<kbd>F5</kbd>) runs the project's <code>main.vr</code> with <code>veer run</code>, or the open file when the project has no <code>main.vr</code>. Its output shows in the panel, and a place Veer names (<code>hero.vr, line 14</code>) opens when you click it. A Veer game runs frame after frame until nothing is left to happen, so one whose <code>update</code> always runs goes on until you press <strong>Stop</strong> (<kbd>Shift</kbd>+<kbd>F5</kbd>).</li>
+<li>Every time you open or save a <code>.vr</code> file, Ledger checks it quietly with <code>veer check</code>, along with the project's <code>main.vr</code>, and the mistakes show up in Problems and as squiggles. Clicking one opens the right file at the right line. <strong>Check</strong> (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd>) does the same at once and opens Problems, or says there are no mistakes. Checking works in restricted mode too, since it runs none of your code.</li>
+<li><strong>Test</strong> runs the tests in the <a href="#tests">Tests panel</a>: each <code>test "what it shows" { … }</code> is listed under its file, marked passed or failed, and a failed one shows what it printed, what went wrong and the line, which you can click. <strong>Tests: create a test for this file</strong> adds a test block above the file's <code>end</code>.</li>
+<li>A Veer project is the nearest folder with a <code>main.vr</code> in it, from the file's folder up, the same rule Veer follows. Veer runs from there, so the files it imports and its saves are found.</li>
+<li>Ledger needs <code>veer.exe</code>. Leave Settings › Veer empty and Ledger finds it: a copy Ledger installed, or else <code>veer</code> on PATH. Or put the full path to <code>veer.exe</code> there. When Veer isn't found, Ledger says so and how to get it (from <a href="https://github.com/Rhyslos/veer/releases">Veer's releases</a>).</li>
 </ul>
-<p>Mistakes as you type, Run and Test come next.</p>
+<p>Installing and updating Veer from Settings › Veer comes next.</p>
 </section>
 
 <section id="godot">

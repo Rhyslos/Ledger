@@ -54,7 +54,8 @@ import { Lsp, norm, uriToPath, pathToUri, toOffset, toPos, severity, unsnippet, 
 import { ansiToHtml, esc } from "./ansi.js";
 import { LANGS, langOf, dotOf, fenceLanguage } from "./langs.js";
 import { Keymap, keyString } from "./keys.js";
-import { settings, DEFAULTS, loadSettings, setSetting, initSettings, settingsHtml, applySettingsFind, wireSettings, isRecording, refreshSettingsTools, openInBrowser, browserApp, INSTALLS, INSTALL_FOR, installTool } from "./settings.js";
+import { settings, DEFAULTS, loadSettings, setSetting, initSettings, settingsHtml, applySettingsFind, wireSettings, isRecording, refreshSettingsTools, openInBrowser, browserApp, INSTALLS, INSTALL_FOR, installTool, findVeer, veerProgram } from "./settings.js";
+import { veerFolders, veerRoot, veerRel, parseVeerCheck, VEER_MISSING } from "./veer.js";
 import { APP_NAME } from "./app.js";
 import { bracketColors, indentGuides, stickyScroll } from "./editorx.js";
 import { followBottom } from "./follow.js";
@@ -1212,6 +1213,7 @@ function makeBuffer(path, text, opts = {}) {
   if (srv && !b.ro) { b.sent = b.saved; b.pend = null; ensureServer(b.lang); srv.open(path, b.saved.toString(), LANGS[b.lang].languageId); scheduleHints(path, 300); }
   if (S.diags.has(path)) applyDiags(path);
   if (b.lang === "lust" && !b.virtual) setTimeout(() => lustCheck(path), 0);
+  if (b.lang === "veer" && !b.virtual) setTimeout(() => veerCheck(path), 0);
   return b;
 }
 
@@ -1628,7 +1630,89 @@ async function lustCheck(path) {
 }
 // An edited .editorconfig applies to the open files at once.
 saveHooks.push((path) => { if (base(path) === ".editorconfig") { ecCache.clear(); for (const p of S.bufs.keys()) applyEditorConfig(p); } });
-saveHooks.push((path, b) => { if (b.lang === "lust") lustCheck(path); if (/\.css$|tailwind\.config\./.test(path)) tailwindChanged(); });
+saveHooks.push((path, b) => { if (b.lang === "lust") lustCheck(path); if (b.lang === "veer") veerCheck(path); if (/\.css$|tailwind\.config\./.test(path)) tailwindChanged(); });
+
+// ---------- Veer: mistakes in the Problems list ----------
+// When a .vr file is opened or saved, `veer check --json` runs quietly on it (and on the project's
+// main.vr, which brings in the files it imports), and the mistakes become problems and squiggles.
+// Veer runs from the project folder, the nearest one up with a main.vr (veer's own rule), and
+// names files from there, so clicking a mistake opens the right file.
+const veerProjects = new Map(); // a .vr file -> { root, main } (main: the project's main.vr, if it has one)
+async function veerProjectOf(path) {
+  const file = norm(path), dirs = veerFolders(file);
+  const stats = await invoke("file_stats", { paths: dirs.map((d) => join(d, "main.vr")) }).catch(() => []);
+  const root = norm(veerRoot(file, (d) => stats[dirs.indexOf(d)] != null));
+  const main = stats[dirs.indexOf(root)] != null ? join(root, "main.vr") : null;
+  const p = { root, main };
+  veerProjects.set(file, p);
+  return p;
+}
+// What each check found: the file checked -> Map(file -> its problems). A check speaks for the file
+// it checked and every file it found mistakes in, so older findings about those files are dropped.
+const veerFound = new Map(), veerShown = new Set(), veerSeqs = new Map();
+async function veerCheck(path) {
+  // A new, empty file isn't a mistake yet ("every file ends with end"): wait for something in it.
+  if (!(S.bufs.get(path)?.state.doc.toString().trim() ?? "x")) return;
+  const { root, main } = await veerProjectOf(path);
+  const targets = [norm(path), ...(main && norm(main) !== norm(path) ? [main] : [])];
+  const results = await Promise.all(targets.map((t) => veerCheckOne(t, root)));
+  return results[0];
+}
+/** Checks one file; gives its mistakes (or null when veer couldn't check it). */
+async function veerCheckOne(target, root) {
+  const seq = (veerSeqs.get(target) || 0) + 1;
+  veerSeqs.set(target, seq);
+  let r;
+  try { r = await invoke("run_capture", { cwd: root, program: veerProgram(), args: ["check", "--json", veerRel(root, target)], timeoutMs: 60000 }); }
+  catch { return null; } // veer isn't set up; Run and Check say how to fix that
+  if (seq !== veerSeqs.get(target)) return null; // a newer check of this file is on its way
+  const list = parseVeerCheck(r.out);
+  if (!list) return null;
+  const found = new Map([[target, []]]);
+  for (const m of list) {
+    const file = norm(isAbs(m.file) ? m.file : join(root, m.file));
+    const l = m.line - 1, c = m.column - 1;
+    // Underline the word the message points at.
+    let end = c + 1;
+    const doc = S.bufs.get(file)?.state.doc;
+    if (doc && l < doc.lines) {
+      const text = doc.line(l + 1).text;
+      while (end < text.length && /\w/.test(text[end]) && /\w/.test(text[c] || "")) end++;
+    }
+    if (!found.has(file)) found.set(file, []);
+    found.get(file).push({ range: { start: { line: l, character: c }, end: { line: l, character: end } }, severity: 1, message: m.message, source: "veer" });
+  }
+  for (const [t, m] of veerFound) if (t !== target) for (const f of found.keys()) m.delete(f);
+  veerFound.set(target, found);
+  // Every file's problems: what the checks still speaking for it found, each mistake once.
+  const all = new Map();
+  for (const m of veerFound.values()) for (const [f, l] of m) {
+    if (!all.has(f)) all.set(f, new Map());
+    for (const d of l) all.get(f).set(`${d.range.start.line}:${d.range.start.character}:${d.message}`, d);
+  }
+  for (const f of [...veerShown]) if (!all.get(f)?.size) { lspHandlers.diagnostics(f, []); veerShown.delete(f); }
+  for (const [f, l] of all) if (l.size) { veerShown.add(f); lspHandlers.diagnostics(f, [...l.values()]); }
+  return list;
+}
+/** Whether veer can be found; if not, says how to get it (with a way to Settings › Veer). */
+async function haveVeer() {
+  if (await invoke("tool_info", { name: veerProgram() }).catch(() => null)) return true;
+  const c = await choose(VEER_MISSING, ["Open Settings › Veer", "Get Veer (web page)", "Cancel"]);
+  if (c === "Get Veer (web page)") openInBrowser("https://github.com/Rhyslos/veer/releases").catch(() => {});
+  if (c === "Open Settings › Veer") { openSettings(); requestAnimationFrame(() => { const f = $("sVeerPath"); f?.focus(); f?.scrollIntoView({ block: "center" }); }); }
+  return false;
+}
+// Check (Ctrl Alt C) on a Veer file: check it now and show what was found.
+async function veerCheckNow() {
+  const path = S.active;
+  await saveAll();
+  if (!(await haveVeer())) return;
+  const list = await veerCheck(path);
+  if (list == null) { toast("Veer couldn't check " + base(path) + ". Is veer.exe in Settings › Veer the right one?", 6000); return; }
+  if (list.length) showPanel("problems", true);
+  else toast(`No mistakes in ${base(path)}.`);
+}
+
 // ---------- Live Server ----------
 // Serves the open folder on localhost and reloads the page whenever a file in it is saved.
 const live = { port: 0, root: null };
@@ -2662,6 +2746,8 @@ async function updateCtx() {
 function taskKind(P = S.ctx) {
   // A .lust file runs with lust, whatever project it sits in (or none).
   if (S.bufs.get(S.active)?.lang === "lust" && !S.bufs.get(S.active).virtual) return "lust";
+  // A .vr file runs with veer, from its project folder.
+  if (S.bufs.get(S.active)?.lang === "veer" && !S.bufs.get(S.active).virtual) return "veer";
   // A .lua file runs on its own with the lua interpreter.
   if (S.bufs.get(S.active)?.lang === "lua" && !S.bufs.get(S.active).virtual) return "lua";
   const b = S.bufs.get(S.active), lang = b && !b.virtual ? b.lang : null;
@@ -2691,6 +2777,13 @@ function taskSteps(action, P = S.ctx) {
     const script = /\.lsc$/i.test(file);
     // A release build takes longer and makes the fastest program, for sharing (.lst only).
     return { run: [step("run", true)], check: [step("check")], build: [step("build")], release: script ? null : [step("build", false, ["--release"])], lua: [step("lua")], rust: script ? null : [step("rust")] }[action] || null;
+  }
+  if (kind === "veer") {
+    // Run starts the project's main.vr when it has one (that's where a Veer game begins), else the
+    // open file, from the project folder so the files it imports and its saves are found.
+    const p = veerProjects.get(norm(S.active)) || { root: parent(S.active), main: null };
+    const target = p.main || S.active;
+    return action === "run" ? [{ label: "veer run", program: veerProgram(), args: ["run", veerRel(p.root, target)], cwd: p.root, veer: true }] : null;
   }
   const nodeFile = () => {
     const b = S.bufs.get(S.active);
@@ -2749,6 +2842,16 @@ function taskLabel(action) {
 async function runAction(action) {
   if (!S.root) { toast("Open a folder first."); return; }
   const P = await updateCtx();
+  // Veer: Check fills Problems (no output to read), Test runs through the Tests panel, and Run
+  // first finds the project folder and makes sure veer is there.
+  if (taskKind(P) === "veer") {
+    if (action === "check") return veerCheckNow();
+    if (action === "test" && keymap.cmds.has("tests.all")) return keymap.cmds.get("tests.all").run();
+    if (action === "run") {
+      await veerProjectOf(S.active);
+      if (!(await haveVeer())) return;
+    }
+  }
   // Test (status bar, Ctrl+Alt+T) in Rust and C# runs through the Tests panel, so the panel and
   // the ✓/✗ beside each test show this run's results (cargo test on its own updated neither).
   if (action === "test" && ["rust", "dotnet"].includes(taskKind(P)) && keymap.cmds.has("tests.all")) { keymap.cmds.get("tests.all").run(); return; }
@@ -2887,6 +2990,7 @@ async function startStep(step) {
     S.queue = [];
     appendOut(`<span class="done bad">${esc(String(e))}</span>`);
     if (step.lust) appendOut(`<span class="done bad">Ledger couldn't start lust. Set where lust.exe is in Settings › Lust.</span>`);
+    if (step.veer) appendOut(`<span class="done bad">${esc(VEER_MISSING)}</span>`);
     renderStatus(); const f = S.onFail; S.onFail = S.onDone = null; f?.();
   }
 }
@@ -3019,11 +3123,11 @@ function renderStatus() {
   if (tp) tp.hidden = !S.root || trusted() || !hasProjectCode();
   const kind = taskKind();
   const k = (id) => (keymap.label(id) ? ` (${keymap.label(id)})` : "");
-  const acts = !kind ? [] : kind === "lust" ? ["run", "check", "build"] : kind === "html" || kind === "nodefile" || kind === "lua" ? ["run"] : kind === "node" ? ["run", "build", "test", "check", "scripts"].filter((a) => a === "scripts" || a === "run" || taskSteps(a)) : kind === "rust" ? ["run", "debug", "check", "test", "lint"] : kind === "dotnet" ? ["run", "debug", "build", "test"] : ["run", "debug", "scene", "build"].filter((a) => a === "debug" ? S.ctx?.dotnet : taskSteps(a));
+  const acts = !kind ? [] : kind === "lust" ? ["run", "check", "build"] : kind === "veer" ? ["run", "check", "test"] : kind === "html" || kind === "nodefile" || kind === "lua" ? ["run"] : kind === "node" ? ["run", "build", "test", "check", "scripts"].filter((a) => a === "scripts" || a === "run" || taskSteps(a)) : kind === "rust" ? ["run", "debug", "check", "test", "lint"] : kind === "dotnet" ? ["run", "debug", "build", "test"] : ["run", "debug", "scene", "build"].filter((a) => a === "debug" ? S.ctx?.dotnet : taskSteps(a));
   const id = { run: "task.run", build: "task.build", check: "task.check", test: "task.test", lint: "task.lint", scene: "task.scene", debug: "debug.start" };
   const hadFocus = $("stTasks").contains(document.activeElement) ? document.activeElement.dataset.task : null;
   // In restricted mode these run the project's code, so they ask for trust first: say so.
-  const locked = (a) => !!S.root && !trusted() && !(kind === "lust" && (a === "check" || a === "run")) && kind !== "html";
+  const locked = (a) => !!S.root && !trusted() && !(kind === "lust" && (a === "check" || a === "run")) && !(kind === "veer" && a === "check") && kind !== "html";
   $("stTasks").innerHTML = acts.map((a, i) => `<button data-task="${a}" class="${i === 0 ? "go" : ""}${locked(a) ? " locked" : ""}" title="${esc(taskLabel(a) + k(id[a]) + (locked(a) ? " · asks to trust this folder first" : ""))}">${i === 0 ? '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2l7 3.8-7 3.8z" fill="currentColor"/></svg>' : ""}${esc(taskLabel(a))}</button>`).join("");
   if (hadFocus) $("stTasks").querySelector(`[data-task="${hadFocus}"]`)?.focus();
   $("stStop").hidden = !S.running;
@@ -3052,7 +3156,7 @@ function renderStatus() {
   $("stSearch").hidden = true; // Ctrl E is on the welcome page and in the command list; the bar has better uses for the room
   // Pages without code (Settings, an image, a table) have no problems to count, unless some file does.
   // …or plain text and Markdown, which no checker looks at.
-  const ab = S.bufs.get(S.active), checked = ab && (serverOf(ab) || /^lust/.test(ab.lang));
+  const ab = S.bufs.get(S.active), checked = ab && (serverOf(ab) || /^lust|^veer$/.test(ab.lang));
   $("stProblems").hidden = !checked && ![...S.diags.values()].some((l) => l?.length);
   $("stSettings").title = "Settings" + k("settings.open");
   $("stToggle").title = "Toggle explorer" + k("view.explorer");
@@ -3656,7 +3760,7 @@ C("task.stop", "Stop (the debugger, or the running task)", "Shift+F5", () => (de
 C("task.build", "Build", "Ctrl+Shift+B", () => runAction("build"));
 C("task.test", "Run tests", "Ctrl+Alt+T", () => runAction("test"));
 C("run.options", "Run and Debug: arguments and input for the program…", [], editRunOpts, { alias: "args argv command line parameters stdin input debug" });
-C("task.check", "Check for mistakes (cargo check, lust check, or the project's lint)", "Ctrl+Alt+C", () => runAction("check"));
+C("task.check", "Check for mistakes (cargo check, lust check, veer check, or the project's lint)", "Ctrl+Alt+C", () => runAction("check"));
 C("task.lint", "Clippy (Rust)", [], () => runAction("lint"));
 C("app.update", "Check for updates", [], () => updater?.check()?.catch(() => {}));
 C("panel.dock", "Move the panel (terminal, output) to the right or the bottom", [], togglePanelDock);
@@ -4208,6 +4312,7 @@ const app = {
   ensureTrusted, isUntrustedError, askTrust, trustHooks,
   indentOf,
   updateCtx, taskKind, projectFor, projectDirs, invoke, keyString, openFolder, closeFolder,
+  veerProjectOf, veerProgram, haveVeer,
   run: (id) => keymap.cmds.get(id)?.run(),
   openPaletteWith: (prefix) => openPalette("files", prefix),
   get fp() { return fp; },
@@ -4269,6 +4374,7 @@ listen("update-aborted", (e) => { if (e.payload?.from !== winLabel) updateAborte
 listen("settings-changed", (e) => { if (e.payload?.from !== winLabel) reloadSettingsFromFile(true); });
 async function boot() {
   await loadSettings();
+  await findVeer(); // a veer.exe Ledger installed, for Veer's Run and checks
   settingsFile = norm(await invoke("settings_path").catch(() => "")) || null;
   initSettings({
     keymap, apply: applySetting, toast, choose, appName: APP_NAME,
