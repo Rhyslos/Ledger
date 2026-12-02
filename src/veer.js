@@ -1,6 +1,6 @@
 // Veer (.vr): the new game-first language (github.com/Rhyslos/veer), the one after Lust.
-// Its words come from Veer's RULEBOOK.md. This file colours Veer code and offers its words;
-// mistakes as you type and Run come later (step L2).
+// Its words come from Veer's RULEBOOK.md. This file colours Veer code and offers its words, and
+// reads what the veer command says (step L2): its mistakes, its tests and its project folder.
 //
 // Veer's colours: green for the words that give a program its shape (module, method, has…),
 // a softer green for questions, loops and waiting (is, then, loop, wait…), blue for states (the
@@ -208,4 +208,123 @@ export function veerComplete(ctx) {
     return { from: lib.from + dot + 1, options: LIB_OPTIONS[lib.text.slice(0, dot)], validFor: /^\w*$/ };
   }
   return veerWords(ctx);
+}
+
+// ----- running and checking (step L2) -----
+// Ledger runs Veer through its `veer` command: `veer run`, `veer check --json` and `veer test`.
+// What's below reads their output and finds things; main.js and tests.js do the running.
+
+/** Where Ledger keeps a veer.exe it installed, inside its own data folder (Settings › Veer installs it there). */
+export const VEER_OWN = (windows) => "veer/" + (windows ? "veer.exe" : "veer");
+
+/** The veer program to run: the one set in Settings › Veer, else the one Ledger installed, else veer on PATH. */
+export function pickVeer(setting, own) {
+  return String(setting ?? "").trim() || own || "veer";
+}
+
+/** What to say when veer can't be found, and how to get it. */
+export const VEER_MISSING = "Ledger can't find Veer (veer.exe). Download it from github.com/Rhyslos/veer/releases, then put the full path to veer.exe in Settings › Veer.";
+
+/**
+ * The folders that could be a Veer file's project folder, nearest first: its own folder and every
+ * one above it. Veer's project folder is the nearest of these with a main.vr in it.
+ */
+export function veerFolders(path) {
+  const up = (x) => {
+    const i = x.lastIndexOf("/");
+    if (i < 0) return "";
+    if (i === 0) return "/";
+    return /^[A-Za-z]:$/.test(x.slice(0, i)) ? x.slice(0, i) + "/" : x.slice(0, i);
+  };
+  const out = [];
+  for (let d = up(String(path).replace(/\\/g, "/").replace(/\/+$/, "")), i = 0; d && i < 32; i++) {
+    out.push(d);
+    const next = up(d.replace(/\/$/, "") || "/");
+    if (!next || next === d) break;
+    d = next;
+  }
+  return out;
+}
+
+/**
+ * A Veer file's project folder: the nearest folder up holding a main.vr, the same rule `veer`
+ * itself follows, or the file's own folder when there's none. `hasMain(folder)` says whether a
+ * folder holds a main.vr.
+ */
+export function veerRoot(path, hasMain) {
+  const dirs = veerFolders(path);
+  return dirs.find(hasMain) ?? dirs[0] ?? ".";
+}
+
+/** A path from the project folder, the way veer is given it and names files back. */
+export function veerRel(root, path) {
+  const r = String(root).replace(/\\/g, "/").replace(/\/$/, ""), p = String(path).replace(/\\/g, "/");
+  return p.toLowerCase().startsWith(r.toLowerCase() + "/") ? p.slice(r.length + 1) : p;
+}
+
+/**
+ * `veer check --json`: a list of { file, line, column, message }, line and column counted from 1.
+ * Gives null when the output isn't that list (an old veer, or it couldn't run), so the caller
+ * leaves the problems as they were instead of clearing them.
+ */
+export function parseVeerCheck(text) {
+  const s = String(text ?? "");
+  const at = s.indexOf("[");
+  if (at < 0) return null;
+  let list;
+  try { list = JSON.parse(s.slice(at, s.lastIndexOf("]") + 1)); } catch { return null; }
+  if (!Array.isArray(list)) return null;
+  return list
+    .filter((m) => m && typeof m.file === "string" && typeof m.message === "string")
+    .map((m) => ({ file: m.file.replace(/^\.[\\/]/, ""), line: Math.max(1, +m.line || 1), column: Math.max(1, +m.column || 1), message: m.message }));
+}
+
+/** The tests in a Veer file: each `test "what it shows" { … }`, with its name and line (from 0). */
+export function veerTestsIn(text) {
+  const out = [];
+  String(text ?? "").split("\n").forEach((line, i) => {
+    const m = /^\s*test\s+"((?:[^"\\]|\\.)*)"/.exec(line);
+    if (m) out.push({ name: m[1].replace(/\\(.)/g, "$1"), line: i });
+  });
+  return out;
+}
+
+/**
+ * What `veer test` printed, as one entry per file:
+ *   { file, tests: [{ name, line, passed, printed, message, at }], mistakes: [{ file, line, message }] }
+ * line is from 1 as veer writes it; `at` is where a failed test went wrong ({ file, line } or null);
+ * mistakes are the file's mistakes when it couldn't run at all ("Nothing was run.").
+ */
+export function parseVeerTests(text) {
+  const files = [];
+  let file = null, test = null;
+  const where = /^(.+?\.vr), line (\d+): (.*)$/;
+  for (const raw of String(text ?? "").replace(/\r/g, "").split("\n")) {
+    const head = /^(\S.*\.vr):$/.exec(raw);
+    if (head) { file = { file: head[1].replace(/^\.[\\/]/, ""), tests: [], mistakes: [] }; files.push(file); test = null; continue; }
+    if (!file) continue;
+    const t = /^ {2}(passed|failed): (.*) \(line (\d+)\)$/.exec(raw);
+    if (t) { test = { name: t[2], line: +t[3], passed: t[1] === "passed", printed: [], message: "", at: null }; file.tests.push(test); continue; }
+    if (test && raw.startsWith("    ")) {
+      const body = raw.slice(4);
+      if (body.startsWith("| ") || body === "|") { test.printed.push(body.slice(2)); continue; }
+      const w = where.exec(body);
+      if (w && !test.at) { test.at = { file: w[1].replace(/^\.[\\/]/, ""), line: +w[2] }; test.message = w[3]; continue; }
+      // "t.vr: The test was still running…": a problem with no line.
+      const f = /^(\S+\.vr): (.*)$/.exec(body);
+      test.message += (test.message ? "\n" : "") + (f && !test.message ? f[2] : body);
+      continue;
+    }
+    if (raw.startsWith("  ") && !raw.startsWith("    ")) {
+      test = null;
+      const w = where.exec(raw.slice(2));
+      if (w) file.mistakes.push({ file: w[1].replace(/^\.[\\/]/, ""), line: +w[2], message: w[3] });
+    }
+  }
+  return files;
+}
+
+/** The whole failure of a test as the Tests panel shows it: what it printed, then what went wrong. */
+export function veerFailure(t) {
+  return [...t.printed.map((l) => "| " + l), t.message].filter(Boolean).join("\n");
 }

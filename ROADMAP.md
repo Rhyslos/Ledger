@@ -11,9 +11,8 @@ SQLite is built in (open any `.db` or `.sqlite` file). Still to come:
 
 ## Veer
 
-Veer (`.vr`), the language after Lust, is coming to Ledger in steps. Colours, the Vr icon and New project › Veer program are built. Still to come:
+Veer (`.vr`), the language after Lust, is coming to Ledger in steps. Colours, the Vr icon, New project › Veer program, mistakes in Problems from `veer check --json` on every save, Run and the Tests panel are built. Still to come:
 
-- **Mistakes as you type**, from `veer check --json`, and **Run** and **Test** buttons.
 - **Installing and updating Veer** from Settings › Veer, downloading its release.
 - **A Veer guide** (`guides/veer.html`), kept up to date as Veer grows.
 

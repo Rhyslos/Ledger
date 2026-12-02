@@ -1,5 +1,5 @@
 // Task output → HTML: ANSI colours become classes, and file locations from
-// rustc, Lust, MSBuild (dotnet) and .NET stack traces become clickable links.
+// rustc, Lust, Veer, MSBuild (dotnet) and .NET stack traces become clickable links.
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const link = (file, line, col, text) => `<a data-file="${esc(file)}" data-line="${line}" data-col="${col || 1}" tabindex="0">${esc(text)}</a>`;
@@ -15,6 +15,8 @@ const URLS = /https?:\/\/[^\s"'<>]*[^\s"'<>.,;:)\]]/g;
 const MSB = /^(\s*)(.+?\.(?:cs|csproj|props|targets|sln|slnx|xaml|[cm]?[jt]sx?|vue|svelte))\((\d+)(?:,(\d+))?(?:,\d+,\d+)?\)(.*)$/;
 // .NET stack trace: at Player._Ready() in C:\proj\Player.cs:line 14
 const TRACE = /( in )(.+?\.cs):line (\d+)/;
+// Veer names a place in words: sub/hero.vr, line 14: …
+const VEER = /((?:[A-Za-z]:[\\/])?[^\s,:*?"<>|]*[^\s,:*?"<>|.]\.vr), line (\d+)/g;
 
 function linkify(text) {
   let m = MSB.exec(text);
@@ -26,6 +28,14 @@ function linkify(text) {
   if (m) {
     const i = m.index;
     return esc(text.slice(0, i)) + esc(m[1]) + link(m[2], m[3], 1, `${m[2]}:line ${m[3]}`) + esc(text.slice(i + m[0].length));
+  }
+  if (/\.vr, line \d/.test(text)) {
+    let out = "", last = 0;
+    for (const v of text.matchAll(VEER)) {
+      out += esc(text.slice(last, v.index)) + link(v[1], v[2], 1, v[0]);
+      last = v.index + v[0].length;
+    }
+    return out + esc(text.slice(last));
   }
   let out = "", last = 0;
   for (const u of text.matchAll(URLS)) {
