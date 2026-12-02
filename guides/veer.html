@@ -1101,7 +1101,7 @@ front.state: DoorState.Open;
 end
 </pre>
 <pre data-lang="text" data-output>
-main.vr, line 10: Only `Door`'s own methods change its state, so whatever has to happen along with the change can't be skipped. Write a method in `Door` that changes it, like `method change() { state: DoorState.Locked; }`, and call that.
+main.vr, line 10: Only `Door`'s own methods change its state, so whatever has to happen along with the change can't be skipped. Write a method in `Door` that changes it: `method open() { state: DoorState.Open; }`, and call that: `front.open();`.
 Nothing was run.
 </pre>
 </section>
@@ -1991,7 +1991,7 @@ print("The game carries on");
 end
 </pre>
 <pre data-lang="text" data-output>
-Couldn't hit: target is nothing, so .hp can't be given a value. Give target a value first, or ask before using it: `is target != nothing? then { … }`.
+Couldn't hit: target is nothing, so its hp can't be changed. Give target a value first, or ask before changing it: `is target != nothing? then { … }`.
 The game carries on
 </pre>
 <p>If anything in the <code>try</code> block goes wrong, the rest of it is skipped and the <code>error</code> block runs, with the message. The <code>error</code> block is always written, so a problem is never swallowed silently.</p>
