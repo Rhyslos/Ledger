@@ -14,11 +14,11 @@ import { completeFromList, snippetCompletion } from "@codemirror/autocomplete";
 const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
 
 // The words that give a program its shape: modules and what's in them, reacting over time,
-// sharing between files, and the `end` every file finishes with.
-export const VEER_STRUCTURE = `module assembly data attach state method has new lock like update enter exit event send
-  link unlink async tween destroy test export import from all end`;
-// Questions, loops, jumps, and waiting: the words that steer which code runs, and when.
-export const VEER_FLOW = "is then or either check when loop stop skip return not in by try error assert wait await after every over ease";
+// sharing between files, `strict;` at the top of main.vr, and the `end` every file finishes with.
+export const VEER_STRUCTURE = `module assembly data attach state method has new init lock like update enter exit event send
+  link unlink async tween destroy test export import from all strict end`;
+// Questions, loops, jumps, and waiting: the words that steer which code runs, and when (quit ends it).
+export const VEER_FLOW = "is then or either check when loop stop skip return quit not in by try error assert wait await after every over ease";
 export const VEER_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task";
 export const VEER_VALUES = "true false nothing delta dt";
 // Veer's own modules, used by name: Maths.sqrt(16), Random.int(1, 6), Save.read("slot1"), Ease.Out.
@@ -85,6 +85,8 @@ export const veerMode = {
     if (stream.match("+:") || stream.match("-:") || stream.match("==") || stream.match("!=") || stream.match("<=") || stream.match(">=")) { st.option = false; return "veerPunct"; }
     const ch = stream.next();
     if (ch !== ".") st.option = false;
+    // One when can name several options: when Calm, Busy { … }
+    if (ch === "," && /^\s*when\b/.test(stream.string) && !stream.string.slice(0, stream.start).includes("{")) st.option = true;
     if (ch === "{" || ch === "[") {
       if (ch === "{" && st.holes.length) { st.holes[st.holes.length - 1]++; return "veerPunct"; }
       st.depth++;
@@ -168,6 +170,8 @@ function word(w, stream, st, after) {
   if (st.def === "type") { st.def = null; return "veerClass"; } // module Dog, attach Move: Pose
   // An option named before its value: mood is? Calm: "relaxed" | Busy: "busy", and attach's Idle: { … }.
   if (capital(w) && !linkLine && stream.match(/^\s*:(?!:)/, false)) return "veerState";
+  // …and several options sharing one value: mood is? Calm, Busy: "fine" | Angry: "furious".
+  if (capital(w) && /\bis\?/.test(stream.string.slice(0, stream.start)) && stream.match(/^\s*,/, false)) return "veerState";
   if (capital(w)) return "veerClass";
   if (st.def === "fn" && stream.match(/^\s*\(/, false)) { st.def = null; return "veerName"; }
   return "veerPlain";
@@ -177,7 +181,7 @@ function word(w, stream, st, after) {
 // Veer's own modules and what's in them (RULEBOOK.md, sections 9, 14 and 15).
 const LIB = {
   Maths: ["sqrt(x)", "pow(x, power)", "abs(x)", "sign(x)", "min(a, b)", "max(a, b)", "clamp(x, low, high)", "lerp(a, b, t)", "moveTowards(now, target, step)", "wrap(i, count)", "sin(x)", "cos(x)", "atan2(y, x)", "pi"],
-  Random: ["int(low, high)", "float()", "chance(odds)", "pick(items)", "direction()"],
+  Random: ["int(low, high)", "float()", "chance(odds)", "pick(items)", "direction()", "seed(number)"],
   Save: ["write(name, value)", "read(name)", "has(name)", "delete(name)"],
   Ease: ["Linear", "In", "Out", "InOut", "Bounce", "Elastic", "Back"],
 };
@@ -263,7 +267,9 @@ export function veerRel(root, path) {
 }
 
 /**
- * `veer check --json`: a list of { file, line, column, message }, line and column counted from 1.
+ * `veer check --json`: a list of { kind, file, line, column, message }, line and column counted from 1.
+ * kind is "mistake" (the program won't run) or "hint" (something that might be wrong, but runs).
+ * Veer 0.10 names the kind of each; older Veers had only mistakes, so an entry without one is a mistake.
  * Gives null when the output isn't that list (an old veer, or it couldn't run), so the caller
  * leaves the problems as they were instead of clearing them.
  */
@@ -276,7 +282,19 @@ export function parseVeerCheck(text) {
   if (!Array.isArray(list)) return null;
   return list
     .filter((m) => m && typeof m.file === "string" && typeof m.message === "string")
-    .map((m) => ({ file: m.file.replace(/^\.[\\/]/, ""), line: Math.max(1, +m.line || 1), column: Math.max(1, +m.column || 1), message: m.message }));
+    .map((m) => ({ kind: m.kind === "hint" ? "hint" : "mistake", file: m.file.replace(/^\.[\\/]/, ""), line: Math.max(1, +m.line || 1), column: Math.max(1, +m.column || 1), message: m.message }));
+}
+
+/** How Problems shows an entry: a mistake as an error (1), a hint in the lighter info style (3), not counted as an error. */
+export const veerSeverity = (kind) => (kind === "hint" ? 3 : 1);
+
+/** What Check (Ctrl Alt C) says when it's done: the mistakes count, and hints are only mentioned. */
+export function veerCheckSummary(list, name) {
+  const hints = list.filter((m) => m.kind === "hint").length, mistakes = list.length - hints;
+  const n = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+  if (mistakes) return { panel: true, text: `${n(mistakes, "mistake")} in ${name}` + (hints ? `, and ${n(hints, "hint")}.` : ".") };
+  if (hints) return { panel: true, text: `No mistakes in ${name}, but ${n(hints, "hint")} to look at in Problems.` };
+  return { panel: false, text: `No mistakes in ${name}.` };
 }
 
 /** The tests in a Veer file: each `test "what it shows" { … }`, with its name and line (from 0). */

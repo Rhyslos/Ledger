@@ -36,7 +36,7 @@ test(".vr files open as Veer, with Veer's dot", () => {
 
 test("Veer's word lists hold the rulebook's words, each in one list", () => {
   const all = [VEER_STRUCTURE, VEER_FLOW, VEER_TYPES, VEER_VALUES, VEER_MODULES].flatMap((s) => s.split(/\s+/).filter(Boolean));
-  for (const w of ["module", "assembly", "data", "attach", "state", "method", "has", "new", "lock", "like", "update", "enter", "exit", "event", "send", "link", "unlink", "async", "await", "wait", "after", "every", "tween", "over", "ease", "destroy", "try", "error", "assert", "test", "export", "import", "from", "all", "either", "is", "then", "or", "check", "when", "loop", "stop", "skip", "return", "not", "in", "by", "end"])
+  for (const w of ["module", "assembly", "data", "attach", "state", "method", "has", "new", "lock", "like", "update", "enter", "exit", "event", "send", "link", "unlink", "async", "await", "wait", "after", "every", "tween", "over", "ease", "destroy", "try", "error", "assert", "test", "export", "import", "from", "all", "either", "is", "then", "or", "check", "when", "loop", "stop", "skip", "return", "not", "in", "by", "end", "init", "quit", "strict"])
     assert.ok(all.includes(w), w);
   for (const w of ["int", "bigInt", "float", "bool", "string", "Array", "Vector2", "Vector3", "Rotation", "Colour", "Color", "key", "Grid", "Timer", "Cooldown", "Task"]) assert.ok(VEER_TYPES.split(" ").includes(w), w);
   for (const w of ["true", "false", "nothing", "delta", "dt"]) assert.ok(VEER_VALUES.split(" ").includes(w), w);
@@ -75,6 +75,25 @@ test("a state's name and its options, inside options too", () => {
   assert.equal(of(c, "GameState", 1), "veerClass");
   assert.equal(of(c, "now"), "veerPlain");
   assert.equal(of(c, "MainMenu", 1), "veerState");
+});
+
+test("Veer 0.10's words: init, quit and strict", () => {
+  const c = colours("strict;\nmodule Hero {\n    init {\n        quit;\n    }\n}\nend");
+  assert.equal(of(c, "strict"), "veerStruct");
+  assert.equal(of(c, "init"), "veerStruct");
+  assert.equal(of(c, "quit"), "veerFlow");
+});
+
+test("one when, or one line of a check, naming several options", () => {
+  const c = colours("check mood {\n    when Calm, Busy { print(\"fine\"); }\n    when Angry { }\n}\nstring s: mood is? Calm, Busy: \"fine\" | Angry: \"furious\";");
+  assert.equal(of(c, "Calm"), "veerState");
+  assert.equal(of(c, "Busy"), "veerState");
+  assert.equal(of(c, "Calm", 1), "veerState");
+  assert.equal(of(c, "Busy", 1), "veerState");
+  assert.equal(of(c, "Angry", 1), "veerState");
+  // A comma inside the when's block isn't another option.
+  const d = colours("when Calm { print(Dog, Cat); }");
+  assert.equal(of(d, "Cat"), "veerClass");
 });
 
 test("options after when, update, enter and exit, with their paths", () => {

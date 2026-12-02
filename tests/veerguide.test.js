@@ -51,4 +51,7 @@ test("every Veer example in the guide works with veer, and prints what the guide
   // And a guide showing the wrong output is caught.
   const wrong = '<pre data-lang="veer">\nprint(1 + 1);\nend\n</pre>\n<pre data-lang="text" data-output>\n3\n</pre>\n<pre data-lang="veer" data-check="mistake">\nprint(1);\nend\n</pre>';
   assert.equal(checkVeerExamples(VEER, wrong).length, 2);
+  // An example marked as showing a hint must show one, exactly as the guide says.
+  const hint = '<pre data-lang="veer" data-check="hint">\nint hp: 3;\nloop (int i in hp..0) { print(i); }\nend\n</pre>\n<pre data-lang="text" data-output>\nsomething else\n</pre>\n<pre data-lang="veer" data-check="hint">\nprint(1);\nend\n</pre>';
+  assert.equal(checkVeerExamples(VEER, hint).length, 2);
 });

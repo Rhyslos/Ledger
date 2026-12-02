@@ -1,8 +1,8 @@
 // How Ledger reads the veer command's output and finds Veer's tests and project folder.
-// The outputs here are what Veer 0.9 really prints. Run with: npm test
+// The outputs here are what Veer 0.9 and 0.10 really print. Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseVeerCheck, parseVeerTests, veerFailure, veerTestsIn, veerFolders, veerRoot, veerRel, pickVeer, VEER_OWN, VEER_MISSING } from "../src/veer.js";
+import { parseVeerCheck, veerSeverity, veerCheckSummary, parseVeerTests, veerFailure, veerTestsIn, veerFolders, veerRoot, veerRel, pickVeer, VEER_OWN, VEER_MISSING } from "../src/veer.js";
 import { ansiToHtml } from "../src/ansi.js";
 
 // ---------- veer check --json ----------
@@ -16,7 +16,7 @@ const CHECK = `[
 test("veer check --json: each mistake with its file, line, column and message", () => {
   const list = parseVeerCheck(CHECK);
   assert.equal(list.length, 3);
-  assert.deepEqual(list[1], { file: "main.vr", line: 3, column: 8, message: '`x` is an `int`, but `"a"` is text. Give it an `int` instead, like `3`.' });
+  assert.deepEqual(list[1], { kind: "mistake", file: "main.vr", line: 3, column: 8, message: '`x` is an `int`, but `"a"` is text. Give it an `int` instead, like `3`.' });
   assert.equal(list[2].file, "sub/hero.vr");
 });
 
@@ -33,7 +33,37 @@ test("veer check --json: output that isn't the list gives null, so old problems 
 
 test("veer check --json: odd entries are skipped and lines start at 1", () => {
   const list = parseVeerCheck('[{"file": "./a.vr", "line": 0, "column": "x", "message": "m"}, {"line": 2}, null]');
-  assert.deepEqual(list, [{ file: "a.vr", line: 1, column: 1, message: "m" }]);
+  assert.deepEqual(list, [{ kind: "mistake", file: "a.vr", line: 1, column: 1, message: "m" }]);
+});
+
+// Veer 0.10 gives every entry a kind: "mistake" or "hint".
+const CHECK_010 = `[
+  {"kind": "hint", "file": "main.vr", "line": 2, "column": 16, "message": "\`hp..0\` is worked out, so it counts up, and is empty whenever \`hp\` is above 0. To count down, write \`hp..0 by -1\`; to count up and not see this again, write \`hp..0 by 1\`."},
+  {"kind": "mistake", "file": "main.vr", "line": 3, "column": 1, "message": "Veer doesn't know a method called \`prnt\`. Check its spelling, or write the method: \`method prnt() { … }\`."}
+]
+`;
+
+test("veer check --json (0.10): hints and mistakes are told apart", () => {
+  const list = parseVeerCheck(CHECK_010);
+  assert.deepEqual(list.map((m) => m.kind), ["hint", "mistake"]);
+  assert.equal(list[0].line, 2);
+  assert.equal(list[0].column, 16);
+  // An unknown kind from a newer Veer is taken as a mistake, the safe side.
+  assert.equal(parseVeerCheck('[{"kind": "something new", "file": "a.vr", "line": 1, "column": 1, "message": "m"}]')[0].kind, "mistake");
+});
+
+test("hints show in the lighter info style, mistakes as errors", () => {
+  assert.equal(veerSeverity("hint"), 3);
+  assert.equal(veerSeverity("mistake"), 1);
+  assert.equal(veerSeverity(undefined), 1, "an older Veer's entries are mistakes");
+});
+
+test("Check's summary counts mistakes only, and mentions hints", () => {
+  const [hint, mistake] = parseVeerCheck(CHECK_010);
+  assert.deepEqual(veerCheckSummary([], "main.vr"), { panel: false, text: "No mistakes in main.vr." });
+  assert.deepEqual(veerCheckSummary([hint], "main.vr"), { panel: true, text: "No mistakes in main.vr, but 1 hint to look at in Problems." });
+  assert.deepEqual(veerCheckSummary([hint, mistake], "main.vr"), { panel: true, text: "1 mistake in main.vr, and 1 hint." });
+  assert.deepEqual(veerCheckSummary([mistake, mistake], "main.vr"), { panel: true, text: "2 mistakes in main.vr." });
 });
 
 // ---------- veer test ----------
@@ -175,4 +205,6 @@ test("places Veer names in its output are links", () => {
   assert.match(ansiToHtml("q.vr, line 2: `n == 4` should be true here, but n is 3."), /data-file="q.vr" data-line="2"/);
   // Not Veer: left as it was.
   assert.doesNotMatch(ansiToHtml("the river, line 2"), /<a /);
+  // Veer 0.10: without strict, a problem while the game runs is shown as it happens, and the game goes on.
+  assert.match(ansiToHtml("enemies/goblin.vr, line 3: lives is nothing, so 1 can't be taken from it."), /data-file="enemies\/goblin.vr" data-line="3"/);
 });
