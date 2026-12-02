@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Made by scripts/guides.mjs from guides/lust.html. Edit that, not this. -->
-<html lang="en">
+<html lang="en" data-guide="lust">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,10 +19,10 @@
 </script>
 <style>
 :root { --logo: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+PHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI1NiIgZmlsbD0iIzExMTMxOCIvPjxwYXRoIGQ9Ik01MCA2MCBINzggVjE3NCBIMTI0IFYyMDAgSDUwIFoiIGZpbGw9IiNlOGU2ZTEiLz48cGF0aCBkPSJNMTk0LjU1ODU5Mzc1IDExOC4xMTUyMzQzNzVIMTc5LjI1MDk3NjU2MjVWOTguNjMyODEyNUgxNTcuMjc4MzIwMzEyNVYxMTguMTE1MjM0Mzc1SDE0NS45OTkwMjM0Mzc1VjEzNC44ODc2OTUzMTI1SDE1Ny4yNzgzMjAzMTI1VjE3Ny45NTQxMDE1NjI1QzE1Ny4yNzgzMjAzMTI1IDE5Mi45Njg3NSAxNjYuMjEzODY3MTg3NSAyMDEuMTcxODc1IDE4Mi42MjAxMTcxODc1IDIwMS4xNzE4NzVDMTg3LjAxNDY0ODQzNzUgMjAxLjE3MTg3NSAxOTEuOTIxODc1IDIwMC42NTkxNzk2ODc1IDE5Ni44MjkxMDE1NjI1IDE5OS4xOTQzMzU5Mzc1TDE5My42Nzk2ODc1IDE4Mi43MTQ4NDM3NUMxOTIuMDY4MzU5Mzc1IDE4My4xNTQyOTY4NzUgMTg4LjQwNjI1IDE4My42NjY5OTIxODc1IDE4Ni43MjE2Nzk2ODc1IDE4My42NjY5OTIxODc1QzE4MS4zNzUgMTgzLjY2Njk5MjE4NzUgMTc5LjI1MDk3NjU2MjUgMTgxLjI1IDE3OS4yNTA5NzY1NjI1IDE3Ni4wNDk4MDQ2ODc1VjEzNC44ODc2OTUzMTI1SDE5NC41NTg1OTM3NVoiIGZpbGw9IiNmZjVmNTYiLz48L3N2Zz4="); }
-/* Ledger's guides: the Lust language guide and the Ledger user guide.
+/* Ledger's guides: the Lust and Veer language guides and the Ledger user guide.
    Colours follow Ledger's own: paper and ink in light, graphite in dark,
-   with the red of Ledger's L> as the accent, and code in the quiet colours
-   Ledger gives Lust. Every colour is a token here. */
+   with the red of Ledger's L> as the accent (Veer's green in the Veer guide),
+   and code in the colours Ledger gives Lust and Veer. Every colour is a token here. */
 :root {
   --bg: #f6f6f5;
   --surface: #ffffff;
@@ -51,6 +51,8 @@
   --code-bg: #fbfbfa;
   --lust-red: #d9433b; --lust-flow: #b8635c; --lust-value: #8a6a2b; --lust-comment: #3f7f3f; --lust-type: #6f8a69;
   --lust-punct: #9d9d99; --lust-state: #1f8a78; --lust-class: #3566a8; --lust-object: #b35a1f;
+  --veer-struct: #17864f; --veer-flow: #3f9473; --veer-value: #1f6f9a; --veer-comment: #6d8796; --veer-type: #2f7fa8;
+  --veer-state: #2563b8; --veer-class: #1a7f86; --veer-punct: #9d9d99;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -82,6 +84,8 @@
     --code-bg: #1e1e1e;
     --lust-red: #ff5f56; --lust-flow: #f0a39e; --lust-value: #d7ba7d; --lust-comment: #6a9955; --lust-type: #a1b59c;
     --lust-punct: #7c7f83; --lust-state: #4fc4ab; --lust-class: #7fa9dc; --lust-object: #e8935a;
+    --veer-struct: #4fd18a; --veer-flow: #8fd9b6; --veer-value: #74c3ea; --veer-comment: #7f9aa8; --veer-type: #7fb8dc;
+    --veer-state: #7aa9ff; --veer-class: #5cc8cc; --veer-punct: #7c7f83;
     color-scheme: dark;
   }
 }
@@ -113,8 +117,16 @@
   --code-bg: #1e1e1e;
   --lust-red: #ff5f56; --lust-flow: #f0a39e; --lust-value: #d7ba7d; --lust-comment: #6a9955; --lust-type: #a1b59c;
   --lust-punct: #7c7f83; --lust-state: #4fc4ab; --lust-class: #7fa9dc; --lust-object: #e8935a;
+  --veer-struct: #4fd18a; --veer-flow: #8fd9b6; --veer-value: #74c3ea; --veer-comment: #7f9aa8; --veer-type: #7fb8dc;
+  --veer-state: #7aa9ff; --veer-class: #5cc8cc; --veer-punct: #7c7f83;
   color-scheme: dark;
 }
+/* The Veer guide takes Veer's green as its accent. */
+:root[data-guide="veer"] { --accent: #17864f; --accent-soft: rgba(23, 134, 79, 0.08); --accent-line: rgba(23, 134, 79, 0.42); }
+@media (prefers-color-scheme: dark) {
+  :root[data-guide="veer"]:not([data-theme="light"]) { --accent: #4fd18a; --accent-soft: rgba(79, 209, 138, 0.11); --accent-line: rgba(79, 209, 138, 0.5); }
+}
+:root[data-guide="veer"][data-theme="dark"] { --accent: #4fd18a; --accent-soft: rgba(79, 209, 138, 0.11); --accent-line: rgba(79, 209, 138, 0.5); }
 
 :root { --top: 56px; --measure: 70ch; }
 * { box-sizing: border-box; }
@@ -459,6 +471,16 @@ pre.code .copy:hover { color: var(--text); }
 .tk-o { color: var(--lust-object); }
 .tk-p { color: var(--lust-punct); }
 .tk-s { color: var(--lust-state); }
+/* Veer code, coloured as Ledger colours .vr files (src/veer.js). */
+.vr-struct { color: var(--veer-struct); font-weight: 500; }
+.vr-flow { color: var(--veer-flow); }
+.vr-name { color: var(--text); font-weight: 500; }
+.vr-state { color: var(--veer-state); font-weight: 500; }
+.vr-class { color: var(--veer-class); }
+.vr-type { color: var(--veer-type); }
+.vr-value { color: var(--veer-value); }
+.vr-comment { color: var(--veer-comment); font-style: italic; }
+.vr-punct { color: var(--veer-punct); }
 .guide pre.code { max-width: 100%; }
 
 /* A row of small cards: the quick reference on the first page. */
@@ -491,6 +513,7 @@ td pre.code { margin: 0.2em 0; }
     <span class="sub" id="crumb-section"></span>
   </div>
   <a class="other-guide" href="ledger.html" title="Open the Ledger user guide">Ledger<span class="long">&nbsp;user guide</span>&nbsp;→</a>
+  <a class="other-guide" href="veer.html" title="Open the Veer language guide">Veer<span class="long">&nbsp;language guide</span>&nbsp;→</a>
   <div class="search" role="search">
     <svg class="glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
     <input id="guide-search" type="search" placeholder="Search Lust" autocomplete="off" spellcheck="false" aria-label="Search Lust" aria-controls="results" aria-expanded="false">

@@ -16,10 +16,11 @@ Veer (`.vr`), the language after Lust, is coming to Ledger in steps. Built so fa
 - L1: colours, the Vr icon, New project › Veer program.
 - L2: mistakes in Problems from `veer check --json` on every save, Run and the Tests panel.
 - L3 (done): **installing and updating Veer** from Settings › Veer, downloading its release and checking it against SHA256SUMS.
+- L4 (done): **the Veer guide** (`guides/veer.html`), every example checked against Veer itself.
 
 Still to come:
 
-- **A Veer guide** (`guides/veer.html`), kept up to date as Veer grows.
+- Keeping the Veer guide up to date as Veer grows: after each new Veer, run `npm run veer-examples` with it and add what's new.
 
 ## Smaller ideas
 

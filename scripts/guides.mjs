@@ -1,17 +1,20 @@
-// Builds Ledger's two guides, the Lust language guide and the Ledger user guide, into
+// Builds Ledger's three guides, the Lust and Veer language guides and the Ledger user guide, into
 // self-contained pages in src-tauri/guides/, which the app carries inside it and opens in the
 // browser (the "Docs" commands).
 //
 //   node scripts/guides.mjs          build them
 //   node scripts/guides.mjs --check  only check they're up to date (npm test does this too)
 //
-// The words are in guides/lust.html and guides/ledger.html, as chapters (<section class="chapter">).
-// Both share guides/guide.css and guides/guide.js. Code goes in <pre data-lang="lust"> (or "text"),
-// written as it is, with no escaping: this script escapes and colours it. data-file="main.lst" on
-// the <pre> puts a file name over the code.
+// The words are in guides/lust.html, guides/veer.html and guides/ledger.html, as chapters
+// (<section class="chapter">). They share guides/guide.css and guides/guide.js. Code goes in
+// <pre data-lang="lust">, <pre data-lang="veer"> (or "text"), written as it is, with no escaping:
+// this script escapes and colours it. data-file="main.lst" on the <pre> puts a file name over the
+// code. The Veer guide's examples are run by scripts/veer-examples.mjs, which says how they're marked.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { StringStream } from "@codemirror/language";
+import { veerMode } from "../src/veer.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 // Line endings are taken as \n, so a Windows checkout (CRLF) builds the same pages.
@@ -79,6 +82,26 @@ export function highlightLust(src) {
   return out;
 }
 
+// ---------- colouring Veer, with the very colouring Ledger's editor uses (src/veer.js) ----------
+// Each token's name (veerStruct, veerState …) becomes a class: vr-struct, vr-state …
+export function highlightVeer(src) {
+  const st = veerMode.startState();
+  let out = "";
+  src.split("\n").forEach((line, n) => {
+    if (n) out += "\n";
+    const s = new StringStream(line, 4, 4);
+    while (!s.eol()) {
+      const style = veerMode.token(s, st);
+      const text = s.current();
+      if (s.pos === s.start) { s.next(); out += esc(s.current()); s.start = s.pos; continue; } // never stuck
+      const cls = style && style !== "veerPlain" ? "vr-" + style.slice(4).toLowerCase() : null;
+      out += cls ? `<span class="${cls}">${esc(text)}</span>` : esc(text);
+      s.start = s.pos;
+    }
+  });
+  return out;
+}
+
 // Code is written indented with the HTML around it: take the common indent off.
 function dedent(s) {
   s = s.replace(/^\n+/, "").replace(/\s+$/, "");
@@ -91,7 +114,9 @@ function codeBlocks(html) {
   return html.replace(/<pre data-lang="(\w+)"([^>]*)>([\s\S]*?)<\/pre>/g, (_, lang, attrs, body) => {
     // Written either way, raw (<) or escaped (&lt;): the same code.
     const src = dedent(body.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&"));
-    const inner = lang === "lust" ? highlightLust(src) : esc(src);
+    const inner = lang === "lust" ? highlightLust(src) : lang === "veer" ? highlightVeer(src) : esc(src);
+    // What an example shows when it runs is headed "Output", like a file's name over its code.
+    if (/\sdata-output\b/.test(attrs) && !/\sdata-file=/.test(attrs)) attrs += ' data-file="Output"';
     return `<pre class="code" data-lang="${lang}"${attrs}><code>${inner}</code></pre>`;
   });
 }
@@ -106,7 +131,7 @@ const GUIDES = {
     description: "Every part of Lust: its syntax, types, views, library and commands, with examples.",
     logo: "src/assets/lust-lst.svg",
     search: "Search Lust",
-    other: { href: "ledger.html", long: "Ledger user guide", short: "Ledger" },
+    others: ["ledger", "veer"],
     footer: "Lust is free and open source under the MIT licence. This guide follows the Lust rulebook (LUST.md) as of Lust 2.0.0 alpha 73; when the two differ, the rulebook wins.",
   },
   ledger: {
@@ -116,10 +141,23 @@ const GUIDES = {
     description: "How to use Ledger, the code editor: every view, tool and shortcut, step by step.",
     logo: "src-tauri/app-icons/ledger-plain.svg",
     search: "Search the guide",
-    other: { href: "lust.html", long: "Lust language guide", short: "Lust" },
+    others: ["veer", "lust"],
     footer: "Ledger has no AI in it, and never will. This guide describes the version it came with; Ctrl Shift P › Docs always opens the guide for the Ledger you have.",
   },
+  veer: {
+    title: "Veer Language Guide",
+    word: "Veer",
+    small: "Language guide",
+    description: "Every part of Veer, the game-first language: states, modules, events, waiting, saving and tests, with examples.",
+    logo: "src/assets/veer-vr.svg",
+    search: "Search Veer",
+    others: ["ledger", "lust"],
+    footer: "Veer is free and open source under the MIT licence. This guide follows Veer's rulebook (RULEBOOK.md) as of Veer 0.9, and every example in it was run with Veer 0.9; when the two differ, the rulebook wins.",
+  },
 };
+// How the header names each guide when linking to it.
+const LINK_NAMES = { lust: { long: "Lust language guide", short: "Lust" }, veer: { long: "Veer language guide", short: "Veer" }, ledger: { long: "Ledger user guide", short: "Ledger" } };
+const otherLink = (n) => `<a class="other-guide" href="${n}.html" title="Open the ${LINK_NAMES[n].long}">${LINK_NAMES[n].short}<span class="long">&nbsp;${LINK_NAMES[n].long.split(" ").slice(1).join(" ")}</span>&nbsp;→</a>`;
 
 function page(name) {
   const g = GUIDES[name];
@@ -127,7 +165,7 @@ function page(name) {
   const body = codeBlocks(read(`guides/${name}.html`));
   return `<!DOCTYPE html>
 <!-- Made by scripts/guides.mjs from guides/${name}.html. Edit that, not this. -->
-<html lang="en">
+<html lang="en" data-guide="${name}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -163,7 +201,7 @@ ${read("guides/guide.css")}
     <span class="sep hidden" aria-hidden="true">›</span>
     <span class="sub" id="crumb-section"></span>
   </div>
-  <a class="other-guide" href="${g.other.href}" title="Open the ${g.other.long}">${g.other.short}<span class="long">&nbsp;${g.other.long.split(" ").slice(1).join(" ")}</span>&nbsp;→</a>
+  ${g.others.map(otherLink).join("\n  ")}
   <div class="search" role="search">
     <svg class="glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
     <input id="guide-search" type="search" placeholder="${g.search}" autocomplete="off" spellcheck="false" aria-label="${g.search}" aria-controls="results" aria-expanded="false">
@@ -211,7 +249,7 @@ ${read("guides/guide.js").trim()}
 `;
 }
 
-// Every link inside a page goes somewhere, and so does every link to the other guide.
+// Every link inside a page goes somewhere, and so does every link to another guide.
 function ids(page) { const html = page.slice(0, page.lastIndexOf("<script>")); return new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])); }
 export function checkLinks(pages) {
   const bad = [];
