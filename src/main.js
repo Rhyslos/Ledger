@@ -4025,11 +4025,11 @@ async function closeFolder() {
   renderMain(); renderProblems();
 }
 async function newProject() {
-  const kinds = ["Web app with Vite (React, Vue, Svelte…)", "Next.js app", "Website (plain HTML, CSS and JS)", "Node.js program", "TypeScript program (Node.js, no framework)", "Lua program", "Lust program", "LustScript (.lsc, turns into Lua)", "Rust program", "Rust library", "C# console app", "C# class library", "Other .NET project (Web API, Blazor, MVC, WPF, tests…)"];
+  const kinds = ["Web app with Vite (React, Vue, Svelte…)", "Next.js app", "Website (plain HTML, CSS and JS)", "Node.js program", "TypeScript program (Node.js, no framework)", "Lua program", "Lust program", "LustScript (.lsc, turns into Lua)", "Veer program", "Rust program", "Rust library", "C# console app", "C# class library", "Other .NET project (Web API, Blazor, MVC, WPF, tests…)"];
   const i = await choose("What kind of project?", kinds, true);
   if (i == null || i < 0) return;
   if (i === kinds.length - 1) { dotnetHooks.newProject?.(); return; }
-  let kind = ["vite", "next", "web", "node", "ts", "lua", "lust", "lustscript", "rust", "rust-lib", "console", "classlib"][i];
+  let kind = ["vite", "next", "web", "node", "ts", "lua", "lust", "lustscript", "veer", "rust", "rust-lib", "console", "classlib"][i];
   if (kind === "lust") {
     // Every Lust program can have a view; this only picks the starting point.
     const w = await choose("Start with a window?", ["Yes: a window, with a piece of it in ui/", "No: a plain program"], true);
@@ -4085,7 +4085,7 @@ async function newProject() {
       () => openNewProject(at, "main.lst", null));
     return;
   }
-  const MAIN = { lust: "main.lst", "lust-app": "main.lst", lustscript: "main.lsc", rust: "src/main.rs", "rust-lib": "src/lib.rs", console: "Program.cs", classlib: "Class1.cs", web: "index.html", node: "index.js", ts: "src/index.ts", lua: "main.lua" };
+  const MAIN = { lust: "main.lst", "lust-app": "main.lst", lustscript: "main.lsc", veer: "main.vr", rust: "src/main.rs", "rust-lib": "src/lib.rs", console: "Program.cs", classlib: "Class1.cs", web: "index.html", node: "index.js", ts: "src/index.ts", lua: "main.lua" };
   const plain = !["rust", "rust-lib", "console", "classlib"].includes(kind); // no language server to start
   try {
     const make = () => invoke("new_project", { parent: dir, name, kind });

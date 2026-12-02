@@ -1,0 +1,211 @@
+// Veer (.vr): the new game-first language (github.com/Rhyslos/veer), the one after Lust.
+// Its words come from Veer's RULEBOOK.md. This file colours Veer code and offers its words;
+// mistakes as you type and Run come later (step L2).
+//
+// Veer's colours: green for the words that give a program its shape (module, method, has…),
+// a softer green for questions, loops and waiting (is, then, loop, wait…), blue for states (the
+// word state, a state's name and its options) and for values (text, numbers, true, nothing),
+// teal for modules and other names with a capital, and types in a lighter blue. Structure words
+// and states are a touch heavier (500), never fully bold. The tokens are --veer-* in style.css.
+import { HighlightStyle } from "@codemirror/language";
+import { Tag } from "@lezer/highlight";
+import { completeFromList, snippetCompletion } from "@codemirror/autocomplete";
+
+const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
+
+// The words that give a program its shape: modules and what's in them, reacting over time,
+// sharing between files, and the `end` every file finishes with.
+export const VEER_STRUCTURE = `module assembly data attach state method has new lock like update enter exit event send
+  link unlink async tween destroy test export import from all end`;
+// Questions, loops, jumps, and waiting: the words that steer which code runs, and when.
+export const VEER_FLOW = "is then or either check when loop stop skip return not in by try error assert wait await after every over ease";
+export const VEER_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task";
+export const VEER_VALUES = "true false nothing delta dt";
+// Veer's own modules, used by name: Maths.sqrt(16), Random.int(1, 6), Save.read("slot1"), Ease.Out.
+export const VEER_MODULES = "Maths Random Save Ease";
+
+const W = { structure: set(VEER_STRUCTURE), flow: set(VEER_FLOW), types: set(VEER_TYPES), values: set(VEER_VALUES), modules: set(VEER_MODULES) };
+// After these, the next name is a state's option: when Calm, update Battle.Melee, enter Fighting.
+const OPTION_NEXT = set("when update enter exit");
+// After these, the next name is a new module, data block, event or the like.
+const NAMES_NEXT = set("module assembly data attach event like");
+
+const VT = {
+  structure: Tag.define(),  // module method has state end …
+  flow: Tag.define(),       // is then or loop wait not in ?? => ..
+  name: Tag.define(),       // the method being declared: method greet(…)
+  type: Tag.define(),       // int float string Array Vector3 …
+  value: Tag.define(),      // "text", 42, true, nothing, delta
+  comment: Tag.define(),
+  punct: Tag.define(),
+  plain: Tag.define(),
+  state: Tag.define(),      // state, a state's name, its options: Calm, GameState.MainMenu
+  cls: Tag.define(),        // modules and other names with a capital: Dog, Maths
+};
+export const veerStyle = HighlightStyle.define([
+  { tag: VT.structure, color: "var(--veer-struct)", fontWeight: "500" },
+  { tag: VT.flow, color: "var(--veer-flow)" },
+  { tag: VT.name, color: "var(--ink)", fontWeight: "500" },
+  { tag: VT.state, color: "var(--veer-state)", fontWeight: "500" },
+  { tag: VT.cls, color: "var(--veer-class)" },
+  { tag: VT.type, color: "var(--veer-type)" },
+  { tag: VT.value, color: "var(--veer-value)" },
+  { tag: VT.comment, color: "var(--veer-comment)", fontStyle: "italic" },
+  { tag: VT.punct, color: "var(--veer-punct)" },
+  { tag: VT.plain, color: "var(--ink)" },
+]);
+
+const capital = (w) => /^[A-Z]/.test(w);
+
+export const veerMode = {
+  name: "veer",
+  // depth: open { and [ for indenting. def: what the next name is ("fn" after method, "type"
+  // after module and the like, "state" after the word state, "list" once a state's name is
+  // read and its [ options ] may follow). after: "." when the last thing was a dot. opts: the
+  // depth of a state's [ options ] while inside them. option: the next name is a state's option
+  // (after when, update, enter, exit). text: inside "text". holes: for each { value } open
+  // inside text, how many plain { } are open inside it.
+  startState: () => ({ depth: 0, def: null, after: null, opts: null, option: false, text: false, holes: [] }),
+  copyState: (s) => ({ ...s, holes: [...s.holes] }),
+  tokenTable: { veerStruct: VT.structure, veerFlow: VT.flow, veerName: VT.name, veerType: VT.type, veerValue: VT.value, veerComment: VT.comment, veerPunct: VT.punct, veerPlain: VT.plain, veerState: VT.state, veerClass: VT.cls },
+  token(stream, st) {
+    // Text stays on one line: a new line starts outside it.
+    if (stream.sol()) { st.text = false; st.holes = []; }
+    if (st.text) return textPart(stream, st);
+    if (stream.eatSpace()) return null;
+    if (stream.match("--")) { stream.skipToEnd(); return "veerComment"; }
+    if (stream.eat('"')) { st.text = true; return textPart(stream, st, true); }
+    const after = st.after;
+    st.after = null;
+    if (stream.match(/^\d+(?:\.\d+)?/)) return "veerValue";
+    const m = stream.match(/^[A-Za-z_]\w*/);
+    if (m) return word(m[0], stream, st, after);
+    // Signs with two characters first: ranges, fallbacks, one-line blocks, joins, +: and -:.
+    if (stream.match("..") || stream.match("??") || stream.match("=>") || stream.match("&&") || stream.match("||")) { st.option = false; return "veerFlow"; }
+    if (stream.match("+:") || stream.match("-:") || stream.match("==") || stream.match("!=") || stream.match("<=") || stream.match(">=")) { st.option = false; return "veerPunct"; }
+    const ch = stream.next();
+    if (ch !== ".") st.option = false;
+    if (ch === "{" || ch === "[") {
+      if (ch === "{" && st.holes.length) { st.holes[st.holes.length - 1]++; return "veerPunct"; }
+      st.depth++;
+      if (ch === "[" && st.def === "list" && st.opts == null) st.opts = st.depth;
+      if (st.def !== "list") st.def = null;
+      return "veerPunct";
+    }
+    if (ch === "}" || ch === "]") {
+      if (ch === "}" && st.holes.length) {
+        // The } that ends a { value } in text: back into the text.
+        if (st.holes[st.holes.length - 1] === 0) { st.holes.pop(); st.text = true; return "veerPunct"; }
+        st.holes[st.holes.length - 1]--;
+        return "veerPunct";
+      }
+      st.depth = Math.max(0, st.depth - 1);
+      if (st.opts != null && st.depth < st.opts) { st.opts = null; st.def = null; }
+      return "veerPunct";
+    }
+    if (ch === "?") return "veerFlow";
+    if (ch === ".") { st.after = "."; return "veerPunct"; }
+    if (ch === "(" || ch === ")" || ch === ";") { st.def = null; return "veerPunct"; }
+    return "veerPunct";
+  },
+  indent(st, textAfter, cx) {
+    return Math.max(0, st.depth - (/^\s*[}\]]/.test(textAfter) ? 1 : 0)) * cx.unit;
+  },
+  languageData: {
+    commentTokens: { line: "--" },
+    closeBrackets: { brackets: ["(", "[", "{", '"'] },
+    indentOnInput: /^\s*[}\]]$/,
+  },
+};
+
+/** A piece of text, up to its closing ", a { value } inside it, or the end of the line. \{ \} \" are plain signs. */
+function textPart(stream, st, opened = false) {
+  if (!opened && stream.peek() === "{") {
+    stream.next();
+    st.text = false;
+    st.holes.push(0);
+    return "veerPunct";
+  }
+  while (!stream.eol()) {
+    const ch = stream.peek();
+    if (ch === "\\") { stream.next(); stream.next(); continue; }
+    if (ch === "{") break;
+    stream.next();
+    if (ch === '"') { st.text = false; break; }
+  }
+  return "veerValue";
+}
+
+function word(w, stream, st, after) {
+  // A link's event isn't a state's option: link front.Opened: alarm.ring;
+  const linkLine = /^\s*(?:export\s+)?(?:link|unlink)\b/.test(stream.string);
+  if (after === ".") {
+    if (w === "state") return "veerState";                     // front.state
+    if (st.option || (capital(w) && !linkLine)) return "veerState"; // GameState.MainMenu, update Battle.Melee
+    if (capital(w)) return "veerClass";                        // link front.Opened: an event
+    return "veerPlain";                                        // pet.name, Vector3.up
+  }
+  if (st.option) { st.option = false; return "veerState"; }   // when Calm, enter Fighting
+  if (st.opts != null && st.depth >= st.opts) return "veerState"; // state Mood = [Calm, Angry]
+  if (w === "state") {
+    // state Mood = [ … ] names a state; state: Door.Locked sets a module's own.
+    st.def = stream.match(/^\s*:/, false) ? null : "state";
+    return "veerState";
+  }
+  if (st.def === "state") { st.def = "list"; return "veerState"; }
+  if (W.values.has(w)) return "veerValue";
+  if (W.flow.has(w)) {
+    if (OPTION_NEXT.has(w)) st.option = true;
+    return "veerFlow";
+  }
+  if (W.structure.has(w)) {
+    if (OPTION_NEXT.has(w)) st.option = true;
+    st.def = w === "method" ? "fn" : NAMES_NEXT.has(w) ? "type" : null;
+    return "veerStruct";
+  }
+  if (W.types.has(w)) return "veerType";
+  if (W.modules.has(w)) return "veerClass";
+  if (st.def === "type") { st.def = null; return "veerClass"; } // module Dog, attach Move: Pose
+  // An option named before its value: mood is? Calm: "relaxed" | Busy: "busy", and attach's Idle: { … }.
+  if (capital(w) && !linkLine && stream.match(/^\s*:(?!:)/, false)) return "veerState";
+  if (capital(w)) return "veerClass";
+  if (st.def === "fn" && stream.match(/^\s*\(/, false)) { st.def = null; return "veerName"; }
+  return "veerPlain";
+}
+
+// ----- completions -----
+// Veer's own modules and what's in them (RULEBOOK.md, sections 9, 14 and 15).
+const LIB = {
+  Maths: ["sqrt(x)", "pow(x, power)", "abs(x)", "sign(x)", "min(a, b)", "max(a, b)", "clamp(x, low, high)", "lerp(a, b, t)", "moveTowards(now, target, step)", "wrap(i, count)", "sin(x)", "cos(x)", "atan2(y, x)", "pi"],
+  Random: ["int(low, high)", "float()", "chance(odds)", "pick(items)", "direction()"],
+  Save: ["write(name, value)", "read(name)", "has(name)", "delete(name)"],
+  Ease: ["Linear", "In", "Out", "InOut", "Bounce", "Elastic", "Back"],
+};
+const option = (sig, owner) => {
+  const open = sig.indexOf("(");
+  if (open < 0) return { label: sig, detail: owner, type: owner === "Ease" ? "enum" : "constant" };
+  const name = sig.slice(0, open), args = sig.slice(open + 1, -1);
+  let n = 0;
+  const fields = args ? args.split(", ").map((a) => "${" + ++n + ":" + a + "}").join(", ") : "";
+  return snippetCompletion(name + "(" + fields + ")", { label: name, detail: owner + " · " + sig, type: "method" });
+};
+const LIB_OPTIONS = Object.fromEntries(Object.entries(LIB).map(([o, l]) => [o, l.map((s) => option(s, o))]));
+
+const veerWords = completeFromList([
+  ...VEER_STRUCTURE.split(/\s+/).filter(Boolean).map((l) => ({ label: l, type: "keyword" })),
+  ...VEER_FLOW.split(" ").map((l) => ({ label: l, type: "keyword" })),
+  ...VEER_TYPES.split(" ").map((l) => ({ label: l, type: "type" })),
+  ...VEER_VALUES.split(" ").map((l) => ({ label: l, type: "constant" })),
+  ...VEER_MODULES.split(" ").map((l) => ({ label: l, type: "class", detail: "Veer's own" })),
+  { label: "print", type: "function", apply: "print()", detail: "shows a value" },
+]);
+
+/** After Maths. (and Random., Save., Ease.) what's in it; anywhere else, Veer's words. */
+export function veerComplete(ctx) {
+  const lib = ctx.matchBefore(/\b(Maths|Random|Save|Ease)\.\w*$/);
+  if (lib) {
+    const dot = lib.text.indexOf(".");
+    return { from: lib.from + dot + 1, options: LIB_OPTIONS[lib.text.slice(0, dot)], validFor: /^\w*$/ };
+  }
+  return veerWords(ctx);
+}

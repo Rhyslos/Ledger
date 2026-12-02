@@ -2178,9 +2178,29 @@ fn web_template(kind: &str, name: &str) -> Option<Vec<(&'static str, String)>> {
             (".gitignore", "node_modules/\ndist/\n".into()),
         ],
         "lua" => vec![("main.lua", format!("-- {name}\n-- F5 runs this file with lua.\n\nlocal function greet(who)\n  return \"Hello, \" .. who .. \"!\"\nend\n\nprint(greet(\"{name}\"))\n"))],
+        // Veer: a folder with main.vr. Running it from Ledger comes later; veer run main.vr runs it now.
+        "veer" => vec![("main.vr", VEER_MAIN.replace("NAME", name))],
         _ => return None,
     })
 }
+
+/// A new Veer program's main.vr. NAME is the project's name.
+const VEER_MAIN: &str = r#"-- NAME: where the program starts.
+--
+-- Welcome to Veer! Run it with: veer run main.vr
+-- Every Veer file ends with the word end, on its last line.
+
+string who: "NAME";
+
+print("Hello from {who}!");
+
+loop (int n in 3..1 by -1) {
+    print("{n}...");
+}
+print("Lift off!");
+
+end
+"#;
 
 /// A new Lust app's main.lst: it opens a window. NAME is the project's name.
 const LUST_APP_MAIN: &str = r#"-- NAME: where the program starts. It opens a window.

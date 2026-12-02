@@ -48,7 +48,8 @@
     "resources": {
       "icons/lst.ico": "lst.ico",
       "icons/lsc.ico": "lsc.ico",
-      "icons/lql.ico": "lql.ico"
+      "icons/lql.ico": "lql.ico",
+      "icons/vr.ico": "vr.ico"
     },
     "fileAssociations": [
       {
@@ -76,6 +77,15 @@
         ],
         "name": "Lust.Query",
         "description": "LustQL file",
+        "role": "Editor",
+        "mimeType": "text/plain"
+      },
+      {
+        "ext": [
+          "vr"
+        ],
+        "name": "Veer.Program",
+        "description": "Veer program",
         "role": "Editor",
         "mimeType": "text/plain"
       }

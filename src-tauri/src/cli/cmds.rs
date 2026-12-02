@@ -236,6 +236,7 @@ const KINDS: &[(&str, &str)] = &[
     ("lua", "Lua program"),
     ("lust", "Lust program"),
     ("lust-app", "Lust app"),
+    ("veer", "Veer program"),
 ];
 
 pub fn new(rest: &[String]) -> i32 {
@@ -278,7 +279,7 @@ pub fn new(rest: &[String]) -> i32 {
         "next" => ("npx".into(), vec!["--yes".into(), "create-next-app@latest".into(), name.into()]),
         "lust" => (lust, vec!["new".into(), name.into()]),
         "lust-app" => (lust, vec!["new".into(), name.into(), "app".into()]),
-        "node" | "website" | "lua" | "typescript" | "ts" => {
+        "node" | "website" | "lua" | "veer" | "typescript" | "ts" => {
             let files: Vec<(&str, String)> = match kind {
                 // The same as Ledger's New project: tsc turns src/ into dist/, then node runs it.
                 "typescript" | "ts" => vec![
@@ -289,6 +290,7 @@ pub fn new(rest: &[String]) -> i32 {
                 ],
                 "node" => vec![("package.json", format!("{{\n  \"name\": \"{}\",\n  \"version\": \"0.1.0\",\n  \"type\": \"module\",\n  \"main\": \"index.js\",\n  \"scripts\": {{\n    \"start\": \"node index.js\"\n  }}\n}}\n", name.to_lowercase())), ("index.js", "console.log(\"Hello\");\n".into())],
                 "website" => vec![("index.html", format!("<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n  <title>{name}</title>\n  <link rel=\"stylesheet\" href=\"style.css\">\n</head>\n<body>\n  <h1>{name}</h1>\n  <script src=\"script.js\"></script>\n</body>\n</html>\n")), ("style.css", "body {\n  font-family: system-ui, sans-serif;\n  margin: 2rem;\n}\n".into()), ("script.js", "".into())],
+                "veer" => vec![("main.vr", "print(\"Hello\");\nend\n".into())],
                 _ => vec![("main.lua", "print(\"Hello\")\n".into())],
             };
             if std::fs::create_dir_all(&dir).is_err() {
@@ -635,6 +637,7 @@ fn language_of(p: &Path) -> Option<&'static str> {
         "css" | "scss" | "sass" | "less" => "CSS",
         "lua" | "luau" => "Lua",
         "lst" | "lsc" | "lust" => "Lust",
+        "vr" => "Veer",
         "gd" => "GDScript",
         "gdshader" => "Godot shader",
         "py" => "Python",

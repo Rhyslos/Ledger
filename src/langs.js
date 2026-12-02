@@ -16,6 +16,7 @@ import { tailwindSwatches } from "./tailwind.js";
 import { csvColumns } from "./csv.js";
 import { PIECES, STYLES, COLOURS } from "./luststyles.js";
 import { lustStyleSource, lustViewHelp } from "./lustview.js";
+import { veerMode, veerStyle, veerComplete } from "./veer.js";
 import { toml } from "@codemirror/legacy-modes/mode/toml";
 import { clike } from "@codemirror/legacy-modes/mode/clike";
 import { properties } from "@codemirror/legacy-modes/mode/properties";
@@ -567,6 +568,8 @@ export const LANGS = {
   csharp: { name: "C#", dot: "cs", server: "csharp", languageId: "csharp", ext: () => new LanguageSupport(StreamLanguage.define(csMode)) },
   gdshader: { name: "Godot shader", dot: "shader", ext: () => new LanguageSupport(StreamLanguage.define(gdshaderMode)), complete: gdshaderCompletions },
   lust: { name: "Lust", dot: "lust", ext: () => [new LanguageSupport(StreamLanguage.define(lustMode)), Prec.high(syntaxHighlighting(lustStyle)), lustViewHelp()], complete: lustComplete },
+  // Veer (.vr), the language after Lust: its colours and words live in veer.js.
+  veer: { name: "Veer", dot: "veer", ext: () => [new LanguageSupport(StreamLanguage.define(veerMode)), Prec.high(syntaxHighlighting(veerStyle))], complete: veerComplete },
   gdscript: { name: "GDScript", dot: "gd", ext: () => legacy(python, { commentTokens: { line: "#" } }) },
   godot: { name: "Godot resource", dot: "godot", ext: () => legacy(godotResource) },
   javascript: { name: "JavaScript", dot: "js", server: "web", tailwind: true, languageId: "javascript", ext: () => [javascript(), webColours(), tailwindSwatches()] },
@@ -595,7 +598,7 @@ export const LANGS = {
 };
 
 const BY_EXT = {
-  rs: "rust", cs: "csharp", csx: "csharp", lust: "lust", lst: "lust", lsc: "lust", gdshader: "gdshader", gdshaderinc: "gdshader", gd: "gdscript",
+  rs: "rust", cs: "csharp", csx: "csharp", lust: "lust", lst: "lust", lsc: "lust", vr: "veer", gdshader: "gdshader", gdshaderinc: "gdshader", gd: "gdscript",
   tscn: "godot", tres: "godot", godot: "godot", import: "godot", cfg: "ini", ini: "ini", editorconfig: "ini",
   lua: "lua", luau: "luau", rockspec: "lua", toml: "toml", json: "json", jsonc: "jsonc", md: "markdown", markdown: "markdown", mdx: "markdown",
   js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "jsx", ts: "typescript", mts: "typescript", cts: "typescript", tsx: "tsx",
@@ -609,7 +612,7 @@ const BY_EXT = {
 // Fence names people write, for languages Ledger edits (the editor's own colours, in the editor and
 // the preview) and a few common ones it only colours.
 const FENCES = {
-  rust: "rust", rs: "rust", csharp: "csharp", cs: "csharp", "c#": "csharp", gdshader: "gdshader", lust: "lust", gdscript: "gdscript", gd: "gdscript",
+  rust: "rust", rs: "rust", csharp: "csharp", cs: "csharp", "c#": "csharp", gdshader: "gdshader", lust: "lust", veer: "veer", vr: "veer", gdscript: "gdscript", gd: "gdscript",
   javascript: "javascript", js: "javascript", mjs: "javascript", cjs: "javascript", jsx: "jsx", typescript: "typescript", ts: "typescript", tsx: "tsx",
   html: "html", vue: "html", svelte: "html", css: "css", scss: "scss", sass: "scss", less: "less", lua: "lua", luau: "luau", toml: "toml",
   json: "json", json5: "jsonc", jsonc: "jsonc", markdown: "markdown", md: "markdown", xml: "xml", svg: "xml", xaml: "xml", csproj: "msbuild", msbuild: "msbuild",

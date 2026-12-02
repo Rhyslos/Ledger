@@ -1,0 +1,225 @@
+// How Ledger's Veer colouring reads a line, word by word, and how .vr files are recognised.
+// Run with: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { StringStream } from "@codemirror/language";
+import { veerMode, VEER_STRUCTURE, VEER_FLOW, VEER_TYPES, VEER_VALUES, VEER_MODULES } from "../src/veer.js";
+import { langOf, dotOf, LANGS, fenceLanguage } from "../src/langs.js";
+
+// Each line's words with their colour. Lines share one state, as in the editor.
+function colours(text) {
+  const st = veerMode.startState();
+  const out = [];
+  for (const line of text.split("\n")) {
+    const s = new StringStream(line, 4, 4);
+    while (!s.eol()) {
+      const style = veerMode.token(s, st);
+      const t = s.current().trim();
+      if (t) out.push([t, style]);
+      s.start = s.pos;
+    }
+  }
+  return out;
+}
+const of = (c, word, nth = 0) => c.filter(([t]) => t === word)[nth]?.[1];
+
+test(".vr files open as Veer, with Veer's dot", () => {
+  assert.equal(langOf("C:/game/hero.vr"), "veer");
+  assert.equal(langOf("main.VR"), "veer");
+  assert.equal(dotOf("src/main.vr"), "veer");
+  assert.equal(LANGS.veer.name, "Veer");
+  assert.ok(fenceLanguage("veer"), "```veer fences in Markdown are coloured too");
+  // Lust's files stay Lust's.
+  assert.equal(langOf("main.lst"), "lust");
+});
+
+test("Veer's word lists hold the rulebook's words, each in one list", () => {
+  const all = [VEER_STRUCTURE, VEER_FLOW, VEER_TYPES, VEER_VALUES, VEER_MODULES].flatMap((s) => s.split(/\s+/).filter(Boolean));
+  for (const w of ["module", "assembly", "data", "attach", "state", "method", "has", "new", "lock", "like", "update", "enter", "exit", "event", "send", "link", "unlink", "async", "await", "wait", "after", "every", "tween", "over", "ease", "destroy", "try", "error", "assert", "test", "export", "import", "from", "all", "either", "is", "then", "or", "check", "when", "loop", "stop", "skip", "return", "not", "in", "by", "end"])
+    assert.ok(all.includes(w), w);
+  for (const w of ["int", "bigInt", "float", "bool", "string", "Array", "Vector2", "Vector3", "Rotation", "Colour", "Color", "key", "Grid", "Timer", "Cooldown", "Task"]) assert.ok(VEER_TYPES.split(" ").includes(w), w);
+  for (const w of ["true", "false", "nothing", "delta", "dt"]) assert.ok(VEER_VALUES.split(" ").includes(w), w);
+  for (const w of ["Maths", "Random", "Save", "Ease"]) assert.ok(VEER_MODULES.split(" ").includes(w), w);
+  assert.equal(new Set(all).size, all.length, "no word is in two lists");
+  // Lust's words that Veer dropped aren't coloured as Veer's.
+  for (const w of ["class", "object", "fetch", "pass", "vec3", "if"]) assert.ok(!all.includes(w), w);
+});
+
+test("a module, its fields and a method", () => {
+  const c = colours("module Dog {\n    has {\n        string name: \"Rex\";\n        int hp: 10;\n    }\n    method bark() {\n        print(name + \" says woof!\");\n    }\n}\nend");
+  assert.equal(of(c, "module"), "veerStruct");
+  assert.equal(of(c, "Dog"), "veerClass");
+  assert.equal(of(c, "has"), "veerStruct");
+  assert.equal(of(c, "string"), "veerType");
+  assert.equal(of(c, "name"), "veerPlain");
+  assert.equal(of(c, '"Rex"'), "veerValue");
+  assert.equal(of(c, "10"), "veerValue");
+  assert.equal(of(c, "bark"), "veerName");
+  assert.equal(of(c, "end"), "veerStruct");
+});
+
+test("-- starts a comment that runs to the end of the line", () => {
+  const c = colours("int lives: 3;      -- how many tries are left");
+  assert.deepEqual(c.at(-1), ["-- how many tries are left", "veerComment"]);
+  assert.equal(of(c, "lives"), "veerPlain");
+  assert.equal(of(c, ":"), "veerPunct");
+});
+
+test("a state's name and its options, inside options too", () => {
+  const c = colours("state GameState = [\n    MainMenu,\n    ActiveGame [\n        Exploration,\n        Combat\n    ]\n];\nGameState now: GameState.MainMenu;");
+  assert.equal(of(c, "state"), "veerState");
+  assert.equal(of(c, "GameState"), "veerState");
+  for (const o of ["MainMenu", "ActiveGame", "Exploration", "Combat"]) assert.equal(of(c, o), "veerState", o);
+  // After the list, the state used as a type is a name with a capital, and its option after . is a state.
+  assert.equal(of(c, "GameState", 1), "veerClass");
+  assert.equal(of(c, "now"), "veerPlain");
+  assert.equal(of(c, "MainMenu", 1), "veerState");
+});
+
+test("options after when, update, enter and exit, with their paths", () => {
+  const c = colours("check mood {\n    when Calm { }\n}\nupdate Battle.Melee { hp +: 1 * delta; }\nenter Fighting { }\nexit Fighting { }\nupdate { }");
+  assert.equal(of(c, "when"), "veerFlow");
+  assert.equal(of(c, "check"), "veerFlow");
+  assert.equal(of(c, "Calm"), "veerState");
+  assert.equal(of(c, "Battle"), "veerState");
+  assert.equal(of(c, "Melee"), "veerState");
+  assert.equal(of(c, "Fighting"), "veerState");
+  assert.equal(of(c, "Fighting", 1), "veerState");
+  assert.equal(of(c, "update"), "veerStruct");
+  assert.equal(of(c, "delta"), "veerValue");
+  assert.equal(of(c, "+:"), "veerPunct");
+  // update { } with no option: the { doesn't leave the next name thinking it's an option.
+  const d = colours("update { hp: 1; }");
+  assert.equal(of(d, "hp"), "veerPlain");
+});
+
+test("a module's own state is set with :, and its option is a state", () => {
+  const c = colours("state: DoorState.Locked;\nprint(front.state);");
+  assert.deepEqual(c[0], ["state", "veerState"]);
+  assert.equal(of(c, "DoorState"), "veerClass");
+  assert.equal(of(c, "Locked"), "veerState");
+  assert.equal(of(c, "state", 1), "veerState");
+});
+
+test("a one-line check names its options before their values", () => {
+  const c = colours('string text: mood is? Calm: "relaxed" | Busy: "busy";');
+  assert.equal(of(c, "is"), "veerFlow");
+  assert.equal(of(c, "?"), "veerFlow");
+  assert.equal(of(c, "Calm"), "veerState");
+  assert.equal(of(c, "Busy"), "veerState");
+  assert.equal(of(c, "text"), "veerPlain");
+});
+
+test("text with { values }, \\{ braces and text inside a value", () => {
+  const c = colours('print("{name} has {hp + 1} hp \\{ok\\}");');
+  assert.equal(of(c, "name"), "veerPlain");
+  assert.equal(of(c, "hp"), "veerPlain");
+  assert.equal(of(c, "1"), "veerValue");
+  assert.equal(of(c, "{"), "veerPunct");
+  assert.equal(of(c, "}"), "veerPunct");
+  assert.ok(c.some(([t, s]) => t === "hp \\{ok\\}\"" && s === "veerValue"), "escaped braces stay part of the text");
+  const d = colours('print("You feel {either hp > 5? "fine" or "hurt"}!"); int x: 1;');
+  assert.equal(of(d, "either"), "veerFlow");
+  assert.equal(of(d, '"fine"'), "veerValue");
+  assert.equal(of(d, "or"), "veerFlow");
+  assert.equal(of(d, "x"), "veerPlain", "the text closed properly");
+});
+
+test("text that isn't closed stops at the end of its line", () => {
+  const c = colours('print("oops\nint x: 1;');
+  assert.equal(of(c, "int"), "veerType");
+  assert.equal(of(c, "x"), "veerPlain");
+});
+
+test("ranges, fallbacks, one-line blocks and by", () => {
+  const c = colours("loop (int i in 10..0 by -2) { }\nint best: bestLap ?? 0;\nscores.sortBy(int a, int b => a > b);");
+  assert.equal(of(c, "loop"), "veerFlow");
+  assert.equal(of(c, "in"), "veerFlow");
+  assert.equal(of(c, "10"), "veerValue");
+  assert.equal(of(c, ".."), "veerFlow");
+  assert.equal(of(c, "0"), "veerValue");
+  assert.equal(of(c, "by"), "veerFlow");
+  assert.equal(of(c, "??"), "veerFlow");
+  assert.equal(of(c, "=>"), "veerFlow");
+  assert.equal(of(c, "sortBy"), "veerPlain");
+});
+
+test("types, Veer's own modules and ready-made values", () => {
+  const c = colours("Vector3 at: Vector3.up;\nfloat r: Maths.sqrt(16);\ntween hp: 0 over 2 ease Ease.Out;\nColour sky: \"#87ceeb\";");
+  assert.equal(of(c, "Vector3"), "veerType");
+  assert.equal(of(c, "up"), "veerPlain");
+  assert.equal(of(c, "Maths"), "veerClass");
+  assert.equal(of(c, "sqrt"), "veerPlain");
+  assert.equal(of(c, "tween"), "veerStruct");
+  assert.equal(of(c, "over"), "veerFlow");
+  assert.equal(of(c, "Ease"), "veerClass");
+  assert.equal(of(c, "Out"), "veerState");
+  assert.equal(of(c, "Colour"), "veerType");
+});
+
+test("building on a module, data blocks and attaching data to a state", () => {
+  const c = colours("module Wizard like Hero { }\ndata Move { float speed; }\nattach Move: Pose {\n    Idle: { speed: 0 };\n}");
+  assert.equal(of(c, "Wizard"), "veerClass");
+  assert.equal(of(c, "like"), "veerStruct");
+  assert.equal(of(c, "Hero"), "veerClass");
+  assert.equal(of(c, "Move"), "veerClass");
+  assert.equal(of(c, "Move", 1), "veerClass", "attach Move: is the data block, not an option");
+  assert.equal(of(c, "Pose"), "veerClass");
+  assert.equal(of(c, "Idle"), "veerState");
+});
+
+test("a link's event isn't taken for a state's option", () => {
+  const c = colours("link front.Opened: alarm.ring;\nlink Paused: menu.show;");
+  assert.equal(of(c, "link"), "veerStruct");
+  assert.equal(of(c, "Opened"), "veerClass");
+  assert.equal(of(c, "Paused"), "veerClass");
+});
+
+test("a method's name, after its type and async", () => {
+  const c = colours("async method int doubleIt(int value: 1) { }\nmethod int(int n) triple: int n => n * 3;");
+  assert.equal(of(c, "async"), "veerStruct");
+  assert.equal(of(c, "doubleIt"), "veerName");
+  assert.equal(of(c, "triple"), "veerPlain", "a method kept as a value is a variable");
+});
+
+test("indenting follows { and [", () => {
+  const st = veerMode.startState();
+  const s = new StringStream("module Dog {", 4, 4);
+  while (!s.eol()) { veerMode.token(s, st); s.start = s.pos; }
+  assert.equal(veerMode.indent(st, "", { unit: 4 }), 4);
+  assert.equal(veerMode.indent(st, "}", { unit: 4 }), 0);
+});
+
+test("broken and random lines never stop the colouring", () => {
+  const bits = ['"', "{", "}", "[", "]", "\\", "--", "..", "??", "=>", ".", ":", "state", "when", "method", "Dog", "x", "1", " ", "(", ")", "|", "?"];
+  let seed = 7;
+  const rand = (n) => (seed = (seed * 1103515245 + 12345) % 2147483648) % n;
+  for (let i = 0; i < 300; i++) {
+    const line = Array.from({ length: 1 + rand(20) }, () => bits[rand(bits.length)]).join("");
+    const st = veerMode.startState();
+    const s = new StringStream(line, 4, 4);
+    let steps = 0;
+    while (!s.eol()) {
+      veerMode.token(s, st);
+      assert.ok(s.pos > s.start || s.eol(), `the colouring moved on in ${JSON.stringify(line)}`);
+      s.start = s.pos;
+      assert.ok(++steps < 1000);
+    }
+  }
+});
+
+test("Veer's colours are set for light and dark, and .vr files get the Vr icon", () => {
+  const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
+  for (const [name, light, dark] of [["struct", "#17864f", "#4fd18a"], ["flow", "#3f9473", "#8fd9b6"], ["value", "#1f6f9a", "#74c3ea"], ["comment", "#6d8796", "#7f9aa8"], ["type", "#2f7fa8", "#7fb8dc"], ["state", "#2563b8", "#7aa9ff"], ["class", "#1a7f86", "#5cc8cc"]]) {
+    assert.ok(css.includes(`--veer-${name}: ${light};`), `light ${name}`);
+    assert.equal(css.split(`--veer-${name}: ${dark};`).length, 3, `dark ${name}, in both dark blocks`);
+  }
+  assert.ok(css.includes("--t-veer: #17864f;"));
+  assert.equal(css.split("--t-veer: #4fd18a;").length, 3);
+  assert.match(css, /--t-veer\)"\] > \.dot, \.dot\[style\*="--t-veer\)"\] \{ background-image: url\("\.\/assets\/veer-vr\.svg"\)/);
+  const icons = readFileSync(new URL("../src/icons.js", import.meta.url), "utf8");
+  assert.match(icons, /\\\.vr\$\/\.test\(name\)\) return "veer"/);
+  // The icon in the explorer and the one in the app's assets are the same picture.
+  assert.equal(readFileSync(new URL("../public/fileicons/veer.svg", import.meta.url), "utf8"), readFileSync(new URL("../src/assets/veer-vr.svg", import.meta.url), "utf8"));
+});
