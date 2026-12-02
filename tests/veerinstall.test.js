@@ -4,7 +4,7 @@
 // goes over the network. Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compareVersions, newestVeerRelease, parseSums, veerVersion, veerZipName, veerOffer, findVeerRelease, VEER_RELEASES, VEER_GET } from "../src/veer.js";
+import { isVeerDownload, compareVersions, newestVeerRelease, parseSums, veerVersion, veerZipName, veerOffer, findVeerRelease, VEER_RELEASES, VEER_GET } from "../src/veer.js";
 
 const DL = "https://github.com/Rhyslos/veer/releases/download/";
 // A release as GitHub's list of releases describes it (only the parts Ledger reads).
@@ -163,9 +163,32 @@ test("a zip from anywhere but Veer's releases is never offered", async () => {
   const odd = release("0.9.0");
   odd.assets[0].browser_download_url = "https://example.com/veer-0.9.0-windows-x64.zip";
   const gh = github({ [VEER_RELEASES]: JSON.stringify([odd]) });
-  await assert.rejects(findVeerRelease(gh.get, true), (e) => e.message === VEER_GET.none);
+  await assert.rejects(findVeerRelease(gh.get, true), (e) => e.message === VEER_GET.elsewhere);
 });
 
 test("every message says what to do next", () => {
   for (const m of Object.values(VEER_GET)) assert.match(m, /try again|Install Veer|Stop it first|tell the Veer project/i);
+});
+
+test("the release's links work however GitHub writes the repository's name (Rhyslos/Veer)", async () => {
+  const up = "https://github.com/Rhyslos/Veer/releases/download/";
+  const rel = { tag_name: "v0.10.0", draft: false, prerelease: true, assets: [
+    { name: "veer-0.10.0-windows-x64.zip", browser_download_url: up + "v0.10.0/veer-0.10.0-windows-x64.zip" },
+    { name: "SHA256SUMS", browser_download_url: up + "v0.10.0/SHA256SUMS" },
+  ] };
+  const gh = github({ [VEER_RELEASES]: JSON.stringify([rel]), [up + "v0.10.0/SHA256SUMS"]: `${SUM_B}  veer-0.10.0-windows-x64.zip\n` });
+  const r = await findVeerRelease(gh.get, true);
+  assert.equal(r.version, "0.10.0");
+  assert.equal(r.zipUrl, up + "v0.10.0/veer-0.10.0-windows-x64.zip");
+});
+
+test("only Veer's own release downloads are trusted", async () => {
+  assert.ok(isVeerDownload("https://github.com/rhyslos/VEER/releases/download/v1.0.0/x.zip"));
+  for (const bad of ["https://github.com/Rhyslos/veerx/releases/download/v1/x.zip", "https://example.com/Rhyslos/veer/releases/download/x.zip", "https://github.com/Rhyslos/veer/releases/download/", "", null])
+    assert.ok(!isVeerDownload(bad), String(bad));
+  const rel = { tag_name: "v0.10.0", assets: [
+    { name: "veer-0.10.0-windows-x64.zip", browser_download_url: "https://example.com/veer-0.10.0-windows-x64.zip" },
+    { name: "SHA256SUMS", browser_download_url: "https://example.com/SHA256SUMS" },
+  ] };
+  await assert.rejects(findVeerRelease(github({ [VEER_RELEASES]: JSON.stringify([rel]) }).get, true), (e) => e.message === VEER_GET.elsewhere);
 });

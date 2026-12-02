@@ -38,7 +38,13 @@ pub async fn install_veer(app: AppHandle, url: String, sha256: String) -> Res<St
 }
 
 fn check_address(url: &str, sha256: &str) -> Res<()> {
-    let rest = url.strip_prefix(FROM).ok_or("Ledger only downloads Veer from github.com/Rhyslos/veer/releases.")?;
+    // GitHub gives the owner and repository back as the repository is named (Rhyslos/Veer) and
+    // ignores capitals there, so the start is compared that way; the rest must match exactly.
+    let rest = url
+        .get(..FROM.len())
+        .filter(|start| start.eq_ignore_ascii_case(FROM))
+        .map(|_| &url[FROM.len()..])
+        .ok_or("Ledger only downloads Veer from github.com/Rhyslos/veer/releases.")?;
     if !rest.ends_with(".zip") || rest.contains("..") || rest.matches('/').count() != 1 {
         return Err("That isn't a Veer release zip, so Ledger didn't download it.".into());
     }
@@ -153,7 +159,11 @@ mod tests {
     fn only_veer_release_zips_are_downloaded() {
         let sum = "a".repeat(64);
         assert!(check_address("https://github.com/Rhyslos/veer/releases/download/v0.9.0/veer-0.9.0-windows-x64.zip", &sum).is_ok());
+        assert!(check_address("https://github.com/Rhyslos/Veer/releases/download/v0.10.0/veer-0.10.0-windows-x64.zip", &sum).is_ok());
         assert!(check_address("https://example.com/veer.zip", &sum).is_err());
+        assert!(check_address("https://github.com/Rhyslos/veerx/releases/download/v0.9.0/veer-0.9.0-windows-x64.zip", &sum).is_err());
+        assert!(check_address("https://github.com/Rhyslos/ve", &sum).is_err());
+        assert!(check_address("https://github.com/Rhyslos/veer/releases/download/æ", &sum).is_err());
         assert!(check_address("https://github.com/Rhyslos/veer/releases/download/v0.9.0/../../x.zip", &sum).is_err());
         assert!(check_address("https://github.com/Rhyslos/veer/releases/download/v0.9.0/veer.exe", &sum).is_err());
         assert!(check_address("https://github.com/Rhyslos/veer/releases/download/v0.9.0/veer-0.9.0-windows-x64.zip", "nope").is_err());

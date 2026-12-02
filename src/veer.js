@@ -357,6 +357,14 @@ export function veerFailure(t) {
 export const VEER_RELEASES = "https://api.github.com/repos/Rhyslos/veer/releases?per_page=30";
 /** Where every Veer zip must come from: the backend refuses any other address. */
 export const VEER_DOWNLOADS = "https://github.com/Rhyslos/veer/releases/download/";
+/**
+ * Whether an address is one of Veer's release downloads. GitHub treats the owner and repository
+ * names in an address without regard to capitals, and gives them back as the repository is named
+ * (Rhyslos/Veer), so only that part is compared that way; the rest must match exactly.
+ */
+export const isVeerDownload = (url) =>
+  typeof url === "string" && url.length > VEER_DOWNLOADS.length &&
+  url.slice(0, VEER_DOWNLOADS.length).toLowerCase() === VEER_DOWNLOADS.toLowerCase();
 
 /** The version in what `veer --version` says ("Veer 0.9.0"), or "" when it doesn't say one. */
 export function veerVersion(text) {
@@ -434,6 +442,7 @@ export function parseSums(text) {
 export const VEER_GET = {
   offline: "Ledger couldn't reach GitHub to look for Veer. Check you're online (and, at work or school, that Windows' proxy setting is right), then try again.",
   none: "Veer hasn't been released yet, so there's nothing to download. Once its first release is out on github.com/Rhyslos/veer/releases, Install Veer here will get it.",
+  elsewhere: "The newest Veer release points somewhere other than github.com/Rhyslos/veer/releases, so Ledger won't download it. Tell the Veer project, or download Veer yourself and put the full path to veer.exe in Settings › Veer.",
   noSums: "The newest Veer release has no checksum for its zip, so Ledger won't install it unchecked. Try again later, or tell the Veer project.",
   busy: "Veer is running (a program or the tests). Stop it first, then install the new Veer.",
 };
@@ -448,7 +457,7 @@ export async function findVeerRelease(get, windows) {
   try { list = JSON.parse(await get(VEER_RELEASES)); } catch { throw new Error(VEER_GET.offline); }
   const r = newestVeerRelease(list, windows);
   if (!r) throw new Error(VEER_GET.none);
-  if (!r.zipUrl.startsWith(VEER_DOWNLOADS)) throw new Error(VEER_GET.none);
+  if (!isVeerDownload(r.zipUrl) || !isVeerDownload(r.sumsUrl)) throw new Error(VEER_GET.elsewhere);
   let sums;
   try { sums = parseSums(await get(r.sumsUrl)); } catch { throw new Error(VEER_GET.offline); }
   const sha256 = sums.get(r.zip);
