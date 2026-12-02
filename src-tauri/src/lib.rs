@@ -3066,6 +3066,7 @@ mod trust;
 mod job;
 mod live;
 mod states;
+mod veer_get;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -3178,6 +3179,7 @@ pub fn run() {
             http_get,
             debugger_path,
             install_debugger,
+            veer_get::install_veer,
             new_window,
             set_window_root,
             set_window_trust,

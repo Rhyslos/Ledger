@@ -1717,6 +1717,7 @@ async function veerCheckNow() {
 // Serves the open folder on localhost and reloads the page whenever a file in it is saved.
 const live = { port: 0, root: null };
 let updater = null;
+let testsUi = null; // the Tests panel (initTests), asked whether Veer's tests are running
 function liveUrl() {
   const b = S.bufs.get(S.active);
   const rel = b && !b.virtual && b.lang === "html" && isUnder(S.active, live.root) ? norm(S.active).slice(norm(live.root).length).replace(/^\/+/, "") : "";
@@ -4389,6 +4390,8 @@ async function boot() {
     installDebugger: (kind) => debug?.install(kind),
     debuggerFor: async (kind) => debug?.adapterPath(kind),
     checkUpdate: () => updater?.check()?.catch(() => {}),
+    // Veer isn't replaced while it runs: a program started with Run, or the Tests panel running.
+    veerBusy: () => (S.running && S.runLabel === "veer run") || !!testsUi?.running?.(),
   });
   updater = initUpdate({
     aborted: () => { updateAborted(); emit("update-aborted", { from: winLabel }).catch(() => {}); },
@@ -4445,7 +4448,7 @@ async function boot() {
   initDb(app);
   initImages(app);
   initMarkdown(app);
-  initTests(app);
+  testsUi = initTests(app);
   initColours(app);
   initPrettier(app, formatters);
   initEmmet(app);

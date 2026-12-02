@@ -7,7 +7,7 @@ import { keyString, showKey } from "./keys.js";
 import { esc } from "./ansi.js";
 import { parseSdks, parseRuntimes, parseWorkloads, globalJsonProblem } from "./dotnetsdk.js";
 import { appLocalDataDir } from "@tauri-apps/api/path";
-import { VEER_OWN, pickVeer } from "./veer.js";
+import { VEER_OWN, pickVeer, veerVersion, veerOffer, findVeerRelease, VEER_GET } from "./veer.js";
 
 export const DEFAULTS = {
   theme: "system",
@@ -199,7 +199,7 @@ export function openInBrowser(url) {
 export const refreshSettingsTools = () => refreshTools();
 
 // Veer: Settings › Veer's path when one is set; otherwise a veer.exe Ledger installed in its own
-// data folder (Install Veer, coming in Settings › Veer, puts it there); otherwise veer on PATH.
+// data folder (Install Veer in Settings › Veer puts it there); otherwise veer on PATH.
 let veerOwn = null;
 export async function findVeer() {
   try {
@@ -210,9 +210,41 @@ export async function findVeer() {
 }
 export const veerProgram = () => pickVeer(settings.veer, veerOwn);
 
+// The newest Veer release, looked up once when Settings first opens (and again by Install,
+// Update or Look again): { version, zip, zipUrl, sha256 }, or { error } saying why there's none.
+let veerRelease = null;
+let veerLooked = false;
+const onWindows = () => navigator.userAgent.includes("Windows");
+async function lookForVeer() {
+  veerLooked = true;
+  try { veerRelease = await findVeerRelease((url) => invoke("http_get", { url }), onWindows()); }
+  catch (e) { veerRelease = { error: e.message || String(e) }; }
+  return veerRelease;
+}
+
+/**
+ * Install Veer and Update Veer: the newest release's zip for this computer, checked against its
+ * SHA256SUMS, with veer.exe swapped into Ledger's own folder by the backend. Not while Veer is
+ * running (a program or the tests). `step(text)` shows how it's going.
+ */
+async function installVeer(step) {
+  if (ctx.veerBusy?.()) throw new Error(VEER_GET.busy);
+  step("Looking for the newest Veer…");
+  const r = await lookForVeer();
+  if (r.error) throw new Error(r.error);
+  step(`Downloading Veer ${r.version}…`);
+  await invoke("install_veer", { url: r.zipUrl, sha256: r.sha256 }).catch((e) => { throw new Error(String(e)); });
+  // A path set by hand would hide the copy just installed: use the installed one, as Install Lust does.
+  if (String(settings.veer ?? "").trim()) setSetting("veer", "");
+  await findVeer();
+  return r.version;
+}
+
 async function refreshTools() {
   const names = { ef: "dotnet-ef", roslyn: "roslyn-language-server", cargo: "cargo", ra: settings.rustAnalyzer || "rust-analyzer", dotnet: "dotnet", cs: settings.csharpServer || "csharp-ls", godot: settings.godot, git: "git", lust: settings.lust || "lust", lua: settings.lua || "lua", node: "node", rust: "cargo", tsls: "typescript-language-server", htmlls: "vscode-html-language-server", luals: settings.luaServer || "lua-language-server" };
   const out = {};
+  // The newest Veer release, asked of GitHub the first time only, alongside the rest.
+  const looking = veerLooked ? null : lookForVeer();
   await Promise.all(Object.entries(names).map(async ([k, n]) => { out[k] = n ? await invoke("tool_info", { name: n }).catch(() => null) : null; }));
   out.lldb = await ctx.debuggerFor?.("rust").catch(() => null);
   out.netcoredbg = await ctx.debuggerFor?.("csharp").catch(() => null);
@@ -237,11 +269,23 @@ async function refreshTools() {
     const gj = await invoke("read_file", { path: root + "/global.json" }).catch(() => null);
     if (gj != null) out.globalJson = globalJsonProblem(gj, out.sdks);
   }
+  await looking;
   tools = out;
   try { exe = await invoke("exe_path"); } catch {}
 }
 
 // ---------- page ----------
+// Settings › Veer's install line: the newest release, and Install or Update when there's one to get.
+let veerStep = ""; // "Downloading Veer 0.9.0…" while installing
+let veerProblem = ""; // what went wrong with the last install, shown until the next try
+function veerRow() {
+  if (veerStep) return `<div class="bar"><button class="btn" disabled>${esc(veerStep)}</button></div>`;
+  const newest = veerRelease && !veerRelease.error ? veerRelease.version : "";
+  const offer = veerOffer(!!tools.veer, veerVersion(tools.veerVersion), newest);
+  const note = veerProblem ? `<span class="bad">${esc(veerProblem)}</span>` : !veerLooked ? "" : newest ? (offer === "update" ? `Veer ${esc(newest)} is out.` : offer === "install" ? `The newest is Veer ${esc(newest)}.` : `Veer ${esc(newest)} is the newest.`) : esc(veerRelease?.error || "");
+  const btn = offer ? `<button class="btn" data-act="veer-install">${offer === "update" ? "Update Veer" : "Install Veer"}</button>` : "";
+  return `<div class="bar">${btn}<button class="btn" data-act="veer-look">Look again</button></div>${note ? `<div class="tool">${note}</div>` : ""}`;
+}
 const row = (label, control, hint = "", id = "") =>
   `<div class="srow"><label class="sl"${id ? ` for="${id}"` : ""}>${label}</label><div class="sc">${control}${hint ? `<div class="hint">${hint}</div>` : ""}</div></div>`;
 const select = (id, key, opts) =>
@@ -390,7 +434,7 @@ export function settingsHtml() {
     </section>
 
     <section aria-labelledby="sVeer"><h2 id="sVeer">Veer</h2>
-      ${row("veer", text("sVeerPath", "veer", "Find it for me") + `<div class="tool">${tools.veerVersion ? esc(tools.veerVersion) + " · " : ""}${found(tools.veer, 'Download veer.exe from <a href="https://github.com/Rhyslos/veer/releases" target="_blank">github.com/Rhyslos/veer/releases</a>, then put its full path here.')}</div>`, "Runs Veer files, .vr (Run, Check and the Tests panel), and checks them for mistakes when you save. Leave it empty and Ledger finds Veer for you: the copy Ledger installed, or else veer on PATH. Or put the full path to veer.exe here.", "sVeerPath")}
+      ${row("veer", text("sVeerPath", "veer", "Find it for me") + `<div class="tool">${tools.veerVersion ? esc(tools.veerVersion) + " · " : ""}${found(tools.veer, "Use <b>Install Veer</b> below, or put the full path to veer.exe here.")}</div>${veerRow()}`, "Runs Veer files, .vr (Run, Check and the Tests panel), and checks them for mistakes when you save. Install and Update download Veer's ready-made release from github.com/Rhyslos/veer, check it against the release's checksums, and keep it in Ledger's own folder; nothing is compiled. Leave the path empty and Ledger finds Veer for you: the copy Ledger installed, or else veer on PATH. Or put the full path to veer.exe here.", "sVeerPath")}
     </section>
 
     <section aria-labelledby="sLua"><h2 id="sLua">Lua</h2>
@@ -491,6 +535,18 @@ export function wireSettings(root, redraw) {
     }
     if (act === "ef-install") {
       ctx.runTask("dotnet", ["tool", tools.ef ? "update" : "install", "--global", "dotnet-ef"], "Installing dotnet-ef", async () => { await invoke("refresh_path").catch(() => {}); await refreshTools(); rerender(true); });
+      return;
+    }
+    if (act === "veer-install" || act === "veer-look") {
+      if (veerStep) return;
+      const show = (t) => { veerStep = t; rerender(true); };
+      veerProblem = "";
+      try {
+        if (act === "veer-look") { show("Looking for the newest Veer…"); await lookForVeer(); }
+        else { const v = await installVeer(show); veerStep = ""; await refreshTools(); ctx.toast(`Veer ${v} is ready.`); }
+      } catch (e) { veerProblem = e.message || String(e); }
+      veerStep = "";
+      rerender(true);
       return;
     }
     if (act === "lust-install") {

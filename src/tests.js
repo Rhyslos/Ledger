@@ -603,5 +603,7 @@ export function initTests(app) {
   app.command("tests.coverage", "Tests: run the C# tests with code coverage", [], runCoverage, { alias: "coverlet cobertura covered" });
   app.command("tests.hideCoverage", "Tests: hide the coverage marks", [], clearCoverage);
   app.command("tests.filter", "Tests: filter by name or category", [], () => { app.showPanel("tests"); setTimeout(() => el?.querySelector(".tfilter")?.focus(), 50); }, { alias: "trait category" });
-  return { tests, discover, run, runAll, stop, createTest }; // for scripts that check it
+  // Which kinds of test are running now: Settings › Veer won't replace Veer during its tests.
+  const busy = () => running && [...tests.values()].some((t) => t.kind === "veer" && t.status === "running");
+  return { tests, discover, run, runAll, stop, createTest, running: busy }; // for scripts that check it
 }
