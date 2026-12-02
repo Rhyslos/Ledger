@@ -3769,12 +3769,13 @@ C("lust.lua", "Lust: show the Lua this file turns into", [], () => runAction("lu
 C("lust.rust", "Lust: show the Rust this file turns into (.lst)", [], () => runAction("rust"));
 C("lust.release", "Lust: build for release, the fastest program to share (.lst)", [], () => runAction("release"));
 // The guides open in the browser (they're carried inside Ledger, so they work offline).
-const GUIDE_NAMES = { lust: "Lust language guide", ledger: "Ledger user guide" };
+const GUIDE_NAMES = { lust: "Lust language guide", veer: "Veer language guide", ledger: "Ledger user guide" };
 async function openGuide(name) {
   try { await invoke("open_guide", { name, browser: browserApp() || null }); toast(`The ${GUIDE_NAMES[name]} is opening in your browser.`); }
   catch (e) { toast(`Couldn't open the ${GUIDE_NAMES[name]}: ${e}`, 6000); }
 }
 C("docs.lust", "Docs: Lust language guide (in your browser)", [], () => openGuide("lust"), { alias: "help manual reference syntax documentation guide rulebook how lust" });
+C("docs.veer", "Docs: Veer language guide (in your browser)", [], () => openGuide("veer"), { alias: "help manual reference syntax documentation guide rulebook how veer vr learn" });
 C("docs.ledger", "Docs: Ledger user guide (in your browser)", [], () => openGuide("ledger"), { alias: "help manual documentation guide shortcuts keys how" });
 C("view.zen", "Toggle zen mode (just the editor, full screen)", "Ctrl+Alt+Z", toggleZen);
 C("big.end", "Big file: show the end (read-only)", [], () => { const b = S.bufs.get(S.active); if (b?.bigPath) openBig(b.bigPath, true); else toast("This is for files too big to edit: open one and choose “Read it”."); }, { alias: "log tail last lines" });

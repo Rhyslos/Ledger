@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Made by scripts/guides.mjs from guides/ledger.html. Edit that, not this. -->
-<html lang="en">
+<html lang="en" data-guide="ledger">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -19,10 +19,10 @@
 </script>
 <style>
 :root { --logo: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNTYiIGhlaWdodD0iMjU2IiB2aWV3Qm94PSIwIDAgMjU2IDI1NiI+PHJlY3Qgd2lkdGg9IjI1NiIgaGVpZ2h0PSIyNTYiIHJ4PSI1NiIgZmlsbD0iIzExMTMxOCIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMCkiPjxwYXRoIGQ9Ik01MCA2MCBINzggVjE3NCBIMTI0IFYyMDAgSDUwIFoiIGZpbGw9IiNlOGU2ZTEiLz48cGF0aCBkPSJNMTQyIDkyIEwxOTIgMTMwIEwxNDIgMTY4IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZjVmNTYiIHN0cm9rZS13aWR0aD0iMjQiIHN0cm9rZS1saW5lam9pbj0ibWl0ZXIiLz48L2c+PC9zdmc+"); }
-/* Ledger's guides: the Lust language guide and the Ledger user guide.
+/* Ledger's guides: the Lust and Veer language guides and the Ledger user guide.
    Colours follow Ledger's own: paper and ink in light, graphite in dark,
-   with the red of Ledger's L> as the accent, and code in the quiet colours
-   Ledger gives Lust. Every colour is a token here. */
+   with the red of Ledger's L> as the accent (Veer's green in the Veer guide),
+   and code in the colours Ledger gives Lust and Veer. Every colour is a token here. */
 :root {
   --bg: #f6f6f5;
   --surface: #ffffff;
@@ -51,6 +51,8 @@
   --code-bg: #fbfbfa;
   --lust-red: #d9433b; --lust-flow: #b8635c; --lust-value: #8a6a2b; --lust-comment: #3f7f3f; --lust-type: #6f8a69;
   --lust-punct: #9d9d99; --lust-state: #1f8a78; --lust-class: #3566a8; --lust-object: #b35a1f;
+  --veer-struct: #17864f; --veer-flow: #3f9473; --veer-value: #1f6f9a; --veer-comment: #6d8796; --veer-type: #2f7fa8;
+  --veer-state: #2563b8; --veer-class: #1a7f86; --veer-punct: #9d9d99;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -82,6 +84,8 @@
     --code-bg: #1e1e1e;
     --lust-red: #ff5f56; --lust-flow: #f0a39e; --lust-value: #d7ba7d; --lust-comment: #6a9955; --lust-type: #a1b59c;
     --lust-punct: #7c7f83; --lust-state: #4fc4ab; --lust-class: #7fa9dc; --lust-object: #e8935a;
+    --veer-struct: #4fd18a; --veer-flow: #8fd9b6; --veer-value: #74c3ea; --veer-comment: #7f9aa8; --veer-type: #7fb8dc;
+    --veer-state: #7aa9ff; --veer-class: #5cc8cc; --veer-punct: #7c7f83;
     color-scheme: dark;
   }
 }
@@ -113,8 +117,16 @@
   --code-bg: #1e1e1e;
   --lust-red: #ff5f56; --lust-flow: #f0a39e; --lust-value: #d7ba7d; --lust-comment: #6a9955; --lust-type: #a1b59c;
   --lust-punct: #7c7f83; --lust-state: #4fc4ab; --lust-class: #7fa9dc; --lust-object: #e8935a;
+  --veer-struct: #4fd18a; --veer-flow: #8fd9b6; --veer-value: #74c3ea; --veer-comment: #7f9aa8; --veer-type: #7fb8dc;
+  --veer-state: #7aa9ff; --veer-class: #5cc8cc; --veer-punct: #7c7f83;
   color-scheme: dark;
 }
+/* The Veer guide takes Veer's green as its accent. */
+:root[data-guide="veer"] { --accent: #17864f; --accent-soft: rgba(23, 134, 79, 0.08); --accent-line: rgba(23, 134, 79, 0.42); }
+@media (prefers-color-scheme: dark) {
+  :root[data-guide="veer"]:not([data-theme="light"]) { --accent: #4fd18a; --accent-soft: rgba(79, 209, 138, 0.11); --accent-line: rgba(79, 209, 138, 0.5); }
+}
+:root[data-guide="veer"][data-theme="dark"] { --accent: #4fd18a; --accent-soft: rgba(79, 209, 138, 0.11); --accent-line: rgba(79, 209, 138, 0.5); }
 
 :root { --top: 56px; --measure: 70ch; }
 * { box-sizing: border-box; }
@@ -459,6 +471,16 @@ pre.code .copy:hover { color: var(--text); }
 .tk-o { color: var(--lust-object); }
 .tk-p { color: var(--lust-punct); }
 .tk-s { color: var(--lust-state); }
+/* Veer code, coloured as Ledger colours .vr files (src/veer.js). */
+.vr-struct { color: var(--veer-struct); font-weight: 500; }
+.vr-flow { color: var(--veer-flow); }
+.vr-name { color: var(--text); font-weight: 500; }
+.vr-state { color: var(--veer-state); font-weight: 500; }
+.vr-class { color: var(--veer-class); }
+.vr-type { color: var(--veer-type); }
+.vr-value { color: var(--veer-value); }
+.vr-comment { color: var(--veer-comment); font-style: italic; }
+.vr-punct { color: var(--veer-punct); }
 .guide pre.code { max-width: 100%; }
 
 /* A row of small cards: the quick reference on the first page. */
@@ -490,6 +512,7 @@ td pre.code { margin: 0.2em 0; }
     <span class="sep hidden" aria-hidden="true">›</span>
     <span class="sub" id="crumb-section"></span>
   </div>
+  <a class="other-guide" href="veer.html" title="Open the Veer language guide">Veer<span class="long">&nbsp;language guide</span>&nbsp;→</a>
   <a class="other-guide" href="lust.html" title="Open the Lust language guide">Lust<span class="long">&nbsp;language guide</span>&nbsp;→</a>
   <div class="search" role="search">
     <svg class="glass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
@@ -517,7 +540,7 @@ td pre.code { margin: 0.2em 0; }
 <div class="note">
 <p><strong>Ledger has no AI in it, and never will.</strong> No assistant, no chat panel, no generated code, nothing sent off to a model. What's in your files is what you wrote.</p>
 </div>
-<p>To open this guide again, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong>. The <a href="lust.html#welcome">Lust language guide</a> opens the same way.</p>
+<p>To open this guide again, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong>. The <a href="veer.html#welcome">Veer language guide</a> and the <a href="lust.html#welcome">Lust language guide</a> open the same way.</p>
 
 <h3 id="the-short-version">The short version</h3>
 <ol class="steps">
@@ -942,7 +965,7 @@ td pre.code { margin: 0.2em 0; }
 
 <section id="veer">
 <h3>Veer</h3>
-<p>Veer is the new game-first language after Lust. Ledger is learning it in steps; so far:</p>
+<p>Veer is the new game-first language after Lust. Ledger can do all of this with it:</p>
 <ul>
 <li><code>.vr</code> files get Veer's own colours: green for the words that give a program its shape (<code>module</code>, <code>method</code>, <code>has</code>…) and a softer green for questions, loops and waiting (<code>is</code>, <code>loop</code>, <code>wait</code>…); blue for states (the word <code>state</code>, a state's name and its options) and for values (text, numbers, <code>true</code>, <code>nothing</code>). Values inside text, like <code>"{name} has {hp} hp"</code>, are coloured as code.</li>
 <li>Completion offers Veer's words, and after <code>Maths.</code>, <code>Random.</code>, <code>Save.</code> or <code>Ease.</code>, what's in them.</li>
@@ -955,6 +978,7 @@ td pre.code { margin: 0.2em 0; }
 <li>Ledger needs <code>veer.exe</code>. Leave Settings › Veer empty and Ledger finds it: a copy Ledger installed, or else <code>veer</code> on PATH. Or put the full path to <code>veer.exe</code> there. When Veer isn't found, Ledger says so and how to get it.</li>
 <li><strong>Install Veer</strong> in Settings › Veer gets it for you, and <strong>Update Veer</strong> appears there when a newer Veer is out. Settings › Veer shows the version you have and the newest one on <a href="https://github.com/Rhyslos/veer/releases">Veer's releases</a> (<strong>Look again</strong> asks once more). Ledger downloads the ready-made Veer for your computer, checks it against the checksums published with the release (a long number worked out from every byte, so a download that was cut short or changed on the way is caught and not used), and keeps <code>veer.exe</code> in its own folder; nothing is compiled. The new Veer is saved beside the old one and only then swapped in, so if anything goes wrong the old one keeps working. It won't update while Veer is running (a program or the tests): stop it first.</li>
 </ul>
+<p>Everything about the language itself is in the <a href="veer.html#welcome">Veer language guide</a>, which opens from <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> › <strong>Docs: Veer language guide</strong>.</p>
 </section>
 
 <section id="godot">

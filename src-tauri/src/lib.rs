@@ -1721,15 +1721,16 @@ async fn run_task(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_,
     Ok(run)
 }
 
-/// The guides (the Lust language guide and the Ledger user guide), carried inside the app.
-/// scripts/guides.mjs makes them from guides/; the Docs commands open them.
-const GUIDES: [(&str, &str); 2] = [
+/// The guides (the Lust and Veer language guides and the Ledger user guide), carried inside the
+/// app. scripts/guides.mjs makes them from guides/; the Docs commands open them.
+const GUIDES: [(&str, &str); 3] = [
     ("lust.html", include_str!("../guides/lust.html")),
+    ("veer.html", include_str!("../guides/veer.html")),
     ("ledger.html", include_str!("../guides/ledger.html")),
 ];
 
 /// Opens a guide in the browser (`browser` as Settings › Web has it; none for Windows' own).
-/// Both are written to Ledger's own folder first, together, so their links to each other work,
+/// All are written to Ledger's own folder first, together, so their links to each other work,
 /// and only when they changed (a new Ledger brings new guides).
 #[tauri::command]
 async fn open_guide(app: AppHandle, name: String, browser: Option<String>) -> Res<()> {
