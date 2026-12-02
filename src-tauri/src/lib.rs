@@ -3068,9 +3068,13 @@ mod job;
 mod live;
 mod states;
 mod veer_get;
+mod user_env;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Before anything else (and before any thread): after an update the installer can start
+    // Ledger without the user's own PATH, and every tool then looked missing.
+    user_env::complete();
     tauri::Builder::default()
         // Must come first: a second launch (say, from Godot) hands its
         // arguments to the window that has that folder open and exits.
