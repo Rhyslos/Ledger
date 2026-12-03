@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  VeerRun, veerStrict, problemLine, reloadNotice, reloadReport, reloadFiles, REPORT_MAX,
+  VeerRun, veerStrict, problemStopped, problemLine, reloadNotice, reloadReport, reloadFiles, REPORT_MAX,
   VEER_RELOAD_FROM, VEER_RELOAD_UPDATE, VEER_NOTHING_RUNNING,
 } from "../src/veerreload.js";
 import { VeerAdapter, replacedAnswers, movedBreakpoints } from "../src/veerdap.js";
@@ -65,6 +65,23 @@ test("veer reload run: with strict; a problem stops the game, and it says so as 
   const f = fake(true);
   f.feed(READY, { event: "started" }, { event: "output", text: "a\n" }, { event: "problem", file: "main.vr", line: 4, message: "boom" }, { event: "ended", code: 1, stopped: false });
   assert.deepEqual(f.lines(), ["a", "main.vr, line 4: boom", "The program stopped."]);
+});
+
+test("veer reload run: Veer 0.17's \"stopped\" on a problem says whether the game stopped, whatever strict; looked like", () => {
+  // The program's text says strict;, but Veer says the game carried on: Veer is believed.
+  const f = fake(true);
+  f.feed(READY, { event: "started" }, { event: "problem", file: "main.vr", line: 4, message: "boom", stopped: false }, { event: "output", text: "still here\n" });
+  assert.deepEqual(f.lines(), ["main.vr, line 4: boom", "still here"]);
+  // No strict; to be seen (it was in another file, say), but Veer says it stopped everything.
+  const g = fake(false);
+  g.feed(READY, { event: "started" }, { event: "problem", file: "main.vr", line: 2, message: "boom", stopped: true }, { event: "ended", code: 1, stopped: false });
+  assert.deepEqual(g.lines(), ["main.vr, line 2: boom", "The program stopped."]);
+  // An older Veer says nothing, and strict; is the guess.
+  assert.equal(problemStopped({ event: "problem" }, true), true);
+  assert.equal(problemStopped({ event: "problem" }, false), false);
+  assert.equal(problemStopped({ event: "problem", stopped: false }, true), false);
+  assert.equal(problemStopped({ event: "problem", stopped: "yes" }, false), false, "only a true or false counts");
+  assert.equal(problemStopped(null), false);
 });
 
 test("veer reload run: mistakes are shown with Nothing was run., and hints are left to Problems", () => {
@@ -276,12 +293,12 @@ function plain(dir, file) {
 }
 
 /** Runs a game as Run does with Veer 0.16: veer run --reload, read by VeerRun. */
-function reloading(dir, file) {
+function reloading(dir, file, guess = true) {
   const child = spawn(VEER, ["run", "--reload", file], { cwd: dir });
   children.push(child);
   const lines = [], reloads = [];
   let strict = false;
-  try { strict = veerStrict(readFileSync(join(dir, file), "utf8")); } catch {}
+  try { if (guess) strict = veerStrict(readFileSync(join(dir, file), "utf8")); } catch {}
   const r = new VeerRun({ strict, send: (o) => child.stdin.write(JSON.stringify(o) + "\n"), show: (t, partial) => { if (!partial) lines.push(t); }, onReload: (m) => reloads.push(m) });
   createInterface({ input: child.stdout }).on("line", (l) => r.receive(l));
   createInterface({ input: child.stderr }).on("line", (l) => r.receive(l));
@@ -311,6 +328,14 @@ test("with veer: Run's output with --reload is exactly plain veer run's, for sev
   const got = reloading(at("veer-reload"), "nofile.vr");
   assert.equal(await got.ended, want.code);
   assert.deepEqual(got.lines, want.lines);
+});
+
+test("with veer: since Veer 0.17, the problem itself says the game stopped, with no guess from strict;", { skip: version && compareVersions(version, "0.17.0") >= 0 ? false : "Veer 0.17 or newer isn't installed here", timeout: 60000 }, async () => {
+  const want = plain(at("veer-reload"), "strict/main.vr");
+  const got = reloading(at("veer-reload"), "strict/main.vr", false);
+  assert.equal(await got.ended, want.code);
+  assert.deepEqual(got.lines, want.lines);
+  assert.equal(got.lines.at(-1), "The program stopped.");
 });
 
 /** The counter game, copied into a folder of its own so it can be saved over. */

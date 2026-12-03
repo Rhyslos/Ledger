@@ -15,8 +15,9 @@ const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
 
 // The words that give a program its shape: modules and what's in them, reacting over time,
 // sharing between files, `strict;` at the top of main.vr, and the `end` every file finishes with.
+// Veer 0.17 added single, private, static and base, and 0.18 ability and can.
 export const VEER_STRUCTURE = `module assembly data attach state method has new init lock like update enter exit event send
-  link unlink async tween destroy test export import from all strict end`;
+  link unlink async tween destroy test export import from all strict end single private static base ability can`;
 // Questions, loops, jumps, and waiting: the words that steer which code runs, and when (quit ends it).
 export const VEER_FLOW = "is then or either check when loop stop skip return quit not in by try error assert wait await after every over ease";
 export const VEER_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task";
@@ -27,8 +28,9 @@ export const VEER_MODULES = "Maths Random Save Ease";
 const W = { structure: set(VEER_STRUCTURE), flow: set(VEER_FLOW), types: set(VEER_TYPES), values: set(VEER_VALUES), modules: set(VEER_MODULES) };
 // After these, the next name is a state's option: when Calm, update Battle.Melee, enter Fighting.
 const OPTION_NEXT = set("when update enter exit");
-// After these, the next name is a new module, data block, event or the like.
-const NAMES_NEXT = set("module assembly data attach event like");
+// After these, the next name is a new module, data block, event or the like (an ability's
+// name, after ability or can, is coloured as a module's is).
+const NAMES_NEXT = set("module assembly data attach event like ability can");
 
 const VT = {
   structure: Tag.define(),  // module method has state end …
@@ -211,7 +213,7 @@ const veerWords = completeFromList([
 let smart = null;
 /** `hook.dot(ctx, match)` gives suggestions after a dot (or null); `hook.names(ctx)` the names in reach. */
 export const setVeerSmart = (hook) => { smart = hook; };
-const KIND_TYPE = { field: "property", method: "method", event: "event", kept: "property", option: "enum", value: "property", variable: "variable", parameter: "variable", module: "class", assembly: "class", data: "class", state: "enum" };
+const KIND_TYPE = { field: "property", method: "method", event: "event", kept: "property", option: "enum", value: "property", variable: "variable", parameter: "variable", module: "class", assembly: "class", ability: "interface", data: "class", state: "enum" };
 /** veerinfo.js's suggestions as the editor's: methods fill in their values to tab through. */
 export function smartOptions(list, boost = 0) {
   return list.map((s) => {

@@ -26,6 +26,8 @@ Veer (`.vr`), the language after Lust, is coming to Ledger in steps. Built so fa
 
 - Veer 0.16 (done): **changing a running game's code**: saving a `.vr` file puts the new code into the game running from Ledger (Run, now `veer run --reload`, or the debugger), keeping its values; what changed, was reset, taken out or kept in the output, mistakes turned down while the game runs on, breakpoints placed again. Settings › Veer › Change the running game when you save, and Veer: apply changes to the running game. The guide's "Changing code while the game runs".
 
+- Veer 0.17 and 0.18 (done): `single`, `private`, `static`, `base`, `ability` and `can` coloured and completed; hover saying what's private, static or single, and what an ability or a module can; suggestions that leave out private parts outside the module, offer only static parts after a template's name, and an ability's methods after a value kept as one; rename refusing the new words; Run and the debugger using Veer's own `"stopped"` on problems (the `strict;` guess kept for older Veers); static fields in the debugger's top as `Goblin.count`. The guide's single, private, static, base and abilities sections, its examples brought up to 0.17 (modules used by name are `single` now), and both tables of words from elsewhere.
+
 Still to come:
 
 - Keeping the Veer guide up to date as Veer grows: after each new Veer, run `npm run veer-examples` with it and add what's new.

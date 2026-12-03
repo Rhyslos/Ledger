@@ -204,6 +204,7 @@ export class VeerAdapter {
   async scopes(frameId) {
     const r = await this.ask({ command: "values", frame: frameId == null || frameId === BETWEEN ? null : frameId });
     this.scopeValues = r.scopes || [];
+    this.scopeModule = this.paused?.frames?.find((f) => f.id === frameId)?.module ?? null;
     return { scopes: this.scopeValues.map((s) => ({ name: s.name, variablesReference: this.ref({ values: s.values || [] }), expensive: false })) };
   }
 
@@ -239,12 +240,16 @@ export class VeerAdapter {
 
   /**
    * Hover, watches and the debug console. Veer can't work out expressions yet, but a name (and
-   * fields after dots: hero.hp, this.hp) can be found among the values already fetched.
+   * fields after dots: hero.hp, this.hp) can be found among the values already fetched. A static
+   * field (Veer 0.17) is in `top` under its module's name, `Goblin.count`: written so, or by its
+   * name alone inside its module's own code, as Veer lets it be.
    */
   async evaluate(expr) {
     const parts = expr.split(".").map((s) => s.trim());
     if (!expr || parts.some((p) => !/^[A-Za-z_]\w*$/.test(p))) throw new Error(VEER_NO_EVAL);
     if (!this.paused) throw new Error("Values can only be looked at while the program is paused.");
+    const shared = this.staticField(parts);
+    if (shared) { const d = this.variable(shared); return { result: d.value, type: d.type, variablesReference: d.variablesReference }; }
     let list = this.scopeValues.find((s) => s.name === "this")?.values;
     let v = null;
     if (parts[0] === "this") parts.shift();
@@ -267,6 +272,16 @@ export class VeerAdapter {
     if (!v) throw new Error(VEER_NO_EVAL);
     const d = this.variable(v);
     return { result: d.value, type: d.type, variablesReference: d.variablesReference };
+  }
+
+  /** A static field among the values fetched: `Goblin.count`, or `count` alone when no other value has that name. */
+  staticField(parts) {
+    const top = this.scopeValues.find((s) => s.name === "top")?.values || [];
+    if (parts.length === 2) return top.find((x) => x.name === parts.join(".")) ?? null;
+    if (parts.length !== 1 || this.scopeValues.some((s) => (s.values || []).some((x) => x.name === parts[0]))) return null;
+    const mod = this.scopeModule;
+    const named = top.filter((x) => String(x.name).endsWith("." + parts[0]));
+    return named.find((x) => x.name === `${mod}.${parts[0]}`) ?? (named.length === 1 ? named[0] : null);
   }
 
   // ---------- Veer's messages ----------
@@ -315,7 +330,9 @@ export class VeerAdapter {
         emit("output", { category: "stdout", output: String(m.text ?? "") });
         break;
       case "problem":
-        emit("output", { category: "stderr", output: problemText(m.file, m.line, m.message) + "\n" });
+        // Veer 0.17 says whether the problem stopped the whole program (with `strict;`), and then
+        // the output says so, as `veer run` does. An older Veer doesn't say, and nothing is added.
+        emit("output", { category: "stderr", output: problemText(m.file, m.line, m.message) + "\n" + (m.stopped === true ? "The program stopped.\n" : "") });
         break;
       case "paused":
         // Pause on exceptions turned off: Veer always pauses before a problem stops the code, so

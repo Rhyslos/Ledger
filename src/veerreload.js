@@ -13,7 +13,10 @@ export const VEER_RELOAD_UPDATE = "Changing a running game needs Veer 0.16 or ne
 /** Said when there's nothing running to change. */
 export const VEER_NOTHING_RUNNING = "No Veer game is running. Start one with Run (F5) or Debug (Shift F9), then save a change.";
 
-/** Whether a program starts with `strict;` (then a problem stops the whole game, as `veer run` says). */
+/**
+ * Whether a program starts with `strict;` (then a problem stops the whole game, as `veer run` says).
+ * Only a guess for a Veer older than 0.17: since 0.17 each `problem` message says `"stopped"`.
+ */
 export function veerStrict(text) {
   const code = String(text ?? "").replace(/^﻿/, "").replace(/--[^\n]*/g, "");
   return /^\s*strict\s*;/.test(code);
@@ -23,13 +26,14 @@ export function veerStrict(text) {
  * One Veer game started by Run with `veer run --reload`. Its messages come in through receive(),
  * one line at a time, and come out through show(text, partial) as the lines plain `veer run` prints,
  * so Run looks exactly as it did: the program's output, its problems (`main.vr, line 4: …`), its
- * mistakes and "Nothing was run.", and "The program stopped." when `strict;` stops it.
+ * mistakes and "Nothing was run.", and "The program stopped." when a problem stopped the whole
+ * program (Veer 0.17's `"stopped"` on the problem, or for an older Veer, the program's `strict;`).
  */
 export class VeerRun {
   /**
    * send(obj): writes a message to Veer. show(text, partial): a line for the Output panel.
    * onReload(message): what a reload did (reloaded, reloadMistakes or reloadWaiting).
-   * strict: whether the program starts with `strict;`.
+   * strict: whether the program starts with `strict;`, used only when Veer doesn't say `"stopped"`.
    */
   constructor({ send, show, onReload = () => {}, strict = false }) {
     this.sendRaw = send;
@@ -98,7 +102,7 @@ export class VeerRun {
         this.write(String(m.text ?? ""));
         break;
       case "problem":
-        this.write(problemLine(m.file, m.line, m.message) + "\n" + (this.strict ? "The program stopped.\n" : ""));
+        this.write(problemLine(m.file, m.line, m.message) + "\n" + (problemStopped(m, this.strict) ? "The program stopped.\n" : ""));
         break;
       case "mistakes":
         // As `veer run` shows them: the mistakes (hints are only for Problems), then "Nothing was run."
@@ -134,6 +138,14 @@ export class VeerRun {
     this.flush();
     this.fail("The game has ended.");
   }
+}
+
+/**
+ * Whether a `problem` message stopped the whole program: Veer 0.17 and newer say so (`"stopped"`);
+ * for an older Veer, `strict` (whether the program starts with `strict;`) is the guess.
+ */
+export function problemStopped(m, strict = false) {
+  return typeof m?.stopped === "boolean" ? m.stopped : !!strict;
 }
 
 /** A place and a message as `veer run` writes them (`main.vr, line 4: …`), which the output links to its line. */

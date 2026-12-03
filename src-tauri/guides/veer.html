@@ -538,7 +538,7 @@ td pre.code { margin: 0.2em 0; }
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.13, with 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.16, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.18: 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.18, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -587,7 +587,7 @@ ada<span class="vr-punct">.</span>hurt<span class="vr-punct">(</span><span class
 <a href="#maths"><strong>Maths, text and ranges</strong><code>Maths</code>, <code>"{hp} hp"</code>, <code>1..6</code></a>
 <a href="#loops"><strong>Loops and methods</strong><code>loop</code>, <code>stop</code>, <code>skip</code>, <code>method</code>, <code>return</code></a>
 <a href="#arrays"><strong>Arrays and grids</strong><code>Array(int)</code>, keys, <code>find</code>, <code>Grid</code></a>
-<a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>init</code>, <code>like</code>, <code>assembly</code>, <code>destroy</code></a>
+<a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>single</code>, <code>private</code>, <code>static</code>, <code>like</code>, <code>base</code>, <code>ability</code>, <code>can</code>, <code>assembly</code></a>
 <a href="#data"><strong>Data blocks</strong><code>data</code>, <code>attach</code></a>
 <a href="#method-values"><strong>Methods kept as values</strong><code>method int(int n)</code>, <code>=&gt;</code>, <code>async method()</code></a>
 <a href="#over-time"><strong>Reacting over time</strong><code>update</code>, <code>enter</code>, <code>exit</code>, events, <code>link</code>, <code>quit</code></a>
@@ -1618,7 +1618,8 @@ Rex says woof!
 <li><strong><code>.</code> reads a field and calls a method:</strong> <code>pet.name</code>, <code>pet.bark()</code>.</li>
 <li>Inside its own methods, a module uses its fields and methods by name alone: <code>name</code>, <code>bark()</code>.</li>
 <li>A field's starting value can be worked out: a sum, a method's answer, a new module (see <a href="#setup">Setup</a>).</li>
-<li>Anyone can read and change a module's fields: <code>pet.hp: 0;</code> works from anywhere.</li>
+<li>Anyone can read and change a module's fields: <code>pet.hp: 0;</code> works from anywhere, unless the field is <a href="#private"><code>private</code></a>.</li>
+<li><strong>A plain <code>module</code> is a template:</strong> nothing exists until <code>new</code> makes one. For something there's only ever one of, see <a href="#one-of-a-kind"><code>single</code></a>.</li>
 </ul>
 </section>
 
@@ -1655,19 +1656,15 @@ false</code></pre>
 <li><strong>A value given with <code>new</code></strong> (<code>new Hero { hp: 5 }</code>) takes the place of the field's own starting value, which then isn't worked out at all. Fields below it that use it get the new value: Bo's <code>most</code> is 5.</li>
 <li><strong>A field can use the fields above it,</strong> and what's at the top of the file; fields below it are still <code>nothing</code>.</li>
 <li><strong><code>init</code> runs after every field is set,</strong> before the module's links are made and before it comes into its option (its <code>enter</code>). A module has one <code>init</code> at most, and <code>init</code> can't wait.</li>
-<li>A module built on another with <a href="#like"><code>like</code></a> gets the other's <code>init</code>, unless it has its own, which replaces it, as methods do.</li>
-<li>A one-of-a-kind module is made before the first line of the file runs, so its starting values can't use the file's variables yet.</li>
+<li>A module built on another with <a href="#like"><code>like</code></a> gets the other's <code>init</code>, unless it has its own, which replaces it, as methods do. Its own can run the one it replaced first, with <a href="#base"><code>base.init();</code></a>.</li>
+<li>A <a href="#one-of-a-kind">single module</a> is made before the first line of the file runs, so its starting values can't use the file's variables yet.</li>
 </ul>
 </section>
 
 <section id="one-of-a-kind">
-<h3>One thing, or a template</h3>
-<p>A module is either one ready-made thing or a template, and how it's used decides which:</p>
-<ul>
-<li><strong>Made with <code>new</code> anywhere in the program:</strong> it's a template, and each <code>new</code> makes a separate thing from it, like the dogs above.</li>
-<li><strong>Never made with <code>new</code>:</strong> it's one ready-made thing, used by its name.</li>
-</ul>
-<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Game</span> <span class="vr-punct">{</span>
+<h3>single: one of a kind, or a template</h3>
+<p>A plain <code>module</code> is a <strong>template</strong>: each <code>new</code> makes a separate thing from it, like the dogs above. Some things only ever exist once in a game: the game itself, the score, the music. Write <strong><code>single</code></strong> in front of those, and the module <em>is</em> that one thing: it's made before the first line of the file runs, and used by its name.</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">Game</span> <span class="vr-punct">{</span>
     <span class="vr-struct">has</span> <span class="vr-punct">{</span>
         <span class="vr-type">int</span> score<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
     <span class="vr-punct">}</span>
@@ -1682,7 +1679,36 @@ false</code></pre>
 print<span class="vr-punct">(</span><span class="vr-class">Game</span><span class="vr-punct">.</span>score<span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>2</code></pre>
-<p>Using a template by its name (<code>Dog.bark();</code> when the program also has <code>new Dog</code>) is a mistake, pointed out before the program runs. So adding a <code>new Game</code> later points at every <code>Game.</code> that needs changing. A module the engine attaches to things it spawns always counts as a template.</p>
+<ul>
+<li><strong><code>new Game</code> on a single module is a mistake,</strong> pointed out before the program runs: there's only one, used by its name. To make many, take out <code>single</code>.</li>
+<li><strong>Using a template by its name</strong> is a mistake too (except for its <a href="#static">static</a> parts), and the message shows both ways out:</li>
+</ul>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-struct">module</span> <span class="vr-class">Dog</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-name">bark</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"Woof!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Dog</span><span class="vr-punct">.</span>bark<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 7: `Dog` is a template: make one with `new Dog` (`Dog dog: new Dog;`, then `dog.bark()`), or write `single module Dog` if there's only ever one, to use it by its name.
+Nothing was run.</code></pre>
+<ul>
+<li><code>single</code> goes only in front of <code>module</code> (or <code>assembly</code>).</li>
+<li>A module the engine puts on the things it spawns is a template, one for each thing.</li>
+<li>Nothing can be built on a single module with <a href="#like"><code>like</code></a>, and it has no <a href="#static"><code>static</code></a> parts: there's only one, so everything in it is shared already.</li>
+</ul>
+<div class="note">
+<p><strong>Changing your code from Veer 0.16 or older.</strong> Before Veer 0.17, a module was one of a kind when nothing made it with <code>new</code>. Now only <code>single</code> says so, so a module used by its name needs <code>single</code> in front, or Veer points at each place it's used:</p>
+<table>
+<thead><tr><th>Veer 0.16</th><th>Veer 0.17 and newer</th></tr></thead>
+<tbody>
+<tr><td><code>module Game { … }</code>, then <code>Game.addPoint();</code></td><td><code>single module Game { … }</code>, then <code>Game.addPoint();</code></td></tr>
+<tr><td><code>export module Input { … }</code>, used as <code>Input.isHeld(…)</code></td><td><code>export single module Input { … }</code></td></tr>
+</tbody>
+</table>
+<p>A module that's never made with <code>new</code> and never used by its name is now a template no one makes, so its <code>init</code> and <code>update</code> don't run: add <code>single</code> if it's meant to be there from the start. Names like <code>single</code>, <code>private</code>, <code>static</code>, <code>base</code>, <code>ability</code> and <code>can</code> are Veer's own words now, so a variable, field, method or module called one of them needs another name.</p>
+</div>
 </section>
 
 <section id="own-state">
@@ -1722,6 +1748,90 @@ front<span class="vr-punct">.</span><span class="vr-state">state</span><span cla
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 10: Only `Door`'s own methods change its state, so whatever has to happen along with the change can't be skipped. Write a method in `Door` that changes it: `method open() { state: DoorState.Open; }`, and call that: `front.open();`.
 Nothing was run.</code></pre>
+</section>
+
+<section id="private">
+<h3>private: parts only the module uses</h3>
+<p>Some fields and methods are a module's own business: a goblin's rage, a helper method that only makes sense halfway through something else. <code>private</code> in front of a field in <code>has</code>, or in front of a method, keeps it to the module's own code, so nothing else can change it by mistake or come to rely on it:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">;</span>
+        <span class="vr-struct">private</span> <span class="vr-type">int</span> rage<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">private</span> <span class="vr-struct">method</span> <span class="vr-name">growl</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        rage <span class="vr-punct">+:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"Grr! (rage </span><span class="vr-punct">{</span>rage<span class="vr-punct">}</span><span class="vr-value">)"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">taunt</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        growl<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Goblin</span> g<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">;</span>
+g<span class="vr-punct">.</span>taunt<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+g<span class="vr-punct">.</span>taunt<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>g<span class="vr-punct">.</span>hp<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>Grr! (rage 1)
+Grr! (rage 2)
+10</code></pre>
+<p>From outside, <code>g.rage</code> or <code>g.growl()</code> is a mistake, pointed out before the program runs:</p>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-struct">private</span> <span class="vr-type">int</span> rage<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Goblin</span> g<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>g<span class="vr-punct">.</span>rage<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 8: `rage` is private to Goblin: only Goblin's own methods (and modules built on it with `like`) can use it. Add a method to Goblin that does what you need.
+Nothing was run.</code></pre>
+<ul>
+<li><strong>The module's own code</strong> is everything written in it: its methods, <code>init</code>, <code>update</code>, <code>enter</code>, <code>exit</code> and starting values, and those of the modules built on it with <a href="#like"><code>like</code></a>. That code can use what's private on any module of its kind, not only its own: a Goblin's method can read <code>other.rage</code>.</li>
+<li><strong>Anyone else</strong> reading, setting or calling it, giving it with <code>new</code>, keeping a private method as a value or linking to it, makes a mistake.</li>
+<li><strong>A method that replaces a private one is private too,</strong> and a field given a new starting value in a module built on another stays as private as it was.</li>
+<li><strong><code>private</code> goes only inside a module.</strong> At the top of a file everything is that file's own already, and only <a href="#export-import"><code>export</code></a> shares it with other files. A module's state has its own rule (anyone reads it, only the module changes it) and takes no <code>private</code>.</li>
+<li><code>private</code>, <code>static</code> and <code>lock</code> can go together, in any order: <code>private static lock int most: 3;</code>.</li>
+</ul>
+</section>
+
+<section id="static">
+<h3>static: shared by every one</h3>
+<p>Sometimes a value belongs to the kind of thing rather than to each one: how many goblins there are, the best score any player got. <code>static</code> in front of a field in <code>has</code>, or in front of a method, makes it the template's: <strong>one value, shared by every copy</strong>, used with the module's name.</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-struct">static</span> <span class="vr-type">int</span> count<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
+        <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">init</span> <span class="vr-punct">{</span>
+        count <span class="vr-punct">+:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>              <span class="vr-comment">-- by its name alone inside Goblin's code</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">static</span> <span class="vr-struct">method</span> <span class="vr-name">spawnWave</span><span class="vr-punct">(</span><span class="vr-type">int</span> size<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">loop</span> size <span class="vr-punct">{</span>
+            <span class="vr-class">Goblin</span> g<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">;</span>
+        <span class="vr-punct">}</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Goblin</span><span class="vr-punct">.</span>spawnWave<span class="vr-punct">(</span><span class="vr-value">3</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-class">Goblin</span> boss<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span> hp<span class="vr-punct">:</span> <span class="vr-value">50</span> <span class="vr-punct">}</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span><span class="vr-class">Goblin</span><span class="vr-punct">.</span>count<span class="vr-punct">}</span><span class="vr-value"> goblins"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>4 goblins</code></pre>
+<ul>
+<li><strong>From outside, it's used with the module's name:</strong> <code>Goblin.count</code>, <code>Goblin.count +: 1;</code>, <code>Goblin.spawnWave(3);</code>. Inside the module's own code, by its name alone, as any field or method is.</li>
+<li><strong>Through one goblin (<code>boss.count</code>) is a mistake,</strong> so it's always plain that the value is shared: "`count` is static: one value shared by every goblin, not kept in each one, so it's used with the module's name: `Goblin.count`."</li>
+<li><strong>A static method has no goblin of its own,</strong> so it can't use one goblin's fields, methods or state by name alone. Give it one to work on: <code>static method heal(Goblin goblin)</code>, then <code>goblin.hp</code>.</li>
+<li><strong>Starting values are worked out as the program starts,</strong> before the first line of the file runs and before single modules are made, so they can't use the file's variables yet.</li>
+<li><strong>A module built on Goblin with <code>like</code> shares Goblin's static parts:</strong> one <code>count</code> for both, so <code>Orc.count</code> is <code>Goblin.count</code>.</li>
+<li>A static field works wherever a field does: with <code>lock</code> and <code>private</code>, in a tween (<code>tween Goblin.speed: 0 over 1;</code>) and in text (<code>"{Goblin.count} goblins"</code>). <code>new Goblin { count: 3 }</code> is a mistake, since <code>new</code> gives one goblin's own fields.</li>
+<li>A single module has no <code>static</code>: there's only one, so everything in it is shared already.</li>
+</ul>
 </section>
 
 <section id="like">
@@ -1767,7 +1877,172 @@ Merlin is a wizard, with 5 mana</code></pre>
 <li>A Wizard fits anywhere a Hero is asked for: <code>Hero merlin: new Wizard;</code>.</li>
 <li><strong><code>is merlin like Wizard?</code></strong> says yes when it's a Wizard, or built on one. <strong>In its <code>then</code> block, <code>merlin</code> counts as a Wizard,</strong> so a Wizard's own fields and methods can be used: <code>merlin.mana</code>. That holds as long as the block doesn't give <code>merlin</code> another value, and the question is just that one (not joined with <code>&amp;&amp;</code>), about a variable named on its own (not a field like <code>party.leader</code>).</li>
 <li>A Wizard can give a Hero's field a different start by writing it again with the same type: <code>has { int hp: 6; }</code>.</li>
-<li>Each module decides for itself whether it's a template or one-of-a-kind: <code>module Boss like Enemy</code> can be one-of-a-kind even when Enemy is a template.</li>
+<li>Each module decides for itself whether it's a template or single: <code>single module Boss like Enemy</code> is one of a kind even though Enemy is a template.</li>
+<li><strong>Nothing is built on a single module:</strong> it has no copies to share with, so <code>module Pup like Game</code>, when Game is single, is a mistake that says to make Game a template first.</li>
+<li>A Wizard's own version of a method can still run the Hero's, with <a href="#base"><code>base</code></a>.</li>
+</ul>
+</section>
+
+<section id="base">
+<h3>base: the version that was replaced</h3>
+<p>A module built on another often wants to do what the other does, and a little more. Inside it, <code>base.attack()</code> runs the version of <code>attack</code> it replaced, from the module it's built on (or further up, if that one didn't write its own):</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Hero</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">init</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"A hero"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">attack</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"Swing!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-type">int</span> <span class="vr-name">armour</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Wizard</span> <span class="vr-struct">like</span> <span class="vr-class">Hero</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">init</span> <span class="vr-punct">{</span>
+        <span class="vr-struct">base</span><span class="vr-punct">.</span>init<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>             <span class="vr-comment">-- Hero's init first</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"A wizard"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">attack</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-struct">base</span><span class="vr-punct">.</span>attack<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>           <span class="vr-comment">-- Swing!</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"Fireball!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-type">int</span> <span class="vr-name">armour</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> <span class="vr-struct">base</span><span class="vr-punct">.</span>armour<span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">+</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Wizard</span> merlin<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Wizard</span><span class="vr-punct">;</span>
+merlin<span class="vr-punct">.</span>attack<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>merlin<span class="vr-punct">.</span>armour<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>A hero
+A wizard
+Swing!
+Fireball!
+3</code></pre>
+<ul>
+<li><strong>It works for methods and <code>init</code>.</strong> <code>base.init();</code> goes inside the module's own <code>init</code>. <code>update</code>, <code>enter</code> and <code>exit</code> run by themselves, so <code>base</code> can't run them: to share their code, put it in a method both call.</li>
+<li><strong>It takes values and gives back what the method does,</strong> like any call: <code>return base.armour() + 1;</code>. An <code>async</code> one runs alongside, or is waited for with <code>await base.rest();</code>.</li>
+<li><strong>Mistakes, each with the fix:</strong> <code>base</code> in a module not built on another, naming a method the module it's built on doesn't have, <code>base</code> in a static method, and <code>base.hp</code> (fields are never replaced, so a field is used by its name alone).</li>
+</ul>
+</section>
+
+<section id="abilities">
+<h3>Abilities: what a module can do</h3>
+<p>A crate, a goblin and a door can all be hit, though nothing else about them is alike, so none of them is built on another with <code>like</code>. An <strong><code>ability</code></strong> lists methods that very different modules can all have, and <strong><code>can</code></strong> after a module's name promises them. Then they can all be used the same way:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">ability</span> <span class="vr-class">Hittable</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-name">hit</span><span class="vr-punct">(</span><span class="vr-type">int</span> damage<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Crate</span> <span class="vr-struct">can</span> <span class="vr-class">Hittable</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> strength<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">hit</span><span class="vr-punct">(</span><span class="vr-type">int</span> damage<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        strength <span class="vr-punct">-:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"The crate cracks (</span><span class="vr-punct">{</span>strength<span class="vr-punct">}</span><span class="vr-value"> left)"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-struct">can</span> <span class="vr-class">Hittable</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">hit</span><span class="vr-punct">(</span><span class="vr-type">int</span> damage<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        hp <span class="vr-punct">-:</span> damage<span class="vr-punct">;</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"The goblin has </span><span class="vr-punct">{</span>hp<span class="vr-punct">}</span><span class="vr-value"> hp"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Hittable</span><span class="vr-punct">)</span> things<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-struct">new</span> <span class="vr-class">Crate</span><span class="vr-punct">,</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+<span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-class">Hittable</span> h <span class="vr-flow">in</span> things<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    h<span class="vr-punct">.</span>hit<span class="vr-punct">(</span><span class="vr-value">3</span><span class="vr-punct">)</span><span class="vr-punct">;</span>                    <span class="vr-comment">-- each one's own hit</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>The crate cracks (2 left)
+The goblin has 7 hp</code></pre>
+<ul>
+<li><strong>An ability lists methods' heads only,</strong> each ending with <code>;</code>: their values (with defaults, if any), the type they give back, and <code>async</code> for one that waits. No insides, no fields and no events: each module that has it keeps its own. For a value every one of them has, list a method that gives it back: <code>method int health();</code>.</li>
+<li><strong>The module must have every method the ability lists, with the same head:</strong> the same values with the same names, types and defaults, giving back the same type. It can write each one itself or get it from the module it's built on with <code>like</code>. One missing is a mistake that shows what to write:</li>
+</ul>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-struct">ability</span> <span class="vr-class">Hittable</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-name">hit</span><span class="vr-punct">(</span><span class="vr-type">int</span> damage<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Crate</span> <span class="vr-struct">can</span> <span class="vr-class">Hittable</span> <span class="vr-punct">{</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 5: `Crate` can `Hittable`, so it needs this method, which it doesn't have yet: `method hit(int damage)`. Add it to `module Crate`, with its insides: `method hit(int damage) { … }`.
+Nothing was run.</code></pre>
+<ul>
+<li><strong>An ability is a type,</strong> like a module's name: for variables, fields, arrays, events, a method's values and what it gives back. Any module that can it fits, and so does <code>nothing</code>.</li>
+<li><strong>Only the ability's methods can be used through it:</strong> through a <code>Hittable</code>, <code>h.hit(3)</code> works but <code>h.strength</code> is a mistake that says to ask first what it really is.</li>
+<li><strong>Only what a module says counts:</strong> a module with a <code>hit</code> method but no <code>can Hittable</code> doesn't have the ability.</li>
+<li><strong>A private or static method doesn't keep the promise:</strong> an ability's methods are there for anyone to call, on each module that has it.</li>
+</ul>
+<p><strong>Abilities build on abilities, and questions find out what a thing can do.</strong> <code>can</code> comes after <code>like</code> when a module has both, and lists as many abilities as it needs, split by <code>,</code>:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">ability</span> <span class="vr-class">Hittable</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-name">hit</span><span class="vr-punct">(</span><span class="vr-type">int</span> damage<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">ability</span> <span class="vr-class">Burnable</span> <span class="vr-struct">can</span> <span class="vr-class">Hittable</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-name">burn</span><span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Enemy</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-struct">like</span> <span class="vr-class">Enemy</span> <span class="vr-struct">can</span> <span class="vr-class">Burnable</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-name">hit</span><span class="vr-punct">(</span><span class="vr-type">int</span> damage<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        hp <span class="vr-punct">-:</span> damage<span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">burn</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        hit<span class="vr-punct">(</span><span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"The goblin burns: </span><span class="vr-punct">{</span>hp<span class="vr-punct">}</span><span class="vr-value"> hp left"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Rock</span> <span class="vr-punct">{</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Hittable</span> h<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">;</span>
+h<span class="vr-punct">.</span>hit<span class="vr-punct">(</span><span class="vr-value">1</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-flow">is</span> h <span class="vr-struct">like</span> <span class="vr-class">Goblin</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"It's a goblin, with </span><span class="vr-punct">{</span>h<span class="vr-punct">.</span>hp<span class="vr-punct">}</span><span class="vr-value"> hp"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Goblin</span> goblin<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">;</span>
+<span class="vr-class">Rock</span> rock<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Rock</span><span class="vr-punct">;</span>
+<span class="vr-flow">is</span> goblin <span class="vr-struct">can</span> <span class="vr-class">Burnable</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+    goblin<span class="vr-punct">.</span>burn<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+<span class="vr-flow">is</span> rock <span class="vr-struct">can</span> <span class="vr-class">Hittable</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+    rock<span class="vr-punct">.</span>hit<span class="vr-punct">(</span><span class="vr-value">1</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span> <span class="vr-flow">or</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"Rocks can't be hit"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>It's a goblin, with 9 hp
+The goblin burns: 8 hp left
+Rocks can't be hit</code></pre>
+<ul>
+<li><strong><code>ability Burnable can Hittable</code></strong> lists <code>hit</code> and <code>burn</code>, and a module that can Burnable can Hittable too.</li>
+<li><strong><code>is x can Hittable?</code></strong> asks whether something has an ability. In its <code>then</code> block, <code>x</code> keeps its own type and can use Hittable's methods as well.</li>
+<li><strong><code>is h like Goblin?</code></strong> asks what a value kept as an ability really is; in its <code>then</code> block, <code>h</code> counts as a Goblin, so <code>h.hp</code> works.</li>
+<li><strong>A module built on another with <code>like</code> can everything that one can,</strong> and a single module can have abilities too, used by its name where one is asked for: <code>Hittable h: Ground;</code>.</li>
+<li><strong>An ability isn't a module:</strong> there's nothing in it to make with <code>new</code>, to use by its name, to build on with <code>like</code> or to be an assembly's part. Each is a mistake that says what to write instead.</li>
+<li>Abilities are shared between files with <a href="#export-import"><code>export</code> and <code>import</code></a>, like modules.</li>
 </ul>
 </section>
 
@@ -2228,7 +2503,7 @@ Nothing was run.</code></pre>
 <section id="events">
 <h3>Events: event, send, link and unlink</h3>
 <p>A module can tell others that something happened: an <strong>event</strong>. It declares its events with <code>event</code>, and tells with <code>send</code>. Who hears it is set up with <code>link</code>, which connects one module's event to another module's method; <code>unlink</code> cuts that connection.</p>
-<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Alarm</span> <span class="vr-punct">{</span>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">Alarm</span> <span class="vr-punct">{</span>
     <span class="vr-struct">method</span> <span class="vr-name">ring</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
         print<span class="vr-punct">(</span><span class="vr-value">"Ring ring!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
     <span class="vr-punct">}</span>
@@ -2287,7 +2562,7 @@ The door is open</code></pre>
 
 <span class="vr-struct">event</span> <span class="vr-class">Paused</span><span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 
-<span class="vr-struct">module</span> <span class="vr-class">Menu</span> <span class="vr-punct">{</span>
+<span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">Menu</span> <span class="vr-punct">{</span>
     <span class="vr-struct">method</span> <span class="vr-name">show</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
         print<span class="vr-punct">(</span><span class="vr-value">"Menu shown"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
     <span class="vr-punct">}</span>
@@ -2335,7 +2610,7 @@ Troll freezes</code></pre>
 <p><code>quit;</code> ends the program, from wherever it is: <code>veer run</code> ends, and in a game engine, the game closes. Nothing after it runs, in that frame or after.</p>
 <pre class="code" data-lang="veer"><code><span class="vr-type">int</span> frames<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
 
-<span class="vr-struct">module</span> <span class="vr-class">Game</span> <span class="vr-punct">{</span>
+<span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">Game</span> <span class="vr-punct">{</span>
     <span class="vr-struct">update</span> <span class="vr-punct">{</span>
         frames <span class="vr-punct">+:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
         <span class="vr-flow">is</span> frames <span class="vr-punct">==</span> <span class="vr-value">3</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
@@ -2363,7 +2638,7 @@ Leaving after 3 frames</code></pre>
 <section id="wait">
 <h3>wait and async</h3>
 <p><code>wait</code> lets one piece of code pause while the rest of the game carries on. A method that waits is marked <code>async</code>:</p>
-<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Gate</span> <span class="vr-punct">{</span>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">Gate</span> <span class="vr-punct">{</span>
     <span class="vr-struct">async</span> <span class="vr-struct">method</span> <span class="vr-name">openForAWhile</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
         print<span class="vr-punct">(</span><span class="vr-value">"Gate opens"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
         <span class="vr-flow">wait</span> <span class="vr-value">2</span><span class="vr-punct">;</span>                  <span class="vr-comment">-- only this method pauses, for 2 seconds</span>
@@ -2408,7 +2683,7 @@ Gave up waiting for a heal</code></pre>
 <section id="await">
 <h3>await: waiting for an async method</h3>
 <p>Calling an <code>async</code> method <strong>with <code>await</code></strong>, the caller waits for it to finish; <strong>without</strong>, it runs alongside and the caller goes straight on.</p>
-<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Gate</span> <span class="vr-punct">{</span>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">Gate</span> <span class="vr-punct">{</span>
     <span class="vr-struct">async</span> <span class="vr-struct">method</span> <span class="vr-name">openForAWhile</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
         print<span class="vr-punct">(</span><span class="vr-value">"Gate opens"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
         <span class="vr-flow">wait</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
@@ -2416,7 +2691,7 @@ Gave up waiting for a heal</code></pre>
     <span class="vr-punct">}</span>
 <span class="vr-punct">}</span>
 
-<span class="vr-struct">module</span> <span class="vr-class">Lever</span> <span class="vr-punct">{</span>
+<span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">Lever</span> <span class="vr-punct">{</span>
     <span class="vr-struct">async</span> <span class="vr-struct">method</span> <span class="vr-name">pull</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
         <span class="vr-flow">await</span> <span class="vr-class">Gate</span><span class="vr-punct">.</span>openForAWhile<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>    <span class="vr-comment">-- waits for the gate</span>
         print<span class="vr-punct">(</span><span class="vr-value">"Lever resets"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
@@ -2868,7 +3143,7 @@ print<span class="vr-punct">(</span><span class="vr-value">"Not shown: the top o
 
 <section id="export-import">
 <h3>export and import</h3>
-<p>As a game grows, it's split into files. Nothing in a file is shared unless it's exported, and another file uses it only once it's imported. <code>export</code> goes in front of a module, an assembly, a state, a data block, an event, a method or a variable.</p>
+<p>As a game grows, it's split into files. Nothing in a file is shared unless it's exported, and another file uses it only once it's imported. <code>export</code> goes in front of a module, an assembly, an ability, a state, a data block, an event, a method or a variable.</p>
 <pre class="code" data-lang="veer" data-file="enemies.vr" data-group="sharing"><code><span class="vr-struct">export</span> <span class="vr-state">state</span> <span class="vr-state">Mood</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">Calm</span><span class="vr-punct">,</span> <span class="vr-state">Angry</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
 
 <span class="vr-struct">export</span> <span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
@@ -2882,7 +3157,7 @@ print<span class="vr-punct">(</span><span class="vr-value">"Not shown: the top o
     <span class="vr-punct">}</span>
 <span class="vr-punct">}</span>
 
-<span class="vr-struct">module</span> <span class="vr-class">Helper</span> <span class="vr-punct">{</span>                   <span class="vr-comment">-- not exported: only this file can use it</span>
+<span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">Helper</span> <span class="vr-punct">{</span>            <span class="vr-comment">-- not exported: only this file can use it</span>
     <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">growl</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
         <span class="vr-flow">return</span> <span class="vr-value">"Grrr!"</span><span class="vr-punct">;</span>
     <span class="vr-punct">}</span>
@@ -2905,6 +3180,7 @@ Run!</code></pre>
 <li><strong>An exported variable is shared:</strong> every file that imports it sees, and can change, the same value.</li>
 <li>Importing something that isn't exported is a mistake, and the message says which file to add <code>export</code> to. Using something from another file without importing it says which file it's in and how to bring it in.</li>
 <li>Two files can each keep something of their own with the same name.</li>
+<li><strong>A single module used from other files</strong> is exported like any module: <code>export single module Input { … }</code>, then <code>Input.isHeld(…)</code> where it's imported. Abilities are shared the same way, and a module's <a href="#private">private</a> parts stay private in every file.</li>
 </ul>
 </section>
 </section>
@@ -2947,15 +3223,15 @@ Run!</code></pre>
 <tr><td>Run tests</td><td>The <strong>Tests</strong> panel</td></tr>
 <tr><td>Go to where a name is defined</td><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+click it; <kbd>Shift</kbd>+<kbd>F12</kbd> lists every place it's used</td></tr>
 <tr><td>Rename a name everywhere</td><td><kbd>F2</kbd>: in every file that uses it, and only that name, not others spelled the same</td></tr>
-<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>; on Veer's own tools, how they're written and what they do</td></tr>
-<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has, after <code>scores.</code> the array tools</td></tr>
+<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; on Veer's own tools, how they're written and what they do</td></tr>
+<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools</td></tr>
 <tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving)</td></tr>
 <tr><td>Debug: pause at a line and look at the values</td><td><kbd>F9</kbd> sets a breakpoint, <kbd>Shift</kbd>+<kbd>F9</kbd> starts (see <a href="#debugging">Debugging</a>)</td></tr>
 <tr><td>Change the game while it runs</td><td>Save a <code>.vr</code> file of the game (see <a href="#reload">Changing code while the game runs</a>)</td></tr>
 <tr><td>Install or update Veer</td><td>Settings › Veer</td></tr>
 </tbody>
 </table>
-<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer, debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
+<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (and Veer 0.17 to show what's private, static or single), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
 </section>
 
 <section id="debugging">
@@ -2963,7 +3239,7 @@ Run!</code></pre>
 <p>When a program does something you didn't expect, <code>print</code> is one way to find out why. A <strong>debugger</strong> is the other: it pauses the program at a line you choose (a <strong>breakpoint</strong>), shows every value there as it is at that moment, and goes on a line at a time, so you can watch the program do what it does. Ledger has one for Veer (Veer 0.15 or newer):</p>
 <ol>
 <li>Click to the left of a line's number, or put the cursor on the line and press <kbd>F9</kbd>: a red dot is the breakpoint. On a blank line or a comment it moves down to the next line with code, since that's where the program can stop.</li>
-<li>Press <kbd>Shift</kbd>+<kbd>F9</kbd>. The project's <code>main.vr</code> runs, and pauses when it reaches the breakpoint: the line is marked, and the <strong>Debug</strong> view shows the values. <strong>variables</strong> are the ones the code can see there, <strong>this</strong> is the module's own state and fields (with <code>stateTime</code> and <code>stateOrigin</code>), and <strong>top</strong> is what's made at the top of the file. Click a module or an array to open it; a big array opens a range at a time.</li>
+<li>Press <kbd>Shift</kbd>+<kbd>F9</kbd>. The project's <code>main.vr</code> runs, and pauses when it reaches the breakpoint: the line is marked, and the <strong>Debug</strong> view shows the values. <strong>variables</strong> are the ones the code can see there, <strong>this</strong> is the module's own state and fields (with <code>stateTime</code> and <code>stateOrigin</code>), and <strong>top</strong> is what's made at the top of the file, with each module's <a href="#static">static</a> fields named with it (<code>Goblin.count</code>). Click a module or an array to open it; a big array opens a range at a time.</li>
 <li>Go on: <kbd>F10</kbd> runs the next line (stepping over the methods it calls), <kbd>F11</kbd> steps into a method being called, <kbd>Shift</kbd>+<kbd>F11</kbd> runs until the method has finished, and <kbd>F5</kbd> runs on to the next breakpoint. <kbd>Shift</kbd>+<kbd>F5</kbd> stops.</li>
 </ol>
 <ul>
@@ -3024,7 +3300,10 @@ Run!</code></pre>
 <tr><td><code>int hp = 3;</code>, <code>hp = 5;</code></td><td><code>int hp: 3;</code>, <code>hp: 5;</code> (<code>=</code> only defines a state's options)</td></tr>
 <tr><td><code>hp += 1;</code>, <code>hp -= 1;</code></td><td><code>hp +: 1;</code>, <code>hp -: 1;</code></td></tr>
 <tr><td><code>ada:hurt(12)</code></td><td><code>ada.hurt(12)</code>: <code>.</code> for fields and methods alike</td></tr>
-<tr><td><code>class</code>, <code>object</code></td><td><code>module</code>: a template when it's made with <code>new</code>, one thing when it isn't. Writing <code>class</code> or <code>object</code> is a mistake that shows the Veer way (<a href="#other-languages">more words like these</a>)</td></tr>
+<tr><td><code>class</code>, <code>object</code></td><td><code>module</code>, a template made with <code>new</code>, and <a href="#one-of-a-kind"><code>single module</code></a>, one thing used by its name. Writing <code>class</code> or <code>object</code> is a mistake that shows the Veer way (<a href="#other-languages">more words like these</a>)</td></tr>
+<tr><td>Everything in a class is open to all; a class's things each have their own fields</td><td><a href="#private"><code>private</code></a> parts only the module's own code uses, and <a href="#static"><code>static</code></a> ones shared by every one (<code>Goblin.count</code>)</td></tr>
+<tr><td>A class <code>like</code> another replaces its methods</td><td>The same, and <a href="#base"><code>base.attack()</code></a> runs the version it replaced</td></tr>
+<tr><td>Only <code>like</code> makes things fit together</td><td><a href="#abilities">Abilities</a> too: <code>ability Hittable { method hit(int damage); }</code>, <code>module Crate can Hittable</code>, and <code>is x can Hittable?</code></td></tr>
 <tr><td><code>node</code>, <code>component</code>, <code>schema</code></td><td>Not in Veer</td></tr>
 <tr><td>Records</td><td><a href="#data"><code>data</code> blocks</a></td></tr>
 <tr><td>Values on a state's options</td><td><a href="#attach"><code>attach Move: Pose { … }</code></a></td></tr>
@@ -3069,9 +3348,14 @@ Nothing was run.</code></pre>
 <table>
 <thead><tr><th>Elsewhere</th><th>Veer</th></tr></thead>
 <tbody>
-<tr><td><code>class</code>; <code>object</code></td><td><code>module</code>; a module never made with <code>new</code></td></tr>
+<tr><td><code>class</code>; <code>object</code>, a singleton</td><td><a href="#module"><code>module</code></a>; <a href="#one-of-a-kind"><code>single module</code></a></td></tr>
 <tr><td><code>struct</code>, <code>record</code>; <code>enum</code></td><td><a href="#data"><code>data</code></a>; <a href="#state"><code>state</code></a></td></tr>
-<tr><td><code>interface</code>, <code>trait</code>, <code>extends</code>, <code>implements</code></td><td><a href="#like"><code>module Dog like Pet { … }</code></a></td></tr>
+<tr><td><code>extends</code>, inheritance</td><td><a href="#like"><code>module Dog like Pet { … }</code></a></td></tr>
+<tr><td><code>interface</code>, <code>trait</code>, <code>protocol</code>; <code>implements</code></td><td><a href="#abilities"><code>ability Hittable { … }</code></a>; <code>module Crate can Hittable</code></td></tr>
+<tr><td><code>super.attack()</code></td><td><a href="#base"><code>base.attack()</code></a></td></tr>
+<tr><td><code>static</code></td><td><a href="#static"><code>static</code></a>, the same: one value for every one, used with the module's name (<code>Goblin.count</code>)</td></tr>
+<tr><td><code>private</code></td><td><a href="#private"><code>private</code></a> in a module, the same; at the top of a file everything is the file's own until <a href="#export-import"><code>export</code></a> shares it</td></tr>
+<tr><td><code>public</code></td><td>Nothing needed: a module's fields and methods are open to all unless they're <code>private</code></td></tr>
 <tr><td><code>if</code>, <code>else</code>, <code>elif</code></td><td><code>is … ? then { … }</code>, <code>} or { … }</code>, <code>} or is … ? then</code></td></tr>
 <tr><td><code>switch</code>, <code>match</code>, <code>case</code></td><td><a href="#check"><code>check</code> and <code>when</code></a></td></tr>
 <tr><td><code>this.hp</code>, <code>self.hp</code></td><td><code>hp</code>: a module's own fields by name alone</td></tr>
@@ -3083,11 +3367,10 @@ Nothing was run.</code></pre>
 <tr><td><code>len(x)</code></td><td><code>x.count()</code></td></tr>
 <tr><td><code>int[]</code>, <code>Array&lt;int&gt;</code>, <code>List</code>, <code>Map</code></td><td><code>Array(int)</code></td></tr>
 <tr><td><code>catch</code>, <code>throw</code></td><td><a href="#try"><code>error</code></a>, <a href="#assert"><code>assert</code></a></td></tr>
-<tr><td><code>public</code>, <code>private</code></td><td><a href="#export-import"><code>export</code></a> (anything not exported stays in its file)</td></tr>
 <tr><td><code>void</code></td><td>Nothing in front of a method that gives nothing back</td></tr>
 </tbody>
 </table>
-<p>These words are still fine as names: <code>int match: 3;</code> and a method called <code>switch</code> work as usual.</p>
+<p>These words are still fine as names, except <code>static</code> and <code>private</code>, which Veer uses itself: <code>int match: 3;</code> and a method called <code>switch</code> work as usual.</p>
 </section>
 </section>
 
