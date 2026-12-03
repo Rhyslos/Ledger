@@ -1,0 +1,936 @@
+{
+ "format": 1,
+ "veer": "0.20.0",
+ "file": "main.vr",
+ "files": [
+  "main.vr"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Component",
+   "kind": "ability",
+   "type": "ability",
+   "file": "main.vr",
+   "line": 1,
+   "column": 9,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 61
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "label",
+     "kind": "method",
+     "type": "method string()",
+     "definition": 1,
+     "from": "Component"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "name": "label",
+   "kind": "method",
+   "type": "method string()",
+   "file": "main.vr",
+   "line": 2,
+   "column": 19,
+   "endColumn": 24,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 3
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 2,
+   "name": "Health",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 5,
+   "column": 8,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 61
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "can": [
+    "Component"
+   ],
+   "members": [
+    {
+     "name": "hp",
+     "kind": "field",
+     "type": "int",
+     "definition": 3,
+     "from": "Health"
+    },
+    {
+     "name": "regen",
+     "kind": "field",
+     "type": "float",
+     "definition": 4,
+     "from": "Health"
+    },
+    {
+     "name": "tag",
+     "kind": "field",
+     "type": "string",
+     "definition": 5,
+     "from": "Health"
+    },
+    {
+     "name": "label",
+     "kind": "method",
+     "type": "method string()",
+     "definition": 6,
+     "from": "Health"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "hp",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 8,
+   "column": 13,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 5,
+    "to": 17
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 10
+   },
+   "range": [
+    0,
+    20
+   ],
+   "tip": "How much it can take",
+   "group": "Life"
+  },
+  {
+   "id": 4,
+   "name": "regen",
+   "kind": "field",
+   "type": "float",
+   "file": "main.vr",
+   "line": 9,
+   "column": 15,
+   "endColumn": 20,
+   "visible": {
+    "file": "main.vr",
+    "from": 5,
+    "to": 17
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "float",
+    "value": 0.5
+   },
+   "range": [
+    0,
+    2
+   ],
+   "group": "Life"
+  },
+  {
+   "id": 5,
+   "name": "tag",
+   "kind": "field",
+   "type": "string",
+   "file": "main.vr",
+   "line": 11,
+   "column": 16,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.vr",
+    "from": 5,
+    "to": 17
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "string",
+    "value": "heart"
+   },
+   "tip": "Shown over its bar",
+   "group": "Looks"
+  },
+  {
+   "id": 6,
+   "name": "label",
+   "kind": "method",
+   "type": "method string()",
+   "file": "main.vr",
+   "line": 14,
+   "column": 19,
+   "endColumn": 24,
+   "visible": {
+    "file": "main.vr",
+    "from": 5,
+    "to": 17
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 7,
+   "name": "Mana",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 19,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 61
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "can": [
+    "Component"
+   ],
+   "members": [
+    {
+     "name": "mp",
+     "kind": "field",
+     "type": "int",
+     "definition": 8,
+     "from": "Mana"
+    },
+    {
+     "name": "label",
+     "kind": "method",
+     "type": "method string()",
+     "definition": 9,
+     "from": "Mana"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "mp",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 21,
+   "column": 13,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 19,
+    "to": 27
+   },
+   "inside": 7,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 5
+   }
+  },
+  {
+   "id": 9,
+   "name": "label",
+   "kind": "method",
+   "type": "method string()",
+   "file": "main.vr",
+   "line": 24,
+   "column": 19,
+   "endColumn": 24,
+   "visible": {
+    "file": "main.vr",
+    "from": 19,
+    "to": 27
+   },
+   "inside": 7,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 10,
+   "name": "Rock",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 29,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 61
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "weight",
+     "kind": "field",
+     "type": "int",
+     "definition": 11,
+     "from": "Rock"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "name": "weight",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 31,
+   "column": 13,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.vr",
+    "from": 29,
+    "to": 33
+   },
+   "inside": 10,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 3
+   }
+  },
+  {
+   "id": 12,
+   "name": "Entity",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 35,
+   "column": 8,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 61
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "parts",
+     "kind": "field",
+     "type": "Array(Component)",
+     "definition": 13,
+     "from": "Entity"
+    },
+    {
+     "name": "first",
+     "kind": "field",
+     "type": "int",
+     "definition": 14,
+     "from": "Entity"
+    },
+    {
+     "name": "error",
+     "kind": "field",
+     "type": "string",
+     "definition": 15,
+     "from": "Entity"
+    },
+    {
+     "name": "get",
+     "kind": "method",
+     "type": "method K(Kind(Component) K)",
+     "definition": 16,
+     "from": "Entity"
+    },
+    {
+     "name": "has",
+     "kind": "method",
+     "type": "method bool(Kind(Component) K)",
+     "definition": 18,
+     "from": "Entity"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "name": "parts",
+   "kind": "field",
+   "type": "Array(Component)",
+   "file": "main.vr",
+   "line": 37,
+   "column": 26,
+   "endColumn": 31,
+   "visible": {
+    "file": "main.vr",
+    "from": 35,
+    "to": 54
+   },
+   "inside": 12,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 14,
+   "name": "first",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 38,
+   "column": 13,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 35,
+    "to": 54
+   },
+   "inside": 12,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 1
+   }
+  },
+  {
+   "id": 15,
+   "name": "error",
+   "kind": "field",
+   "type": "string",
+   "file": "main.vr",
+   "line": 39,
+   "column": 16,
+   "endColumn": 21,
+   "visible": {
+    "file": "main.vr",
+    "from": 35,
+    "to": 54
+   },
+   "inside": 12,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "string",
+    "value": "none"
+   }
+  },
+  {
+   "id": 16,
+   "name": "get",
+   "kind": "method",
+   "type": "method K(Kind(Component) K)",
+   "file": "main.vr",
+   "line": 42,
+   "column": 14,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.vr",
+    "from": 35,
+    "to": 54
+   },
+   "inside": 12,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 17,
+   "name": "K",
+   "kind": "parameter",
+   "type": "Kind(Component)",
+   "file": "main.vr",
+   "line": 42,
+   "column": 34,
+   "endColumn": 35,
+   "visible": {
+    "file": "main.vr",
+    "from": 42,
+    "to": 49
+   },
+   "inside": 16,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 18,
+   "name": "has",
+   "kind": "method",
+   "type": "method bool(Kind(Component) K)",
+   "file": "main.vr",
+   "line": 51,
+   "column": 17,
+   "endColumn": 20,
+   "visible": {
+    "file": "main.vr",
+    "from": 35,
+    "to": 54
+   },
+   "inside": 12,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 19,
+   "name": "K",
+   "kind": "parameter",
+   "type": "Kind(Component)",
+   "file": "main.vr",
+   "line": 51,
+   "column": 37,
+   "endColumn": 38,
+   "visible": {
+    "file": "main.vr",
+    "from": 51,
+    "to": 53
+   },
+   "inside": 18,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 20,
+   "name": "other",
+   "kind": "variable",
+   "type": "Entity",
+   "file": "main.vr",
+   "line": 56,
+   "column": 8,
+   "endColumn": 13,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 61
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 21,
+   "name": "h",
+   "kind": "variable",
+   "type": "Health",
+   "file": "main.vr",
+   "line": 58,
+   "column": 8,
+   "endColumn": 9,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 61
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 22,
+   "name": "k",
+   "kind": "variable",
+   "type": "Kind(Component)",
+   "file": "main.vr",
+   "line": 59,
+   "column": 17,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 61
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 23,
+   "name": "part",
+   "kind": "variable",
+   "type": "Component",
+   "file": "main.vr",
+   "line": 43,
+   "column": 25,
+   "endColumn": 29,
+   "visible": {
+    "file": "main.vr",
+    "from": 43,
+    "to": 47
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  }
+ ],
+ "uses": [
+  {
+   "file": "main.vr",
+   "line": 5,
+   "column": 19,
+   "length": 9,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 19,
+   "column": 17,
+   "length": 9,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 37,
+   "column": 15,
+   "length": 9,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 42,
+   "column": 12,
+   "length": 1,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 42,
+   "column": 23,
+   "length": 9,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 43,
+   "column": 15,
+   "length": 9,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 43,
+   "column": 33,
+   "length": 5,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 44,
+   "column": 16,
+   "length": 4,
+   "definition": 23
+  },
+  {
+   "file": "main.vr",
+   "line": 44,
+   "column": 26,
+   "length": 1,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 45,
+   "column": 24,
+   "length": 4,
+   "definition": 23
+  },
+  {
+   "file": "main.vr",
+   "line": 51,
+   "column": 26,
+   "length": 9,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 16,
+   "length": 3,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 20,
+   "length": 1,
+   "definition": 19
+  },
+  {
+   "file": "main.vr",
+   "line": 56,
+   "column": 1,
+   "length": 6,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 56,
+   "column": 19,
+   "length": 6,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 57,
+   "column": 1,
+   "length": 5,
+   "definition": 20
+  },
+  {
+   "file": "main.vr",
+   "line": 57,
+   "column": 7,
+   "length": 5,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 57,
+   "column": 21,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 58,
+   "column": 1,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 58,
+   "column": 11,
+   "length": 5,
+   "definition": 20
+  },
+  {
+   "file": "main.vr",
+   "line": 58,
+   "column": 17,
+   "length": 3,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 58,
+   "column": 21,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 59,
+   "column": 6,
+   "length": 9,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 59,
+   "column": 20,
+   "length": 4,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 60,
+   "column": 7,
+   "length": 1,
+   "definition": 21
+  },
+  {
+   "file": "main.vr",
+   "line": 60,
+   "column": 9,
+   "length": 2,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 60,
+   "column": 13,
+   "length": 5,
+   "definition": 20
+  },
+  {
+   "file": "main.vr",
+   "line": 60,
+   "column": 19,
+   "length": 3,
+   "definition": 18
+  },
+  {
+   "file": "main.vr",
+   "line": 60,
+   "column": 23,
+   "length": 4,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 60,
+   "column": 30,
+   "length": 1,
+   "definition": 22
+  },
+  {
+   "file": "main.vr",
+   "line": 60,
+   "column": 33,
+   "length": 5,
+   "definition": 20
+  },
+  {
+   "file": "main.vr",
+   "line": 60,
+   "column": 39,
+   "length": 5,
+   "definition": 14
+  },
+  {
+   "file": "main.vr",
+   "line": 60,
+   "column": 46,
+   "length": 5,
+   "definition": 20
+  },
+  {
+   "file": "main.vr",
+   "line": 60,
+   "column": 52,
+   "length": 5,
+   "definition": 15
+  }
+ ],
+ "mistakes": [],
+ "tools": [
+  {
+   "type": "Array",
+   "name": "find",
+   "signature": "method Array(T) find(method bool(T item) rule)",
+   "help": "a new list of the items the rule says yes to",
+   "box": false
+  }
+ ],
+ "words": {
+  "kept": [
+   "int",
+   "bigInt",
+   "float",
+   "bool",
+   "string",
+   "Array",
+   "key",
+   "Timer",
+   "Cooldown",
+   "Task",
+   "Grid",
+   "Vector2",
+   "Vector3",
+   "Rotation",
+   "Colour",
+   "Color",
+   "Kind",
+   "true",
+   "false",
+   "nothing",
+   "delta",
+   "dt",
+   "print",
+   "end",
+   "lock",
+   "is",
+   "or",
+   "not",
+   "check",
+   "state",
+   "loop",
+   "stop",
+   "skip",
+   "return",
+   "in",
+   "either",
+   "module",
+   "assembly",
+   "method",
+   "new",
+   "like",
+   "destroy",
+   "data",
+   "attach",
+   "update",
+   "enter",
+   "exit",
+   "event",
+   "send",
+   "link",
+   "unlink",
+   "async",
+   "await",
+   "wait",
+   "after",
+   "every",
+   "tween",
+   "try",
+   "assert",
+   "test",
+   "export",
+   "import",
+   "init",
+   "quit",
+   "single",
+   "private",
+   "static",
+   "base",
+   "ability",
+   "Maths",
+   "Random",
+   "Save",
+   "Ease"
+  ],
+  "inPlace": [
+   "from",
+   "by",
+   "over",
+   "ease",
+   "then",
+   "when",
+   "error",
+   "all",
+   "first",
+   "strict",
+   "can",
+   "group",
+   "has"
+  ]
+ }
+}

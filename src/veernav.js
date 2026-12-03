@@ -13,7 +13,7 @@ import { veerRel, veerVersion, compareVersions, setVeerSmart } from "./veer.js";
 import {
   VEER_SMART_FROM, VEER_UPDATE, parseVeerInfo, isOldVeerAnswer, unitCol, letterCol, nameAt, placesOf, usedElsewhere,
   definitionMarkdown, toolMarkdown, resolveChain, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
-  describe, parseFormatMistakes,
+  describe, parseFormatMistakes, kindSuggestions,
 } from "./veerinfo.js";
 
 const PAUSE = 400; // after typing stops, ms
@@ -298,6 +298,17 @@ export function initVeerNav(app, formatters) {
       // The info may be from a moment ago: the chain's first name is followed only when it's still where it was.
       const fresh = entry.doc === ctx.state.doc ? first : null;
       return dotSuggestions(resolveChain(entry.info, entry.rel, line.number, chainText.split("."), fresh));
+    },
+    async kinds(ctx, match) {
+      const path = pathOfState(ctx.state);
+      if (!path || (await veerSupport()) !== "ok") return null;
+      const entry = await quickInfo(path);
+      if (!entry) return null;
+      const head = match.text.slice(0, match.text.indexOf("(")).split(".");
+      const name = head.pop();
+      const line = ctx.state.doc.lineAt(match.from);
+      const first = entry.doc === ctx.state.doc && head.length ? { line: line.number, column: letterCol(line.text, match.from - line.from) } : null;
+      return kindSuggestions(entry.info, entry.rel, line.number, head, name, first);
     },
     async names(ctx) {
       const path = pathOfState(ctx.state);

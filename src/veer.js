@@ -15,15 +15,23 @@ const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
 
 // The words that give a program its shape: modules and what's in them, reacting over time,
 // sharing between files, `strict;` at the top of main.vr, and the `end` every file finishes with.
-// Veer 0.17 added single, private, static and base, and 0.18 ability and can.
+// Veer 0.17 added single, private, static and base, 0.18 ability and can, and 0.20 group (a
+// heading over fields in `has`).
 export const VEER_STRUCTURE = `module assembly data attach state method has new init lock like update enter exit event send
-  link unlink async tween destroy test export import from all strict end single private static base ability can`;
+  link unlink async tween destroy test export import from all strict end single private static base ability can group`;
 // Questions, loops, jumps, and waiting: the words that steer which code runs, and when (quit ends it).
-export const VEER_FLOW = "is then or either check when loop stop skip return quit not in by try error assert wait await after every over ease";
-export const VEER_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task";
+export const VEER_FLOW = "is then or either check when loop stop skip return quit not in by try error assert wait await after every over ease first";
+// Kind (Veer 0.20) is a module's name as a value: Kind(Component) K.
+export const VEER_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task Kind";
 export const VEER_VALUES = "true false nothing delta dt";
 // Veer's own modules, used by name: Maths.sqrt(16), Random.int(1, 6), Save.read("slot1"), Ease.Out.
 export const VEER_MODULES = "Maths Random Save Ease";
+
+// Since Veer 0.20 these words have a job in only one place, and are names everywhere else
+// (`int first: 1;`, `string error: "";`, `method bool has(Kind K)`), as `veer info` lists them under
+// words.inPlace. They're coloured as Veer's words only where they do their job (inPlace below).
+export const VEER_IN_PLACE = "from by over ease then when error all first strict can group has";
+const IN_PLACE = set(VEER_IN_PLACE);
 
 const W = { structure: set(VEER_STRUCTURE), flow: set(VEER_FLOW), types: set(VEER_TYPES), values: set(VEER_VALUES), modules: set(VEER_MODULES) };
 // After these, the next name is a state's option: when Calm, update Battle.Melee, enter Fighting.
@@ -66,8 +74,9 @@ export const veerMode = {
   // read and its [ options ] may follow). after: "." when the last thing was a dot. opts: the
   // depth of a state's [ options ] while inside them. option: the next name is a state's option
   // (after when, update, enter, exit). text: inside "text". holes: for each { value } open
-  // inside text, how many plain { } are open inside it.
-  startState: () => ({ depth: 0, def: null, after: null, opts: null, option: false, text: false, holes: [] }),
+  // inside text, how many plain { } are open inside it. prev: the word just before (or "?"), for
+  // the words that are Veer's only in their place (then after a question, all after await…).
+  startState: () => ({ depth: 0, def: null, after: null, prev: null, opts: null, option: false, text: false, holes: [] }),
   copyState: (s) => ({ ...s, holes: [...s.holes] }),
   tokenTable: { veerStruct: VT.structure, veerFlow: VT.flow, veerName: VT.name, veerType: VT.type, veerValue: VT.value, veerComment: VT.comment, veerPunct: VT.punct, veerPlain: VT.plain, veerState: VT.state, veerClass: VT.cls },
   token(stream, st) {
@@ -77,11 +86,12 @@ export const veerMode = {
     if (stream.eatSpace()) return null;
     if (stream.match("--")) { stream.skipToEnd(); return "veerComment"; }
     if (stream.eat('"')) { st.text = true; return textPart(stream, st, true); }
-    const after = st.after;
+    const after = st.after, prev = st.prev;
     st.after = null;
+    st.prev = null;
     if (stream.match(/^\d+(?:\.\d+)?/)) return "veerValue";
     const m = stream.match(/^[A-Za-z_]\w*/);
-    if (m) return word(m[0], stream, st, after);
+    if (m) { st.prev = m[0]; return word(m[0], stream, st, after, prev); }
     // Signs with two characters first: ranges, fallbacks, one-line blocks, joins, +: and -:.
     if (stream.match("..") || stream.match("??") || stream.match("=>") || stream.match("&&") || stream.match("||")) { st.option = false; return "veerFlow"; }
     if (stream.match("+:") || stream.match("-:") || stream.match("==") || stream.match("!=") || stream.match("<=") || stream.match(">=")) { st.option = false; return "veerPunct"; }
@@ -107,7 +117,7 @@ export const veerMode = {
       if (st.opts != null && st.depth < st.opts) { st.opts = null; st.def = null; }
       return "veerPunct";
     }
-    if (ch === "?") return "veerFlow";
+    if (ch === "?") { st.prev = "?"; return "veerFlow"; }
     if (ch === ".") { st.after = "."; return "veerPunct"; }
     if (ch === "(" || ch === ")" || ch === ";") { st.def = null; return "veerPunct"; }
     return "veerPunct";
@@ -140,7 +150,36 @@ function textPart(stream, st, opened = false) {
   return "veerValue";
 }
 
-function word(w, stream, st, after) {
+/**
+ * Whether a word Veer frees outside its place (VEER_IN_PLACE) is doing its job here, read from the
+ * word before it and the text around it on its line. Kept simple: `from` before a file's name in
+ * quotes, `by` after a range (`..`) on the line, `over` and `ease` on a line with `tween`, `then`
+ * straight after a `?`, `when` before an option's name (a capital), `error` before `(string`, `{` or
+ * `;`, `all` and `first` straight after `await` (and `import all from`, `export all;`), `strict`
+ * alone at the start of a line before `;`, `can` before an ability's name (a capital), `group`
+ * before its heading in quotes, and `has` before `{`.
+ */
+function inPlace(w, stream, st, prev) {
+  const ahead = (re) => stream.match(re, false);
+  const before = stream.string.slice(0, stream.start);
+  switch (w) {
+    case "from": return !!ahead(/^\s*"/);
+    case "by": return before.includes("..") && !ahead(/^\s*[:.(),;]/);
+    case "over": case "ease": return /\btween\b/.test(before) && !ahead(/^\s*[:.(),;]/);
+    case "then": return prev === "?";
+    case "when": return !!ahead(/^\s+[A-Z]/);
+    case "error": return !!ahead(/^\s*(?:\(\s*string\b|\{|;)/);
+    case "all": return prev === "await" || (prev === "import" && !!ahead(/^\s+from\b/)) || (prev === "export" && !!ahead(/^\s*;/));
+    case "first": return prev === "await";
+    case "strict": return !before.trim() && !!ahead(/^\s*;/);
+    case "can": return !!ahead(/^\s+[A-Z]/);
+    case "group": return !!ahead(/^\s*"/);
+    case "has": return !!ahead(/^\s*\{/);
+  }
+  return true;
+}
+
+function word(w, stream, st, after, prev) {
   // A link's event isn't a state's option: link front.Opened: alarm.ring;
   const linkLine = /^\s*(?:export\s+)?(?:link|unlink)\b/.test(stream.string);
   if (after === ".") {
@@ -157,6 +196,11 @@ function word(w, stream, st, after) {
     return "veerState";
   }
   if (st.def === "state") { st.def = "list"; return "veerState"; }
+  // A freed word used as a name (Veer 0.20): first, error, has(…) and the rest, outside their place.
+  if (IN_PLACE.has(w) && !inPlace(w, stream, st, prev)) {
+    if (st.def === "fn" && stream.match(/^\s*\(/, false)) { st.def = null; return "veerName"; }
+    return "veerPlain";
+  }
   if (W.values.has(w)) return "veerValue";
   if (W.flow.has(w)) {
     if (OPTION_NEXT.has(w)) st.option = true;
@@ -211,7 +255,11 @@ const veerWords = completeFromList([
 // Suggestions that know the program (Veer 0.14's `veer info`, wired in by veernav.js): what follows
 // `goblin.` or `scores.`, and the program's own names. Null until wired, or when veer can't say.
 let smart = null;
-/** `hook.dot(ctx, match)` gives suggestions after a dot (or null); `hook.names(ctx)` the names in reach. */
+/**
+ * `hook.dot(ctx, match)` gives suggestions after a dot (or null); `hook.names(ctx)` the names in
+ * reach; `hook.kinds(ctx, match)` (optional) the modules that fit when `match` is a call whose
+ * first value is a kind (`other.get(`).
+ */
 export const setVeerSmart = (hook) => { smart = hook; };
 const KIND_TYPE = { field: "property", method: "method", event: "event", kept: "property", option: "enum", value: "property", variable: "variable", parameter: "variable", module: "class", assembly: "class", ability: "interface", data: "class", state: "enum" };
 /** veerinfo.js's suggestions as the editor's: methods fill in their values to tab through. */
@@ -239,9 +287,20 @@ export async function veerComplete(ctx) {
     const dot = lib.text.indexOf(".");
     return { from: lib.from + dot + 1, options: LIB_OPTIONS[lib.text.slice(0, dot)], validFor: /^\w*$/ };
   }
+  // Straight after `other.get(`, when get's first value is a kind (Veer 0.20): the modules that fit.
+  const call = smart?.kinds && !dot ? ctx.matchBefore(/\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\(\s*\w*$/) : null;
+  const kinds = call ? await smart.kinds(ctx, call).catch(() => null) : null;
+  if (ctx.aborted) return null;
   const words = veerWords(ctx);
   const names = smart && words && !dot ? await smart.names(ctx).catch(() => null) : null;
-  if (!names?.length || ctx.aborted) return words;
+  if (ctx.aborted) return null;
+  if (kinds?.length) {
+    const typed = /\w*$/.exec(call.text)[0];
+    const have = new Set(kinds.map((k) => k.label));
+    const rest = words ? words.options.filter((o) => !have.has(o.label)) : [];
+    return { from: ctx.pos - typed.length, options: [...smartOptions(kinds, 20), ...rest, ...smartOptions((names ?? []).filter((n) => !have.has(n.label)), 5)], validFor: /^\w*$/ };
+  }
+  if (!names?.length) return words;
   const have = new Set(words.options.map((o) => o.label));
   return { ...words, options: [...words.options, ...smartOptions(names.filter((n) => !have.has(n.label)), 5)] };
 }

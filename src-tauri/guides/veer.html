@@ -538,7 +538,7 @@ td pre.code { margin: 0.2em 0; }
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.18: 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.18, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.20: 0.20's kinds, hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.20, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -586,8 +586,8 @@ ada<span class="vr-punct">.</span>hurt<span class="vr-punct">(</span><span class
 <a href="#states"><strong>States</strong><code>state</code>, <code>check</code> / <code>when</code>, <code>in</code></a>
 <a href="#maths"><strong>Maths, text and ranges</strong><code>Maths</code>, <code>"{hp} hp"</code>, <code>1..6</code></a>
 <a href="#loops"><strong>Loops and methods</strong><code>loop</code>, <code>stop</code>, <code>skip</code>, <code>method</code>, <code>return</code></a>
-<a href="#arrays"><strong>Arrays and grids</strong><code>Array(int)</code>, keys, <code>find</code>, <code>Grid</code></a>
-<a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>single</code>, <code>private</code>, <code>static</code>, <code>like</code>, <code>base</code>, <code>ability</code>, <code>can</code>, <code>assembly</code></a>
+<a href="#arrays"><strong>Arrays and grids</strong><code>Array(int)</code>, keys, <code>get</code>, <code>find</code>, <code>Grid</code></a>
+<a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>single</code>, <code>private</code>, <code>static</code>, <code>like</code>, <code>base</code>, <code>ability</code>, <code>can</code>, <code>Kind</code>, <code>group</code>, <code>assembly</code></a>
 <a href="#data"><strong>Data blocks</strong><code>data</code>, <code>attach</code></a>
 <a href="#method-values"><strong>Methods kept as values</strong><code>method int(int n)</code>, <code>=&gt;</code>, <code>async method()</code></a>
 <a href="#over-time"><strong>Reacting over time</strong><code>update</code>, <code>enter</code>, <code>exit</code>, events, <code>link</code>, <code>quit</code></a>
@@ -716,7 +716,21 @@ print<span class="vr-punct">(</span>name<span class="vr-punct">,</span> lives<sp
 <li>A name means one thing at a time: a new variable can't take the name of one it can already see.</li>
 <li>Variables at the top of a file are made in order, so make one above the lines that use it.</li>
 <li>Names use the letters a to z, digits and <code>_</code> (text can hold any letter: <code>"Bjørn"</code>). By habit, kinds of things start with a capital (<code>Player</code>, <code>Mood</code>) and everything else with a small letter (<code>lives</code>, <code>bestLap</code>).</li>
+<li>Veer's own words (<code>loop</code>, <code>module</code>, <code>int</code> …) can't be names.</li>
 </ul>
+<p id="freed-words"><strong>Words that are names outside their place.</strong> Some of Veer's words have a job in only one place, and anywhere else they're ordinary names: <code>from</code> (in <code>import</code>), <code>by</code> (after a range), <code>over</code> and <code>ease</code> (in a <code>tween</code>), <code>then</code> (after a question), <code>when</code> (in a <code>check</code>), <code>error</code> (after a <code>try</code>), <code>all</code> and <code>first</code> (straight after <code>await</code>, and <code>all</code> after <code>export</code> and <code>import</code>), <code>strict</code> (on its own: <code>strict;</code>), <code>can</code> (after a module's or ability's name, and in <code>is x can Hittable?</code>), and <code>group</code> and <code>has</code> (inside a module). So the names that come naturally in a game are free to use, and each word still does its job in its place:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-type">int</span> first<span class="vr-punct">:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+<span class="vr-type">string</span> error<span class="vr-punct">:</span> <span class="vr-value">"none"</span><span class="vr-punct">;</span>
+<span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-type">int</span> i <span class="vr-flow">in</span> first<span class="vr-flow">..</span><span class="vr-value">5</span> <span class="vr-flow">by</span> <span class="vr-value">2</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>   <span class="vr-comment">-- `first` a name, `by` the step</span>
+    print<span class="vr-punct">(</span>i<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+print<span class="vr-punct">(</span>error<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>1
+3
+5
+none</code></pre>
+<p>In Ledger, these words are coloured as Veer's only where they do their job, and renaming (<kbd>F2</kbd>) lets a name become one of them.</p>
 </section>
 
 <section id="types">
@@ -734,6 +748,7 @@ print<span class="vr-punct">(</span>name<span class="vr-punct">,</span> lives<sp
 <tr><td><code>key</code></td><td>An array's key: text, a state's option or a whole number</td><td><a href="#array-loops">Arrays</a></td></tr>
 <tr><td><code>Grid(int)</code></td><td>Values in rows and columns</td><td><a href="#grids">Grids</a></td></tr>
 <tr><td>a module's name</td><td>A thing made from a module</td><td><a href="#modules">Modules</a></td></tr>
+<tr><td><code>Kind</code>, <code>Kind(Component)</code></td><td>A module's name, as a value: any module, or one that fits <code>Component</code></td><td><a href="#kinds">Kinds</a></td></tr>
 <tr><td>a data block's name</td><td>A group of plain values, copied when handed over</td><td><a href="#data">Data blocks</a></td></tr>
 <tr><td><code>method int(int n)</code></td><td>A method kept as a value</td><td><a href="#method-values">Methods kept as values</a></td></tr>
 <tr><td><code>Vector2</code>, <code>Vector3</code></td><td>Two or three numbers: a place, a direction or a speed</td><td><a href="#vectors">Vectors</a></td></tr>
@@ -876,6 +891,12 @@ You feel so-so</code></pre>
 print<span class="vr-punct">(</span>best<span class="vr-punct">,</span> shown<span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>0 Player</code></pre>
+<p><code>??</code> catches a value that is <code>nothing</code>, not a <a href="#keys">key that isn't there</a>: reading a missing key stops that piece of code before <code>??</code> is reached. For a key that might be missing, ask with <code>get</code> (<code>prices.get("pear", 0)</code>); writing <code>??</code> after a key gets a hint showing that:</p>
+<pre class="code" data-lang="veer" data-check="hint"><code><span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-type">int</span><span class="vr-punct">)</span> prices<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-value">"sword"</span><span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+<span class="vr-type">int</span> price<span class="vr-punct">:</span> prices<span class="vr-punct">[</span><span class="vr-value">"pear"</span><span class="vr-punct">]</span> <span class="vr-flow">??</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 2: Hint: `prices["pear"]` stops this piece of code when it's missing: `??` only gives the fallback for an item that holds `nothing`, not for a key that isn't there. Write `prices.get("pear", 0)` to get the fallback either way.
+No mistakes found in main.vr.</code></pre>
 </section>
 </section>
 
@@ -1463,7 +1484,7 @@ print<span class="vr-punct">(</span>prices<span class="vr-punct">[</span><span c
 ammo<span class="vr-punct">[</span><span class="vr-class">Gun</span><span class="vr-punct">.</span><span class="vr-state">Pistol</span><span class="vr-punct">]</span> <span class="vr-punct">-:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
 prices<span class="vr-punct">[</span><span class="vr-value">"shield"</span><span class="vr-punct">]</span><span class="vr-punct">:</span> <span class="vr-value">25</span><span class="vr-punct">;</span>      <span class="vr-comment">-- a new key adds an item</span>
 print<span class="vr-punct">(</span>ammo<span class="vr-punct">,</span> prices<span class="vr-punct">)</span><span class="vr-punct">;</span>
-print<span class="vr-punct">(</span>prices<span class="vr-punct">[</span><span class="vr-value">"pear"</span><span class="vr-punct">]</span><span class="vr-punct">,</span> prices<span class="vr-punct">.</span>get<span class="vr-punct">(</span><span class="vr-value">"pear"</span><span class="vr-punct">,</span> <span class="vr-value">0</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>prices<span class="vr-punct">.</span>get<span class="vr-punct">(</span><span class="vr-value">"pear"</span><span class="vr-punct">)</span><span class="vr-punct">,</span> prices<span class="vr-punct">.</span>get<span class="vr-punct">(</span><span class="vr-value">"pear"</span><span class="vr-punct">,</span> <span class="vr-value">0</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>10
 10
@@ -1471,10 +1492,39 @@ print<span class="vr-punct">(</span>prices<span class="vr-punct">[</span><span c
 nothing 0</code></pre>
 <ul>
 <li><strong>A key can be text, a state's option, or a whole number,</strong> and one array can mix them.</li>
-<li><strong>Reading a key that isn't there gives <code>nothing</code>.</strong> <code>get</code> gives a fallback instead.</li>
 <li><strong>Keys never change by themselves.</strong> When an item is removed, every other item keeps its key.</li>
 <li><strong>Items stay in the order they were added,</strong> and a loop goes through them in that order.</li>
 </ul>
+<p><strong>A key that isn't there is a <a href="#running-problems">problem</a>.</strong> Reading <code>prices["pear"]</code> when there's no pear stops that piece of code, with a message saying how to ask first. So a misspelt key shows itself where it's read, not later as a <code>nothing</code> far away:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-type">int</span><span class="vr-punct">)</span> prices<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-value">"sword"</span><span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">,</span> <span class="vr-value">"apple"</span><span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+
+<span class="vr-struct">method</span> <span class="vr-name">buyPear</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"A pear costs </span><span class="vr-punct">{</span>prices<span class="vr-punct">[</span><span class="vr-value">"pear"</span><span class="vr-punct">]</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+buyPear<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"The shop stays open"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 4: `prices` has no key `"pear"`. Use `prices.get("pear")` when it might be missing, or `prices.get("pear", 0)` for a fallback.
+The shop stays open</code></pre>
+<ul>
+<li><strong><code>get</code> asks first:</strong> <code>prices.get("pear")</code> gives the item, or <code>nothing</code> when there's no pear, and <code>prices.get("pear", 0)</code> gives <code>0</code> instead.</li>
+<li><code>prices["pear"] -: 1;</code> reads the key too, so it's a problem as well; <code>prices["pear"]: 2;</code> gives it a value, adding the item.</li>
+<li>An item that holds <code>nothing</code> is there: <code>scores[1]</code> in <code>[10, nothing]</code> is <code>nothing</code>, and <a href="#fallback"><code>??</code></a> gives a fallback for it.</li>
+</ul>
+<div class="note">
+<p><strong>Changing your code from Veer 0.19 or older.</strong> Reading a key that isn't there, or a grid square outside the grid, used to give <code>nothing</code>; now it stops that piece of code. Where a key might be missing, ask with <code>get</code>:</p>
+<table>
+<thead><tr><th>Veer 0.19</th><th>Veer 0.20 and newer</th></tr></thead>
+<tbody>
+<tr><td><code>int price: prices["pear"] ?? 0;</code></td><td><code>int price: prices.get("pear", 0);</code></td></tr>
+<tr><td><code>is enemies[3] == nothing? then { … }</code></td><td><code>is enemies.get(3) == nothing? then { … }</code></td></tr>
+<tr><td><code>Enemy target: enemies[i];</code> (might be missing)</td><td><code>Enemy target: enemies.get(i);</code></td></tr>
+<tr><td><code>int tile: tiles[x, y] ?? 0;</code> (might be outside)</td><td><code>int tile: tiles.get(x, y, 0);</code></td></tr>
+</tbody>
+</table>
+<p>Reading a key that's there, even one holding <code>nothing</code>, is as before. A module or data block called <code>Kind</code> needs another name now, and <code>all(…)</code> and <code>first(…)</code> without <code>await</code> in front are calls to a method of that name.</p>
+</div>
 </section>
 
 <section id="array-work">
@@ -1570,7 +1620,7 @@ tiles<span class="vr-punct">[</span><span class="vr-value">1</span><span class="
 tiles<span class="vr-punct">[</span><span class="vr-value">2</span><span class="vr-punct">,</span> <span class="vr-value">1</span><span class="vr-punct">]</span><span class="vr-punct">:</span> <span class="vr-value">5</span><span class="vr-punct">;</span>
 print<span class="vr-punct">(</span>tiles<span class="vr-punct">.</span>width<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">,</span> tiles<span class="vr-punct">.</span>height<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 print<span class="vr-punct">(</span>tiles<span class="vr-punct">)</span><span class="vr-punct">;</span>
-print<span class="vr-punct">(</span>tiles<span class="vr-punct">[</span><span class="vr-value">9</span><span class="vr-punct">,</span> <span class="vr-value">9</span><span class="vr-punct">]</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>tiles<span class="vr-punct">.</span>get<span class="vr-punct">(</span><span class="vr-value">9</span><span class="vr-punct">,</span> <span class="vr-value">9</span><span class="vr-punct">)</span><span class="vr-punct">,</span> tiles<span class="vr-punct">.</span>get<span class="vr-punct">(</span><span class="vr-value">9</span><span class="vr-punct">,</span> <span class="vr-value">9</span><span class="vr-punct">,</span> <span class="vr-value">0</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 
 <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-type">int</span> x<span class="vr-punct">,</span> <span class="vr-type">int</span> y<span class="vr-punct">,</span> <span class="vr-type">int</span> tile <span class="vr-flow">in</span> tiles<span class="vr-punct">)</span> <span class="vr-punct">{</span>
     <span class="vr-flow">is</span> tile <span class="vr-punct">&gt;</span> <span class="vr-value">0</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
@@ -1580,10 +1630,10 @@ print<span class="vr-punct">(</span>tiles<span class="vr-punct">[</span><span cl
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>3 2
 [[0, 1, 0], [0, 0, 5]]
-nothing
+nothing 0
 1 at 1, 0
 5 at 2, 1</code></pre>
-<p><code>tiles[x, y]</code> reads and sets a square, counted from 0. Reading a square outside the grid gives <code>nothing</code>; setting one is a <a href="#running-problems">problem</a>. A loop goes row by row from the top row.</p>
+<p><code>tiles[x, y]</code> reads and sets a square, counted from 0. Reading or setting a square outside the grid is a <a href="#running-problems">problem</a>, as a <a href="#keys">key that isn't there</a> is: <code>tiles[9, 9]</code> says "`tiles` has no square at 9, 9: it's 3 wide and 2 high, counted from 0", and how to ask first. <code>tiles.get(x, y)</code> gives the square, or <code>nothing</code> outside the grid, and <code>tiles.get(x, y, 0)</code> gives <code>0</code> instead. A loop goes row by row from the top row.</p>
 </section>
 </section>
 
@@ -1661,6 +1711,42 @@ false</code></pre>
 </ul>
 </section>
 
+<section id="field-hints">
+<h3>Hints for a Properties panel: ranges, tips and group</h3>
+<p>A game engine's <strong>Properties panel</strong> shows a module's fields while you make a game, so you can see and change them without touching the code. <strong>Hints</strong> say how to show them: after a field's starting value, in brackets, a <strong>range</strong> its number should stay in (for a slider), a <strong>tip</strong> saying what it's for, or both, in that order. <strong><code>group "…";</code></strong> above fields puts them under a heading, until the next <code>group</code> or the end of <code>has</code>:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Hero</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-struct">group</span> <span class="vr-value">"Movement"</span><span class="vr-punct">;</span>
+        <span class="vr-type">float</span> speed<span class="vr-punct">:</span> <span class="vr-value">5</span> <span class="vr-punct">(</span><span class="vr-value">0</span><span class="vr-flow">..</span><span class="vr-value">10</span><span class="vr-punct">,</span> <span class="vr-value">"How fast it walks"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-type">int</span> jumps<span class="vr-punct">:</span> <span class="vr-value">1</span> <span class="vr-punct">(</span><span class="vr-value">0</span><span class="vr-flow">..</span><span class="vr-value">3</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-struct">group</span> <span class="vr-value">"Looks"</span><span class="vr-punct">;</span>
+        <span class="vr-type">string</span> name<span class="vr-punct">:</span> <span class="vr-value">"Ada"</span> <span class="vr-punct">(</span><span class="vr-value">"Shown above its head"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Hero</span> ada<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Hero</span><span class="vr-punct">;</span>
+ada<span class="vr-punct">.</span>speed<span class="vr-punct">:</span> <span class="vr-value">50</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>ada<span class="vr-punct">.</span>speed<span class="vr-punct">,</span> ada<span class="vr-punct">.</span>jumps<span class="vr-punct">,</span> ada<span class="vr-punct">.</span>name<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>50.0 1 Ada</code></pre>
+<ul>
+<li><strong>A range is two plain numbers with <code>..</code>,</strong> the smaller first, only on an <code>int</code>, <code>float</code> or <code>bigInt</code> field; an <code>int</code>'s ends are whole numbers. A starting value written plainly must be inside it.</li>
+<li><strong>A tip is plain text,</strong> without values in it.</li>
+<li><strong>Veer only checks them; it never keeps a value inside its range.</strong> <code>ada.speed: 50;</code> is fine: a range is for the panel's slider, and the game's own code decides what happens.</li>
+<li><strong>A private field can have hints,</strong> but a Properties panel doesn't show private fields, so Veer gives a hint saying so.</li>
+<li><strong>Each mistake comes with the fix:</strong> a range on text, a <code>bool</code> or anything else that isn't a number; a range the wrong way round; a point in a whole number's range; a starting value outside the range; a tip with values in it; <code>group</code> outside a module's <code>has</code>, an empty group name, and a group with no fields after it.</li>
+<li>In Ledger, resting the mouse on a field shows its hints: <code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group.</li>
+</ul>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-struct">module</span> <span class="vr-class">Hero</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> jumps<span class="vr-punct">:</span> <span class="vr-value">5</span> <span class="vr-punct">(</span><span class="vr-value">0</span><span class="vr-flow">..</span><span class="vr-value">3</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 3: `jumps` starts at 5, outside its range `0..3`. Start it inside the range, or widen the range: `0..5`.
+Nothing was run.</code></pre>
+</section>
+
 <section id="one-of-a-kind">
 <h3>single: one of a kind, or a template</h3>
 <p>A plain <code>module</code> is a <strong>template</strong>: each <code>new</code> makes a separate thing from it, like the dogs above. Some things only ever exist once in a game: the game itself, the score, the music. Write <strong><code>single</code></strong> in front of those, and the module <em>is</em> that one thing: it's made before the first line of the file runs, and used by its name.</p>
@@ -1707,7 +1793,7 @@ Nothing was run.</code></pre>
 <tr><td><code>export module Input { … }</code>, used as <code>Input.isHeld(…)</code></td><td><code>export single module Input { … }</code></td></tr>
 </tbody>
 </table>
-<p>A module that's never made with <code>new</code> and never used by its name is now a template no one makes, so its <code>init</code> and <code>update</code> don't run: add <code>single</code> if it's meant to be there from the start. Names like <code>single</code>, <code>private</code>, <code>static</code>, <code>base</code>, <code>ability</code> and <code>can</code> are Veer's own words now, so a variable, field, method or module called one of them needs another name.</p>
+<p>A module that's never made with <code>new</code> and never used by its name is now a template no one makes, so its <code>init</code> and <code>update</code> don't run: add <code>single</code> if it's meant to be there from the start. Names like <code>single</code>, <code>private</code>, <code>static</code>, <code>base</code> and <code>ability</code> are Veer's own words now, so a variable, field, method or module called one of them needs another name. (<code>can</code> was one too, until Veer 0.20 freed it <a href="#freed-words">outside its place</a>.)</p>
 </div>
 </section>
 
@@ -2044,6 +2130,90 @@ Rocks can't be hit</code></pre>
 <li><strong>An ability isn't a module:</strong> there's nothing in it to make with <code>new</code>, to use by its name, to build on with <code>like</code> or to be an assembly's part. Each is a mistake that says what to write instead.</li>
 <li>Abilities are shared between files with <a href="#export-import"><code>export</code> and <code>import</code></a>, like modules.</li>
 </ul>
+</section>
+
+<section id="kinds">
+<h3>Kinds: a module's name as a value</h3>
+<p>Sometimes a method needs to be told <em>which kind</em> of thing to look for: "give me this entity's Health". A <strong><code>Kind</code></strong> holds a module's name, written as it is, with no quotes. In a method's head, <code>Kind K</code> lets <code>K</code> stand for that module's type in the rest of the head and inside the method, so the method can give back exactly the kind it was asked for:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">ability</span> <span class="vr-class">Component</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Health</span> <span class="vr-struct">can</span> <span class="vr-class">Component</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span> <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span> <span class="vr-flow">return</span> <span class="vr-value">"health"</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Mana</span> <span class="vr-struct">can</span> <span class="vr-class">Component</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span> <span class="vr-type">int</span> mp<span class="vr-punct">:</span> <span class="vr-value">5</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span> <span class="vr-flow">return</span> <span class="vr-value">"mana"</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Entity</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span> <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> parts<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-class">K</span> <span class="vr-name">get</span><span class="vr-punct">(</span><span class="vr-type">Kind</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> <span class="vr-class">K</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-class">Component</span> part <span class="vr-flow">in</span> parts<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+            <span class="vr-flow">is</span> part <span class="vr-struct">like</span> <span class="vr-class">K</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+                <span class="vr-flow">return</span> part<span class="vr-punct">;</span>
+            <span class="vr-punct">}</span>
+        <span class="vr-punct">}</span>
+        <span class="vr-flow">return</span> <span class="vr-value">nothing</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-type">bool</span> <span class="vr-name">has</span><span class="vr-punct">(</span><span class="vr-type">Kind</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> <span class="vr-class">K</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> get<span class="vr-punct">(</span><span class="vr-class">K</span><span class="vr-punct">)</span> <span class="vr-punct">!=</span> <span class="vr-value">nothing</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Entity</span> hero<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Entity</span><span class="vr-punct">;</span>
+hero<span class="vr-punct">.</span>parts<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-struct">new</span> <span class="vr-class">Health</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+
+<span class="vr-class">Health</span> h<span class="vr-punct">:</span> hero<span class="vr-punct">.</span>get<span class="vr-punct">(</span><span class="vr-class">Health</span><span class="vr-punct">)</span><span class="vr-punct">;</span>      <span class="vr-comment">-- known to be a Health before running</span>
+print<span class="vr-punct">(</span>h<span class="vr-punct">.</span>hp<span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>hero<span class="vr-punct">.</span>has<span class="vr-punct">(</span><span class="vr-class">Health</span><span class="vr-punct">)</span><span class="vr-punct">,</span> hero<span class="vr-punct">.</span>has<span class="vr-punct">(</span><span class="vr-class">Mana</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+
+<span class="vr-type">Kind</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> k<span class="vr-punct">:</span> <span class="vr-class">Mana</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>k<span class="vr-punct">,</span> k <span class="vr-punct">==</span> <span class="vr-class">Mana</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>10
+true false
+Mana true</code></pre>
+<ul>
+<li><strong><code>Kind</code> takes any module; <code>Kind(Component)</code> only those that fit <code>Component</code>:</strong> for an ability, the modules that can it; for a module, that module or one built on it with <a href="#like"><code>like</code></a>.</li>
+<li><strong>Called with a module's name written as it is</strong> (<code>hero.get(Health)</code>), the call gives exactly that module, a <code>Health</code>, so <code>h.hp</code> works with no check while running.</li>
+<li><strong>Inside the method, <code>K</code> is its own type:</strong> it has what <code>Component</code> has, and only a value asked first with <code>is part like K?</code> fits a <code>K</code>. So what <code>get</code> gives back is always the module it was asked for.</li>
+<li><strong>What it gives back may be <code>nothing</code>,</strong> as any module value may: when there's no Health, ask first, <code>is h != nothing? then { … }</code>.</li>
+<li><strong>Kinds can be kept:</strong> <code>Kind(Component) k: Mana;</code>, <code>Array(Kind(Component)) kinds: [Health, Mana];</code>, compared with <code>==</code> and printed as the module's name. A call given a kept kind gives the broad type: <code>Component c: hero.get(k);</code>.</li>
+<li><code>has</code>, <code>all</code> and <code>first</code> are fine as method names: they're <a href="#freed-words">names outside their place</a>.</li>
+<li>A kind isn't saved, nor kept in a data block: it names one of the program's modules, which only lives while it runs. An ability or a single module can't be a kind, and <code>new K</code> is a mistake: a module is made from its own name.</li>
+<li>In Ledger, resting the mouse on <code>K</code> or <code>get</code> says it plainly ("a module's name: Health, Mana, or any that can Component"), and after <code>hero.get(</code> the suggestions offer the modules that fit.</li>
+</ul>
+<p>Every mistake says how to put it right. Here, the name in quotes:</p>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-struct">ability</span> <span class="vr-class">Component</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Health</span> <span class="vr-struct">can</span> <span class="vr-class">Component</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span> <span class="vr-flow">return</span> <span class="vr-value">"health"</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Entity</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span> <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> parts<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-class">K</span> <span class="vr-name">get</span><span class="vr-punct">(</span><span class="vr-type">Kind</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> <span class="vr-class">K</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-class">Component</span> part <span class="vr-flow">in</span> parts<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+            <span class="vr-flow">is</span> part <span class="vr-struct">like</span> <span class="vr-class">K</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span> <span class="vr-flow">return</span> part<span class="vr-punct">;</span> <span class="vr-punct">}</span>
+        <span class="vr-punct">}</span>
+        <span class="vr-flow">return</span> <span class="vr-value">nothing</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Entity</span> e<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Entity</span><span class="vr-punct">;</span>
+<span class="vr-class">Health</span> h<span class="vr-punct">:</span> e<span class="vr-punct">.</span>get<span class="vr-punct">(</span><span class="vr-value">"Health"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 21: `e.get` takes the name of a module, written as it is, with no quotes: `e.get(Health)`. `"Health"` is text.
+Nothing was run.</code></pre>
 </section>
 
 <section id="assemblies">
@@ -2725,7 +2895,7 @@ Lever resets</code></pre>
 <span class="vr-type">Task</span> b<span class="vr-punct">:</span> count<span class="vr-punct">(</span><span class="vr-value">"B"</span><span class="vr-punct">,</span> <span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-type">Task</span> c<span class="vr-punct">:</span> count<span class="vr-punct">(</span><span class="vr-value">"C"</span><span class="vr-punct">,</span> <span class="vr-value">3</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 
-<span class="vr-flow">await</span> first<span class="vr-punct">(</span>a<span class="vr-punct">,</span> b<span class="vr-punct">)</span><span class="vr-punct">;</span>          <span class="vr-comment">-- until the first has finished; the others keep going</span>
+<span class="vr-flow">await</span> <span class="vr-flow">first</span><span class="vr-punct">(</span>a<span class="vr-punct">,</span> b<span class="vr-punct">)</span><span class="vr-punct">;</span>          <span class="vr-comment">-- until the first has finished; the others keep going</span>
 print<span class="vr-punct">(</span><span class="vr-value">"One is done"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 c<span class="vr-punct">.</span>stop<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>                   <span class="vr-comment">-- stops C where it is</span>
 <span class="vr-flow">await</span> <span class="vr-struct">all</span><span class="vr-punct">(</span>a<span class="vr-punct">,</span> b<span class="vr-punct">,</span> c<span class="vr-punct">)</span><span class="vr-punct">;</span>         <span class="vr-comment">-- until all of them have finished</span>
@@ -2735,7 +2905,7 @@ print<span class="vr-punct">(</span><span class="vr-value">"All done"</span><spa
 One is done
 B done after 2s
 All done</code></pre>
-<p>Awaiting a task that was stopped simply goes on.</p>
+<p>Awaiting a task that was stopped simply goes on. Only straight after <code>await</code> do <code>all(…)</code> and <code>first(…)</code> wait for several tasks; anywhere else they're calls to a method with that name, like <code>enemies.first(…)</code>.</p>
 </section>
 
 <section id="timers">
@@ -3223,15 +3393,15 @@ Run!</code></pre>
 <tr><td>Run tests</td><td>The <strong>Tests</strong> panel</td></tr>
 <tr><td>Go to where a name is defined</td><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+click it; <kbd>Shift</kbd>+<kbd>F12</kbd> lists every place it's used</td></tr>
 <tr><td>Rename a name everywhere</td><td><kbd>F2</kbd>: in every file that uses it, and only that name, not others spelled the same</td></tr>
-<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; on Veer's own tools, how they're written and what they do</td></tr>
-<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools</td></tr>
+<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a kind in plain words; on Veer's own tools, how they're written and what they do</td></tr>
+<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its kind</td></tr>
 <tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving)</td></tr>
 <tr><td>Debug: pause at a line and look at the values</td><td><kbd>F9</kbd> sets a breakpoint, <kbd>Shift</kbd>+<kbd>F9</kbd> starts (see <a href="#debugging">Debugging</a>)</td></tr>
 <tr><td>Change the game while it runs</td><td>Save a <code>.vr</code> file of the game (see <a href="#reload">Changing code while the game runs</a>)</td></tr>
 <tr><td>Install or update Veer</td><td>Settings › Veer</td></tr>
 </tbody>
 </table>
-<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (and Veer 0.17 to show what's private, static or single), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
+<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (Veer 0.17 to show what's private, static or single, and Veer 0.20 for hints, kinds and the freed words), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
 </section>
 
 <section id="debugging">
@@ -3368,6 +3538,7 @@ Nothing was run.</code></pre>
 <tr><td><code>int[]</code>, <code>Array&lt;int&gt;</code>, <code>List</code>, <code>Map</code></td><td><code>Array(int)</code></td></tr>
 <tr><td><code>catch</code>, <code>throw</code></td><td><a href="#try"><code>error</code></a>, <a href="#assert"><code>assert</code></a></td></tr>
 <tr><td><code>void</code></td><td>Nothing in front of a method that gives nothing back</td></tr>
+<tr><td><code>GetComponent&lt;Health&gt;()</code>, generics, <code>typeof(Health)</code></td><td><a href="#kinds"><code>get(Health)</code></a>, with <code>method K get(Kind(Component) K)</code></td></tr>
 </tbody>
 </table>
 <p>These words are still fine as names, except <code>static</code> and <code>private</code>, which Veer uses itself: <code>int match: 3;</code> and a method called <code>switch</code> work as usual.</p>

@@ -1,0 +1,12 @@
+Array(int) prices: ["sword": 10];
+Grid(int) tiles: Grid.filled(3, 2, 0);
+
+method showPear() {
+    print(prices["pear"]);
+}
+
+showPear();
+print(prices.get("pear", 0), tiles.get(9, 9, 0));
+print(tiles[9, 9]);
+print("still running");
+end
