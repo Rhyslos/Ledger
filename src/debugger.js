@@ -10,7 +10,7 @@ import { EditorView, Decoration, gutter, GutterMarker, hoverTooltip } from "@cod
 import { on } from "./win.js";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Dap, VeerDap } from "./dap.js";
-import { VEER_DEBUG_FROM, VEER_DEBUG_UPDATE, movedBreakpoints } from "./veerdap.js";
+import { VEER_DEBUG_FROM, VEER_DEBUG_UPDATE, movedBreakpoints, replacedAnswers } from "./veerdap.js";
 import { veerVersion, compareVersions } from "./veer.js";
 import { ansiToHtml } from "./ansi.js";
 import { norm } from "./lsp.js";
@@ -485,8 +485,9 @@ export function initDebugger(app) {
       const r = await ses.dap.request("setBreakpoints", { source: { path: native(path), name: app.base(path) }, breakpoints: on.map((b) => ({ line: b.line })), sourceModified: false });
       (r.breakpoints || []).forEach((rb, i) => { if (on[i]) { on[i].verified = rb.verified !== false; on[i].id = rb.id; on[i].why = rb.message; } });
       // Veer puts a breakpoint on a line with no code (blank, a comment) on the next line below
-      // that has some: shown where it really went.
-      if (ses?.cfg.kind === "veer") {
+      // that has some: shown where it really went. Not while new code is on its way: these lines
+      // are the new code's, which Veer places once the code is in (veerBreakpoints, below).
+      if (ses?.cfg.kind === "veer" && !ses.reloading) {
         const moved = movedBreakpoints(model.get(path) || [], on, r.breakpoints || []);
         if (moved) { setModel(path, moved); return; }
       }
@@ -499,6 +500,8 @@ export function initDebugger(app) {
     if (!ses) return;
     if (name === "initialized") { ses.onInitialized?.(); configure(); return; }
     if (name === "veerWaiting") { ses.waiting = true; render(); return; }
+    if (name === "veerReload") { if (b.event !== "reloadWaiting") ses.reloading = false; app.veerReloadShow?.(b); return; }
+    if (name === "veerBreakpoints") { veerReplaced(b.path, b.lines); return; }
     if (name === "veerMistakes") { app.toast("The program has mistakes to fix before it can run. They're in the Output panel (click one to go to its line).", 6000); return; }
     if (name === "output" && ses.cfg.kind === "veer") { veerOut(b); return; }
     if (name === "output") {
@@ -523,6 +526,31 @@ export function initDebugger(app) {
       for (const [p, list] of model) for (const bp of list) if (bp.id != null && bp.id === b.breakpoint.id) { bp.verified = b.breakpoint.verified !== false; app.dispatchBuf(p, { effects: setBps.of(list) }); }
       renderView();
     }
+  }
+  /** After a reload, a file's breakpoints shown where Veer put them in the new code. */
+  function veerReplaced(path, lines) {
+    const key = [...model.keys()].find((p) => p.replace(/\\/g, "/").toLowerCase() === String(path).toLowerCase()) || path;
+    const list = model.get(key) || [];
+    const on = list.filter((b) => b.enabled);
+    if (!on.length) return;
+    const answers = replacedAnswers(on, lines);
+    answers.forEach((a, i) => { on[i].verified = a.verified !== false; on[i].why = a.message; });
+    const moved = movedBreakpoints(list, on, answers);
+    if (moved) { setModel(key, moved); return; }
+    app.dispatchBuf(key, { effects: setBps.of(list) });
+    renderView();
+  }
+  /**
+   * Puts new code into the Veer program being debugged (Veer 0.16): the breakpoints first, at the
+   * lines they're on now in the edited files, so Veer places them in the new code once it's in.
+   */
+  async function veerReload(files) {
+    const s = ses;
+    if (s?.cfg.kind !== "veer") throw new Error("Not debugging a Veer program.");
+    s.reloading = true;
+    for (const p of model.keys()) if (/\.vr$/i.test(p) && app.isUnder(p, s.cfg.cwd)) await sendBreakpoints(p);
+    try { return await s.dap.adapter.reload(files); }
+    catch (e) { if (ses === s) s.reloading = false; throw e; }
   }
   /** A Veer program's output, line by line into the Output panel, as Run shows it. */
   function veerOut(b) {
@@ -861,6 +889,13 @@ export function initDebugger(app) {
     start, runnable, install, adapterPath, stop, debugDotnetTest, attach,
     get active() { return !!ses; },
     get veerActive() { return ses?.cfg.kind === "veer"; },
+    // Changing the Veer program being debugged (Veer 0.16 and newer).
+    get veerReloadable() { return ses?.cfg.kind === "veer" && !!ses.dap.adapter?.started && !!ses.dap.adapter?.reloadable; },
+    get veerTooOld() { return ses?.cfg.kind === "veer" && !!ses.dap.adapter?.veer && !ses.dap.adapter.reloadable; },
+    // A save is about to send new code: the breakpoints sent meanwhile are the new code's lines.
+    veerReloadSoon() { if (ses?.cfg.kind === "veer") ses.reloading = true; },
+    get veerRoot() { return ses?.cfg.kind === "veer" ? ses.cfg.cwd : null; },
+    veerReload,
     get paused() { return can("paused"); },
     cont,
   };

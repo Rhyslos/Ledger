@@ -1,0 +1,7 @@
+-- strict; stops the whole game at the first problem
+strict;
+int n: nothing;
+print("a");
+print(n + 1);
+print("b");
+end

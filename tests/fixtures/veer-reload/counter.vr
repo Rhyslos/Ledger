@@ -1,0 +1,10 @@
+module Counter {
+    has { int n: 0; }
+    method tick() {
+        n +: 1;
+        print("old", n);
+    }
+}
+Counter c: new Counter;
+every 0.02 { c.tick(); }
+end

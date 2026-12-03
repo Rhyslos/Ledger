@@ -1,0 +1,4 @@
+print("one\ntwo");
+print("");
+print("tab", 1.5, [1, 2, 3]);
+end

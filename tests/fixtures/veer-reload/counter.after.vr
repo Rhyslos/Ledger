@@ -1,0 +1,11 @@
+module Counter {
+    has { int n: 0; }
+    -- a line added above, so the breakpoint moves down with its code
+    method tick() {
+        n +: 10;
+        print("new", n);
+    }
+}
+Counter c: new Counter;
+every 0.02 { c.tick(); }
+end

@@ -3,8 +3,13 @@
 // debugger (debugger.js) speaks the Debug Adapter Protocol, as codelldb and netcoredbg do, so this
 // adapter sits between them: it takes the debugger's requests (setBreakpoints, stackTrace,
 // variables, next…) and answers them from Veer's messages, and turns Veer's messages into the
-// debugger's events (stopped, continued, output…). Nothing here knows about Tauri: `send` writes a
+// debugger's events (stopped, continued, output…). With Veer 0.16, it also puts new code into the
+// program while it runs (`reload`, see veerreload.js), and tells the debugger where Veer put the
+// breakpoints in the new code. Nothing here knows about Tauri: `send` writes a
 // message to Veer, and `receive` is given each line Veer writes, so the tests drive it directly.
+
+import { compareVersions } from "./veer.js";
+import { VEER_RELOAD_FROM, VEER_RELOAD_UPDATE, VEER_NOTHING_RUNNING } from "./veerreload.js";
 
 /** The first Veer with `veer run --debug`. */
 export const VEER_DEBUG_FROM = "0.15.0";
@@ -19,6 +24,9 @@ export const PAGE = 100;
 const THREAD = 1;
 /** The frame used when the program pauses between frames, with no code running. */
 export const BETWEEN = -1;
+
+/** Veer's answers to `reload`. */
+const RELOAD_EVENTS = new Set(["reloaded", "reloadMistakes", "reloadWaiting"]);
 
 const isAbs = (p) => /^([A-Za-z]:)?[\\/]/.test(p);
 const slashes = (p) => String(p).replace(/\\/g, "/");
@@ -75,6 +83,21 @@ export class VeerAdapter {
     this.nextRef = 1;
     this.scopeValues = []; // the selected frame's scopes, for looking names up
     this.launched = null;
+    this.started = false;
+  }
+
+  /** Whether this Veer can take new code while it runs (0.16 and newer). */
+  get reloadable() { return !!this.veer && compareVersions(this.veer, VEER_RELOAD_FROM) >= 0; }
+
+  /**
+   * Puts new code into the program (Veer 0.16): `files` maps a file to its text not saved yet.
+   * Gives Veer's first answer (reloaded, reloadMistakes, or reloadWaiting while paused); every
+   * answer also comes to the debugger as a `veerReload` event, the later `reloaded` too.
+   */
+  reload(files = {}) {
+    if (!this.alive || !this.started || this.ended) return Promise.reject(new Error(VEER_NOTHING_RUNNING));
+    if (!this.reloadable) return Promise.reject(new Error(VEER_RELOAD_UPDATE));
+    return this.ask({ command: "reload", ...(Object.keys(files).length ? { files } : {}) }, 120000);
   }
 
   send(obj) { if (this.alive) this.sendRaw(obj); }
@@ -253,6 +276,20 @@ export class VeerAdapter {
     let m;
     try { m = JSON.parse(line); } catch { if (!this.ready) this.notJson.push(String(line)); return; }
     if (!m || typeof m !== "object") return;
+    const emit = (name, body = {}) => this.on.event(name, body);
+    if (RELOAD_EVENTS.has(m.event)) {
+      const w = m.id != null && this.waits.get(m.id);
+      if (w) { this.waits.delete(m.id); w.resolve(m); }
+      emit("veerReload", m);
+      return;
+    }
+    // After a reload, Veer puts each file's breakpoints on the new code's lines and says where,
+    // as it answers setBreakpoints, but without an id.
+    if (m.event === "breakpoints" && m.id == null) {
+      const path = veerPath(this.cwd, m.veerFile || m.file);
+      if (path) emit("veerBreakpoints", { path, lines: Array.isArray(m.lines) ? m.lines : [] });
+      return;
+    }
     // An answer to a question (values, expand, setBreakpoints) or a message Veer couldn't follow.
     if (m.id != null && this.waits.has(m.id)) {
       const w = this.waits.get(m.id);
@@ -261,7 +298,6 @@ export class VeerAdapter {
       else w.resolve(m);
       return;
     }
-    const emit = (name, body = {}) => this.on.event(name, body);
     switch (m.event) {
       case "ready":
         this.ready = true;
@@ -307,7 +343,10 @@ export class VeerAdapter {
         emit("terminated", { stopped: !!m.stopped });
         this.onEnded?.();
         break;
-      default: break; // started, breakpoints without a question, and messages added later
+      case "started":
+        this.started = true;
+        break;
+      default: break; // messages added later
     }
   }
 
@@ -329,6 +368,19 @@ export function whyNotStarted(out, err) {
   const said = [out, err].filter((s) => s && s.trim()).join("\n").trim();
   if (!said || /--debug|doesn't know/i.test(said)) return VEER_DEBUG_UPDATE;
   return said;
+}
+
+/**
+ * The debugger's answers for a file's breakpoints `on` (those turned on), from where Veer put them
+ * after a reload (`lines`: [{ line, at }], `at` null for nowhere). A line Veer didn't mention stays.
+ */
+export function replacedAnswers(on, lines) {
+  const at = new Map((lines || []).filter((l) => l && typeof l.line === "number").map((l) => [l.line, l.at]));
+  return on.map((b) => {
+    if (!at.has(b.line)) return { verified: b.verified !== false, line: b.line };
+    const where = at.get(b.line);
+    return where == null ? { verified: false, line: b.line, message: "There's no code on or below this line." } : { verified: true, line: where };
+  });
 }
 
 /**
