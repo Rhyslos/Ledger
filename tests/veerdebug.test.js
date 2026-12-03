@@ -5,7 +5,8 @@
 // way the debugger does: breakpoints set before the start and moved off a comment, a breakpoint in
 // another file, the call stack, the three scopes, a 100,000-item array opened a range at a time,
 // stepping, waiting code, pausing on a problem (and going straight on when that's turned off), a
-// program with mistakes, and stopping.
+// program with mistakes, and stopping; and with Veer 0.17, static fields in top (`Goblin.count`) and
+// a strict; program's problem saying the program stopped.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
@@ -211,6 +212,33 @@ test("veer debug: names are looked up for hover and watches; anything else says 
   await assert.rejects(f.a.request("evaluate", { expression: "damage + 1" }), (e) => e.message === VEER_NO_EVAL);
   await assert.rejects(f.a.request("evaluate", { expression: "nobody" }), /There's no nobody here/);
   await assert.rejects(f.a.request("evaluate", { expression: "damage.x" }), /has nothing called x/);
+});
+
+test("veer debug: static fields (Veer 0.17) are in top as Goblin.count, and found by that name or by count alone in Goblin's code", async () => {
+  const f = fake();
+  f.feed(READY, PAUSED);
+  const sc = f.a.request("scopes", { frameId: 0 });
+  f.feed({ event: "values", id: 1, frame: 0, scopes: [
+    { name: "variables", values: [{ name: "damage", type: "int", value: "3" }] },
+    { name: "this", values: [{ name: "hp", type: "int", value: "10" }] },
+    { name: "top", values: [{ name: "g", type: "Goblin", value: "Goblin { hp: 10 }", ref: 2, count: 1 },
+      { name: "Goblin.count", type: "int", value: "2" }, { name: "Crate.count", type: "int", value: "5" }] }] });
+  const top = await vars(f.a, (await sc).scopes[2].variablesReference);
+  assert.deepEqual(top.slice(1).map((v) => [v.name, v.type, v.value, v.variablesReference]), [["Goblin.count", "int", "2", 0], ["Crate.count", "int", "5", 0]]);
+  assert.equal((await f.a.request("evaluate", { expression: "Goblin.count" })).result, "2");
+  assert.equal((await f.a.request("evaluate", { expression: "Crate.count" })).result, "5");
+  assert.equal((await f.a.request("evaluate", { expression: "count" })).result, "2", "paused in Goblin.hit: Goblin's own count");
+  await assert.rejects(f.a.request("evaluate", { expression: "Troll.count" }), /There's no Troll here/);
+  assert.equal((await f.a.request("evaluate", { expression: "damage" })).result, "3", "a plain name is still found as before");
+});
+
+test("veer debug: a problem that stopped the whole program (Veer 0.17's \"stopped\") says so, as veer run does", () => {
+  const f = fake();
+  f.feed(READY,
+    { event: "problem", file: "main.vr", line: 3, message: "n is nothing", stopped: true },
+    { event: "problem", file: "main.vr", line: 5, message: "carried on", stopped: false },
+    { event: "problem", file: "main.vr", line: 6, message: "an older Veer" });
+  assert.deepEqual(f.events.map(([, b]) => b.output), ["main.vr, line 3: n is nothing\nThe program stopped.\n", "main.vr, line 5: carried on\n", "main.vr, line 6: an older Veer\n"]);
 });
 
 test("veer debug: stepping and going on send Veer's commands, and forget the old values", async () => {
@@ -451,6 +479,31 @@ test("with veer: a problem pauses with its message; with pausing turned off it o
   const quiet = real(FIX, "problem.vr");
   await quiet.launch({}, []);
   assert.match(await quiet.allOutput(), /problem\.vr, line 3: n is nothing[^\n]*\ncarried on\n$/);
+});
+
+test("with veer: static fields show in top as Goblin.count", { skip: version && compareVersions(version, "0.17.0") >= 0 ? false : "Veer 0.17 or newer isn't installed here", timeout: 60000 }, async () => {
+  const s = real(FIX, "statics.vr");
+  await s.launch({ "statics.vr": [14] });
+  await s.next("stopped");
+  const sc = (await s.a.request("scopes", { frameId: 0 })).scopes;
+  const top = await vars(s.a, sc.find((x) => x.name === "top").variablesReference);
+  assert.deepEqual(top.filter((v) => v.name === "Goblin.count").map((v) => [v.type, v.value, v.variablesReference]), [["int", "2", 0]]);
+  assert.equal((await s.a.request("evaluate", { expression: "Goblin.count" })).result, "2");
+  await s.a.request("continue", { threadId: 1 });
+  assert.equal(await s.allOutput(), "2\n");
+});
+
+test("with veer: a strict; program's problem says the program stopped, as veer run does", { skip: version && compareVersions(version, "0.17.0") >= 0 ? false : "Veer 0.17 or newer isn't installed here", timeout: 60000 }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), "ledger-veer-debug-"));
+  try {
+    writeFileSync(join(dir, "main.vr"), "strict;\nint n: nothing;\nprint(n + 1);\nprint(\"not reached\");\nend\n");
+    const s = real(dir, "main.vr");
+    await s.launch({}, []);
+    const out = await s.allOutput();
+    assert.match(out, /^main\.vr, line 3: n is nothing[^\n]*\nThe program stopped\.\n$/);
+    const plain = spawnSync(VEER, ["run", "main.vr"], { cwd: dir, encoding: "utf8" });
+    assert.equal(out, plain.stdout + plain.stderr);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("with veer: a program with mistakes shows them like Run, and nothing runs", { skip, timeout: 60000 }, async () => {

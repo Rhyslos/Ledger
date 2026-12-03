@@ -36,7 +36,7 @@ test(".vr files open as Veer, with Veer's dot", () => {
 
 test("Veer's word lists hold the rulebook's words, each in one list", () => {
   const all = [VEER_STRUCTURE, VEER_FLOW, VEER_TYPES, VEER_VALUES, VEER_MODULES].flatMap((s) => s.split(/\s+/).filter(Boolean));
-  for (const w of ["module", "assembly", "data", "attach", "state", "method", "has", "new", "lock", "like", "update", "enter", "exit", "event", "send", "link", "unlink", "async", "await", "wait", "after", "every", "tween", "over", "ease", "destroy", "try", "error", "assert", "test", "export", "import", "from", "all", "either", "is", "then", "or", "check", "when", "loop", "stop", "skip", "return", "not", "in", "by", "end", "init", "quit", "strict"])
+  for (const w of ["module", "assembly", "data", "attach", "state", "method", "has", "new", "lock", "like", "update", "enter", "exit", "event", "send", "link", "unlink", "async", "await", "wait", "after", "every", "tween", "over", "ease", "destroy", "try", "error", "assert", "test", "export", "import", "from", "all", "either", "is", "then", "or", "check", "when", "loop", "stop", "skip", "return", "not", "in", "by", "end", "init", "quit", "strict", "single", "private", "static", "base", "ability", "can"])
     assert.ok(all.includes(w), w);
   for (const w of ["int", "bigInt", "float", "bool", "string", "Array", "Vector2", "Vector3", "Rotation", "Colour", "Color", "key", "Grid", "Timer", "Cooldown", "Task"]) assert.ok(VEER_TYPES.split(" ").includes(w), w);
   for (const w of ["true", "false", "nothing", "delta", "dt"]) assert.ok(VEER_VALUES.split(" ").includes(w), w);
@@ -82,6 +82,35 @@ test("Veer 0.10's words: init, quit and strict", () => {
   assert.equal(of(c, "strict"), "veerStruct");
   assert.equal(of(c, "init"), "veerStruct");
   assert.equal(of(c, "quit"), "veerFlow");
+});
+
+test("Veer 0.17's words: single, private, static and base, coloured like module, lock and init", () => {
+  const c = colours("single module Game {\n    has { private static lock int most: 3; }\n}\nmodule Wizard like Hero {\n    static method spawnWave(int size) { }\n    private method growl() { }\n    init { base.init(); }\n    method attack() { base.attack(); }\n}\nend");
+  for (const w of ["single", "private", "static", "lock", "module", "init", "base"]) assert.equal(of(c, w), "veerStruct", w);
+  assert.equal(of(c, "Game"), "veerClass", "single module Game: Game is the module's name");
+  assert.equal(of(c, "int"), "veerType", "the type after private static lock");
+  assert.equal(of(c, "most"), "veerPlain");
+  assert.equal(of(c, "spawnWave"), "veerName", "static method spawnWave(…): its name");
+  assert.equal(of(c, "growl"), "veerName", "private method growl(): its name");
+  assert.equal(of(c, "static", 1), "veerStruct");
+  assert.equal(of(c, "base", 1), "veerStruct");
+  assert.equal(of(c, "init", 1), "veerPlain", "base.init(): init after the dot is the method's name");
+  assert.equal(of(c, "attack", 1), "veerPlain");
+});
+
+test("Veer 0.18's abilities: ability and can, with abilities' names coloured like modules' names", () => {
+  const c = colours("ability Hittable {\n    method hit(int damage);\n}\nability Burnable can Hittable { method burn(); }\nmodule Goblin like Enemy can Hittable, Burnable { }\nArray(Hittable) things: [crate, goblin];\nis thing can Hittable? then { thing.hit(1); }\nend");
+  assert.equal(of(c, "ability"), "veerStruct");
+  assert.equal(of(c, "can"), "veerStruct");
+  assert.equal(of(c, "like"), "veerStruct");
+  for (let i = 0; i < 5; i++) assert.equal(of(c, "Hittable", i), "veerClass", `Hittable ${i}`);
+  assert.equal(of(c, "Burnable"), "veerClass");
+  assert.equal(of(c, "Burnable", 1), "veerClass", "the second ability after can");
+  assert.equal(of(c, "Goblin"), "veerClass");
+  assert.equal(of(c, "Enemy"), "veerClass");
+  assert.equal(of(c, "can", 2), "veerStruct", "is thing can Hittable?");
+  assert.equal(of(c, "hit"), "veerName", "an ability's method head");
+  assert.equal(of(c, "thing"), "veerPlain");
 });
 
 test("one when, or one line of a check, naming several options", () => {

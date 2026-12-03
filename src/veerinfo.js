@@ -14,12 +14,13 @@ export const VEER_SMART_FROM = "0.14.0";
 export const VEER_UPDATE = "Update Veer in Settings › Veer to use this: going to a definition, renaming, types on hover, suggestions after a dot and Format need Veer 0.14 or newer.";
 
 // Veer's own words, which can't be names (Veer's src/words.rs), and the names Veer keeps for a
-// module with a state of its own.
+// module with a state of its own. single, private, static and base came in Veer 0.17, which also
+// kept can and ability for 0.18's abilities.
 export const VEER_WORDS = new Set(`int bigInt float bool string Array key Timer Cooldown Task Grid Vector2 Vector3 Rotation
   Colour Color true false nothing delta dt print end lock is then or not check when state loop stop skip return in by
   either module assembly has method new like destroy data attach update enter exit event send link unlink async await
   wait after every all first tween over ease try error assert test export import from init quit strict Maths Random
-  Save Ease`.split(/\s+/).filter(Boolean));
+  Save Ease single private static base ability can`.split(/\s+/).filter(Boolean));
 const KEPT = new Set(["state", "stateTime", "stateOrigin"]);
 
 /** Whether a word is a name Veer allows: letters (a to z), digits and _, not starting with a digit. */
@@ -114,12 +115,21 @@ export function usedElsewhere(info, def) {
 
 // ----- what a name is -----
 
-/** "hp — field, int": the name, what it is, and its type (left out when it says no more than the kind). */
+/**
+ * "hp — field, int": the name, what it is, and its type (left out when it says no more than the
+ * kind). Veer 0.17's marks come before the kind: "count — static field, int", "rage — private
+ * field, int", "Game — single module".
+ */
 export function describe(def) {
   const type = String(def.type ?? "");
   const shown = !type || type === def.kind ? "" : `, ${type}`;
-  return `${def.kind === "option" && def.path ? def.path : def.name} — ${def.kind}${shown}`;
+  const marks = [def.private === true && "private", def.static === true && "static", def.single === true && "single"].filter(Boolean);
+  return `${def.kind === "option" && def.path ? def.path : def.name} — ${[...marks, def.kind].join(" ")}${shown}`;
 }
+
+/** The abilities a module has, or an ability builds on, in words: "Hittable", "Burnable and Hittable". */
+const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+const abilitiesOf = (def) => (Array.isArray(def.can) ? def.can.filter((x) => typeof x === "string") : []);
 
 /** Where a definition is and what it belongs to, in words: "Goblin's, in enemies.vr, line 3". */
 export function whereIs(info, def) {
@@ -129,7 +139,21 @@ export function whereIs(info, def) {
 
 /** The Markdown shown on hover and on Ctrl K for a name a program defines. */
 export function definitionMarkdown(info, def) {
-  return `\`${describe(def)}\`\n\n${whereIs(info, def)}${def.exported ? " (exported)" : ""}${def.locked ? " (locked: can't be given a new value)" : ""}`;
+  const can = abilitiesOf(def);
+  const what = [];
+  if (can.length) what.push(def.kind === "ability" ? `Builds on ${andList(can)}: it lists their methods too.` : `Can ${andList(can)}: it fits wherever ${can.length === 1 ? "that is" : "one of those is"} asked for.`);
+  if (def.kind === "ability") what.push("An ability lists methods that different modules can all have; a module promises them with `can`.");
+  if (def.single === true) what.push(`One of a kind, used by its name: \`${def.name}.\``);
+  if (def.static === true) {
+    const owner = info.byId.get(def.inside);
+    what.push(`Shared by every ${owner?.name ?? "one"}, used with the module's name${owner ? `: \`${owner.name}.${def.name}\`` : ""}.`);
+  }
+  if (def.private === true) {
+    const owner = info.byId.get(def.inside);
+    what.push(`Only ${owner?.name ?? "its module"}'s own code (and modules built on it with \`like\`) can use it.`);
+  }
+  return `\`${describe(def)}\`\n\n${whereIs(info, def)}${def.exported ? " (exported)" : ""}${def.locked ? " (locked: can't be given a new value)" : ""}` +
+    (what.length ? "\n\n" + what.join(" ") : "");
 }
 /** The Markdown for one of Veer's ready-made tools: its signature and short help. */
 export function toolMarkdown(tool) {
@@ -151,14 +175,56 @@ function inScope(info, file, line, name) {
     .sort((a, b) => (a.visible.to - a.visible.from) - (b.visible.to - b.visible.from));
   if (here.length) return here;
   // Something imported from another file: a module, a state, a data block or an exported name.
-  return info.definitions.filter((d) => d.name === name && d.inside == null && (d.exported || ["module", "assembly", "data", "state"].includes(d.kind)));
+  return info.definitions.filter((d) => d.name === name && d.inside == null && (d.exported || ["module", "assembly", "ability", "data", "state"].includes(d.kind)));
 }
 
 const HOLDS = new Set(["module", "assembly", "data", "state"]);
-/** What a value of this type has after its dot: a module's or data block's definition (with members), or null. */
+const VALUE_KINDS = new Set(["module", "assembly", "ability", "data"]);
+/** What a value of this type has after its dot: a module's, ability's or data block's definition (with members), or null. */
 const typeDef = (info, type) => {
   const base = typeBase(type);
-  return base && base === String(type).trim() ? info.definitions.find((d) => d.name === base && (d.kind === "module" || d.kind === "assembly" || d.kind === "data")) ?? null : null;
+  return base && base === String(type).trim() ? info.definitions.find((d) => d.name === base && VALUE_KINDS.has(d.kind)) ?? null : null;
+};
+
+/**
+ * The module (or assembly) whose own code holds this line of this file, found from its fields'
+ * and methods' lines (Veer gives each the module's lines): the innermost, or null at the top.
+ */
+export function moduleAt(info, file, line) {
+  if (!info) return null;
+  file = slash(file);
+  let best = null, span = Infinity;
+  for (const d of info.definitions) {
+    const v = d.visible;
+    if (d.inside == null || !v || v.file !== file || v.from > line || line > v.to) continue;
+    const owner = info.byId.get(d.inside);
+    if (owner?.kind !== "module" && owner?.kind !== "assembly") continue;
+    if (v.to - v.from < span) { best = owner; span = v.to - v.from; }
+  }
+  return best;
+}
+
+/**
+ * What can really follow the dot (Veer 0.17): after a template's own name (`Goblin.`) only its
+ * static fields and methods, after a value (`g.`) everything but those, and a private one only in
+ * the module's own code (`here`), or in a module built on it with `like`. A single module's name
+ * (`Game.`) offers all it has, as it's the one thing itself.
+ */
+function reachable(info, members, holder, byName, here) {
+  const isModule = holder && (holder.kind === "module" || holder.kind === "assembly");
+  // Before 0.17 nothing was marked, and a module never made with `new` was used by its name.
+  if (!isModule || beforeMarks(info)) return members;
+  const own = (m) => !!here && (here.name === m.from || here.members?.some((x) => x.from === m.from));
+  return members.filter((m) => {
+    if (byName && holder.single !== true) { if (m.static !== true) return false; }
+    else if (m.static === true) return false;
+    return m.private !== true || own(m);
+  });
+}
+/** Whether this info came from a Veer older than 0.17, which didn't mark single, private and static. */
+const beforeMarks = (info) => {
+  const m = /^(\d+)\.(\d+)\./.exec(String(info?.veer ?? ""));
+  return !!m && +m[1] === 0 && +m[2] < 17;
 };
 
 /**
@@ -198,9 +264,10 @@ export function resolveChain(info, file, line, chain, first) {
   }
   // Right after a state's name, only its top options: Mood. offers Calm and Awake, not Awake.Alert.
   if (cur.def?.kind === "state") return { members: (cur.def.members ?? []).filter((m) => !m.name.includes(".")), of: cur.def };
-  if (cur.def) return { members: cur.def.members ?? [], of: cur.def };
+  const here = moduleAt(info, file, line);
+  if (cur.def) return { members: reachable(info, cur.def.members ?? [], cur.def, true, here), of: cur.def };
   const td = typeDef(info, cur.type);
-  if (td) return { members: td.members ?? [], of: td };
+  if (td) return { members: reachable(info, td.members ?? [], td, false, here), of: td };
   const base = typeBase(cur.type);
   const tools = info.tools.filter((t) => !t.box && t.type === base);
   return tools.length ? { tools, type: base } : null;

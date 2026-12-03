@@ -1,0 +1,15 @@
+module Goblin {
+    has {
+        static int count: 0;
+        int hp: 3;
+    }
+
+    init {
+        count +: 1;
+    }
+}
+
+Goblin a: new Goblin;
+Goblin b: new Goblin;
+print(Goblin.count);
+end

@@ -1,0 +1,61 @@
+ability Hittable {
+    method hit(int damage);
+}
+
+ability Burnable can Hittable {
+    method burn();
+}
+
+module Goblin can Burnable {
+    has {
+        static int count: 0;
+        int hp: 10;
+        private int rage: 0;
+    }
+
+    init {
+        count +: 1;
+    }
+
+    method hit(int damage) {
+        hp -: damage;
+        rage +: 1;
+    }
+
+    method burn() {
+        hp -: 1;
+    }
+
+    private method growl() {
+        print("Grr");
+    }
+
+    static method spawn() {
+        Goblin fresh: new Goblin;
+    }
+}
+
+module Orc like Goblin {
+    method hit(int damage) {
+        base.hit(damage);
+        growl();
+    }
+}
+
+single module Game {
+    has {
+        int score: 0;
+    }
+
+    method addPoint() {
+        score +: 1;
+    }
+}
+
+Goblin g: new Goblin;
+Hittable h: g;
+h.hit(2);
+Goblin.spawn();
+Game.addPoint();
+print(Goblin.count, g.hp, Game.score);
+end
