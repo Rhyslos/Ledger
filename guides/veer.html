@@ -3,7 +3,7 @@
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.10. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.10, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.12. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.12, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -66,7 +66,7 @@ Ada has 8 hp left, and feels Grumpy.
 <a href="#problems"><strong>Finding problems</strong><code>strict</code>, <code>try</code>, <code>assert</code>, <code>test</code></a>
 <a href="#sharing"><strong>Sharing between files</strong><code>export</code>, <code>import</code></a>
 <a href="#commands"><strong>Commands</strong><code>veer run</code>, <code>check</code>, <code>test</code></a>
-<a href="#from-lust"><strong>Coming from Lust</strong>what changed</a>
+<a href="#from-lust"><strong>Coming from Lust</strong>what changed, and words from other languages</a>
 </div>
 </section>
 
@@ -159,6 +159,7 @@ main.vr, line 3: lives is nothing, so 1 can't be taken from it. Give lives a val
 The program stopped.
 </pre>
 <p>Either way, Ledger turns each place named (<code>main.vr, line 4</code>) into a link to that line.</p>
+<p>Words from other languages, like <code>class</code>, <code>if</code> or <code>x++</code>, get a mistake that shows the Veer way: see <a href="#other-languages">Words from other languages</a>.</p>
 <p><strong>Hints</strong> are a third kind of message: something that might be wrong, but isn't a mistake, so the program still runs. <code>veer check</code> shows them after any mistakes, and Ledger shows them in <strong>Problems</strong> in a lighter style than mistakes. There's one in <a href="#ranges">Ranges</a>.</p>
 </section>
 </section>
@@ -175,7 +176,8 @@ print("Hello");
 end
 </pre>
 <ul>
-<li><strong>Every statement ends with <code>;</code></strong>. Blocks in <code>{ }</code> don't need one after their <code>}</code>.</li>
+<li><strong>Every statement ends with <code>;</code></strong>. Blocks in <code>{ }</code> don't need one after their <code>}</code>, but one is allowed there and changes nothing: <code>loop 3 { … };</code> is fine. Only that one is free: <code>};;</code> is a stray <code>;</code>, and a <code>;</code> between <code>}</code> and <code>or</code> is a mistake, since <code>or</code> carries on the same statement.</li>
+<li><strong>A line that sets a value still ends with <code>;</code></strong>, even when the value ends with <code>}</code>: <code>Timer t: every 0.5 { … };</code>.</li>
 <li><strong>A comment starts with <code>--</code></strong> and runs to the end of the line. Comments are for people; Veer skips them.</li>
 <li><strong>Every file ends with the word <code>end</code></strong> on its last line. Only blank lines and comments may come after it.</li>
 <li>Veer files end in <code>.vr</code>: <code>hero.vr</code>.</li>
@@ -568,17 +570,19 @@ int total: 7 + 2 * 3;      -- 13
 int left: 7 % 2;           -- 1
 float half: 7 / 2;         -- 3.5
 print(total, left, half);
+print(-1 % 5, -7 % 3);     -- 4 2
 end
 </pre>
 <pre data-lang="text" data-output>
 13 1 3.5
+4 2
 </pre>
 <ul>
 <li><strong><code>/</code> always gives a <code>float</code></strong>, even between two <code>int</code>s: <code>7 / 2</code> is <code>3.5</code>. Putting it in an <code>int</code> is a mistake, and the message says to round it.</li>
 <li>Mixing an <code>int</code> and a <code>float</code> gives a <code>float</code>.</li>
 <li><code>*</code>, <code>/</code> and <code>%</code> go before <code>+</code> and <code>-</code>, as at school. Brackets change the order: <code>(7 + 2) * 3</code> is 27.</li>
 <li><strong>Dividing by 0 is a <a href="#running-problems">problem</a></strong>, with a plain message, rather than giving a strange number that spreads through the game.</li>
-<li><code>%</code> counts round in a circle: <code>-1 % 5</code> is 4.</li>
+<li><strong><code>%</code> with a negative number counts round like a circle:</strong> <code>-1 % 5</code> is 4, and <code>-7 % 3</code> is 2, never a negative number. That's what a game wants for wrapping round: a step left from square 0 of 5 lands on square 4.</li>
 </ul>
 </section>
 
@@ -856,6 +860,7 @@ No mistakes found in main.vr.
 <tr><td><code>loop (int i: 0; i &lt; 10; i +: 1) { … }</code></td><td>Counting: a variable to count with, the question that keeps it going, and the change after each round</td></tr>
 <tr><td><code>loop (Mood m in Mood) { … }</code></td><td>Through each option of a <a href="#state-loop">state</a></td></tr>
 <tr><td><code>loop (int s in scores) { … }</code></td><td>Through each value of an <a href="#array-loops">array</a></td></tr>
+<tr><td><code>loop (method() step in steps) { … }</code></td><td>Through a <a href="#methods-in-lists">list of methods</a>, each one ready to call: <code>step();</code></td></tr>
 </tbody>
 </table>
 <pre data-lang="veer">
@@ -881,6 +886,24 @@ Knock
 4
 hp is 0
 </pre>
+<p><strong>Each round of a loop has its own copy of its variables,</strong> the counting variable too. So a method, timer or waiting code made in a round keeps that round's value, not the value the loop ended on:</p>
+<pre data-lang="veer">
+Array(method()) sayings: [];
+
+loop (int i: 0; i < 3; i +: 1) {
+    sayings.add(() { print("round", i); });
+}
+loop (method() say in sayings) {
+    say();
+}
+end
+</pre>
+<pre data-lang="text" data-output>
+round 0
+round 1
+round 2
+</pre>
+<p>Changing the counting variable inside a round still carries on to the next round, as you'd expect.</p>
 </section>
 
 <section id="stop-skip">
@@ -1013,10 +1036,13 @@ nothing 0
 Array(int) scores: [10, 20, 30];
 
 scores.add(40);                     -- to the end: gets the next whole-number key, 3
-scores.remove(1);                   -- removes key 1; the others keep their keys
+scores.remove(key: 1);              -- removes key 1; the others keep their keys
 print(scores);
 print(scores.count());
-is scores.has(2)? then { print("there's a key 2"); }
+is scores.has(key: 2)? then { print("there's a key 2"); }
+is scores.has(value: 40)? then { print("40 is one of the values"); }
+scores.remove(value: 30);           -- removes the first item that is 30
+print(scores);
 scores.clear();                     -- removes every item
 print(scores.count());
 end
@@ -1025,7 +1051,25 @@ end
 [0: 10, 2: 30, 3: 40]
 3
 there's a key 2
+40 is one of the values
+[0: 10, 3: 40]
 0
+</pre>
+<ul>
+<li><strong><code>has</code> and <code>remove</code> say whether they mean a key or a value,</strong> by naming it: <code>key:</code> or <code>value:</code>. In a list the keys are numbers too, so <code>scores.has(2)</code> could mean either, and Veer asks you to say which.</li>
+<li><strong><code>has(key: 2)</code></strong> asks whether there's an item with key 2; <strong><code>has(value: 20)</code></strong> whether any item is 20, compared the way <code>==</code> compares (a module only when it's the same one).</li>
+<li><strong><code>remove(key: 1)</code></strong> removes the item with key 1; <strong><code>remove(value: 20)</code></strong> removes the first item, in the order added, that is 20, and only that one. Removing something that isn't there does nothing. To remove every 20: <code>loop (scores.has(value: 20)) { scores.remove(value: 20); }</code>.</li>
+<li>Text keeps <code>contains</code> (<code>name.contains("Ad")</code>), but arrays don't have it: <code>scores.contains(20)</code> says to write <code>scores.has(value: 20)</code>.</li>
+</ul>
+<p>Leaving the name out is a mistake caught before running, with both ways shown in your own words:</p>
+<pre data-lang="veer" data-check="mistake">
+Array(int) scores: [10, 20, 30];
+print(scores.has(2));
+end
+</pre>
+<pre data-lang="text" data-output>
+main.vr, line 2: `has` on an array could mean a key or a value. Say which: `scores.has(key: 2)` or `scores.has(value: 2)`.
+Nothing was run.
 </pre>
 </section>
 
@@ -1067,7 +1111,7 @@ apple costs 2
 <tr><td><code>scores.sum()</code>, <code>scores.min()</code>, <code>scores.max()</code></td><td>Added up; the smallest; the largest</td></tr>
 <tr><td><code>scores.first()</code>, <code>scores.last()</code></td><td>The first and last item, or <code>nothing</code> when it's empty</td></tr>
 <tr><td><code>scores.shuffle()</code></td><td>A new list in a random order</td></tr>
-<tr><td><code>scores.contains(20)</code></td><td>Whether that value is in it (<code>has</code> asks about keys)</td></tr>
+<tr><td><code>scores.has(value: 20)</code></td><td>Whether any item is that value (<code>has(key: 2)</code> asks about a key)</td></tr>
 </tbody>
 </table>
 <pre data-lang="veer">
@@ -1076,7 +1120,7 @@ Array(int) scores: [30, 10, 20];
 print(scores.find(int s => s > 15));
 print(scores.first(int s => s > 15), scores.any(int s => s > 25), scores.count(int s => s > 5));
 print(scores.sort(), scores.sortBy(int a, int b => a > b));
-print(scores.sum(), scores.min(), scores.max(), scores.last(), scores.contains(20));
+print(scores.sum(), scores.min(), scores.max(), scores.last(), scores.has(value: 20));
 end
 </pre>
 <pre data-lang="text" data-output>
@@ -1387,21 +1431,23 @@ module Goblin {
 
 Goblin goblin: new Goblin;
 Goblin same: goblin;
+Array(Goblin) goblins: [goblin, new Goblin];
 destroy goblin;
 
 is goblin == nothing? then { print("gone"); }
-print(same);
+print(same, goblins.count());
 end
 </pre>
 <pre data-lang="text" data-output>
 The goblin drops its club
 gone
-nothing
+nothing 1
 </pre>
 <ul>
 <li><strong><code>exit</code> runs first</strong> for the option it's in, the inner option first, then the outer ones, while the module is still whole. So hiding a sword or stopping a sound, written once in <code>exit</code>, happens however the module leaves. An <code>exit</code> that waits is stopped at its first wait, as the module goes.</li>
 <li><strong>Everything it owns goes with it:</strong> an assembly's parts, its links (in both directions), its timers and its waiting code.</li>
 <li><strong>Every variable and field that held it holds <code>nothing</code> afterwards,</strong> so nothing can use a module that's gone by mistake.</li>
+<li><strong>It leaves every array that held it,</strong> as if taken out with <code>remove</code>: the other items keep their keys, and <code>count()</code> and loops no longer find it. So a list of enemies never fills up with dead ones. A <a href="#grids">grid</a> square that held it holds <code>nothing</code>, since a square can't be removed.</li>
 <li>Destroying something that's already gone, or <code>nothing</code>, does nothing. Two arrows can hit the same goblin.</li>
 </ul>
 </section>
@@ -1620,8 +1666,7 @@ async method wave() {
 
 Array(async method()) steps: [openGate, wave];
 
-loop (int i in 0..steps.count() - 1) {
-    async method() step: steps[i];
+loop (async method() step in steps) {
     await step();
 }
 print("The scene is over");
@@ -1636,6 +1681,35 @@ The scene is over
 <li>Called, it runs alongside and gives its <a href="#tasks"><code>Task</code></a>; with <code>await</code>, the caller waits for it.</li>
 <li>An <code>async method()</code> and a plain <code>method()</code> don't fit in each other's place; the message says which is which.</li>
 <li>A block made on the spot can't be <code>async</code> (it can't wait): write an <code>async</code> method and use its name.</li>
+</ul>
+</section>
+
+<section id="methods-in-lists">
+<h3>Methods kept in a list</h3>
+<p>An array can hold methods, like any other value. Go through them with a loop whose variable has the method's type, as the cutscene above does (<code>loop (async method() step in steps)</code>), or call one straight from its item, by position or by key:</p>
+<pre data-lang="veer">
+method jump() { print("Jump!"); }
+method duck() { print("Duck!"); }
+
+Array(method()) actions: ["jump": jump, "duck": duck];
+actions["jump"]();
+actions["duck"]();
+
+loop (method() act in actions) {
+    act();
+}
+end
+</pre>
+<pre data-lang="text" data-output>
+Jump!
+Duck!
+Jump!
+Duck!
+</pre>
+<ul>
+<li><strong><code>steps[0]()</code></strong> calls the first item, and <code>await steps[0]();</code> waits for an <code>async</code> one.</li>
+<li>Only an array of methods can be called this way: a plain <code>Array</code> can't hold methods, and calling an item of an <code>Array(int)</code> is a mistake caught before running.</li>
+<li>Calling an item that is <code>nothing</code> (a key that isn't there, say) is a <a href="#running-problems">problem</a> while the program runs, like any other use of <code>nothing</code>.</li>
 </ul>
 </section>
 </section>
@@ -2150,13 +2224,14 @@ at +: heading * 2;          -- move 2 along heading
 print(at);
 print(at.y);
 at.y: 0;
+at +: [1, 0, 0] * 3;        -- a vector written out works in a sum too
 print(at, aim.length());
 end
 </pre>
 <pre data-lang="text" data-output>
 [0.0, 1.0, 7.0]
 1.0
-[0.0, 0.0, 7.0] 5.0
+[3.0, 0.0, 7.0] 5.0
 </pre>
 <ul>
 <li><code>.x</code>, <code>.y</code> and <code>.z</code> read and set each part. Parts are <code>float</code>s.</li>
@@ -2450,6 +2525,17 @@ hero.vr:
 <li><code>veer run</code> leaves tests out, so they can live right beside the code they check.</li>
 </ul>
 </section>
+
+<section id="limits">
+<h3>Limits</h3>
+<p>Veer has a few limits, set far beyond what a game needs, so a program that goes past one gets a plain mistake instead of a crash:</p>
+<ul>
+<li><strong>Nothing nested more than 200 deep:</strong> values in brackets inside brackets, blocks inside blocks, or text inside text. The message says to split it into smaller methods or variables.</li>
+<li><strong>At most 10,000 values joined in one statement,</strong> such as a very long sum or a very long piece of joined text.</li>
+<li><strong>At most 100 values for a method</strong>, a block or an event.</li>
+</ul>
+<p>Long sums and long joined text below those limits run fine, however long, and every check on them (an <code>int</code> past its limit, <code>nothing</code> in maths) still names the right step.</p>
+</section>
 </section>
 
 <section class="chapter" id="sharing">
@@ -2555,7 +2641,7 @@ Run!
 <tr><td><code>int hp = 3;</code>, <code>hp = 5;</code></td><td><code>int hp: 3;</code>, <code>hp: 5;</code> (<code>=</code> only defines a state's options)</td></tr>
 <tr><td><code>hp += 1;</code>, <code>hp -= 1;</code></td><td><code>hp +: 1;</code>, <code>hp -: 1;</code></td></tr>
 <tr><td><code>ada:hurt(12)</code></td><td><code>ada.hurt(12)</code>: <code>.</code> for fields and methods alike</td></tr>
-<tr><td><code>class</code>, <code>object</code></td><td><code>module</code>: a template when it's made with <code>new</code>, one thing when it isn't</td></tr>
+<tr><td><code>class</code>, <code>object</code></td><td><code>module</code>: a template when it's made with <code>new</code>, one thing when it isn't. Writing <code>class</code> or <code>object</code> is a mistake that shows the Veer way (<a href="#other-languages">more words like these</a>)</td></tr>
 <tr><td><code>node</code>, <code>component</code>, <code>schema</code></td><td>Not in Veer</td></tr>
 <tr><td>Records</td><td><a href="#data"><code>data</code> blocks</a></td></tr>
 <tr><td>Values on a state's options</td><td><a href="#attach"><code>attach Move: Pose { … }</code></a></td></tr>
@@ -2569,6 +2655,7 @@ Run!
 <tr><td>Only class values can be <code>nothing</code></td><td>Any variable can hold <code>nothing</code>; <code>??</code> gives a fallback</td></tr>
 <tr><td><code>int array</code>, <code>int map</code>, <code>cMap</code></td><td>One <code>Array(int)</code>, with keys of your choosing; <code>Grid(int)</code> for rows and columns</td></tr>
 <tr><td><code>#list</code>, <code>list:inject(x)</code></td><td><code>list.count()</code>, <code>list.add(x)</code></td></tr>
+<tr><td><code>list:remove(0)</code>, <code>map:has("pear")</code>, <code>map:remove("seed")</code></td><td><code>list.remove(key: 0)</code>, <code>prices.has(key: "pear")</code>, <code>prices.remove(key: "seed")</code>: <a href="#array-work">say <code>key:</code> or <code>value:</code></a>, and <code>has(value: 20)</code> asks whether a value is in it</td></tr>
 <tr><td><code>vec3</code>, <code>vec2</code>, <code>rotation</code>, <code>colour</code></td><td><code>Vector3</code>, <code>Vector2</code>, <code>Rotation</code>, <code>Colour</code> (or <code>Color</code>)</td></tr>
 <tr><td><code>Maths:power(2, 3)</code></td><td><code>Maths.pow(2, 3)</code></td></tr>
 <tr><td><code>x.text()</code>, <code>"hp: " + hp.text()</code></td><td><code>"hp: " + hp</code>: text joins turn numbers into text</td></tr>
@@ -2586,5 +2673,41 @@ Run!
 </tbody>
 </table>
 <p>What stayed: questions with <code>is … ? then</code> and <code>or</code>, <code>either</code>, <code>check</code> and <code>when</code> covering every option, states with options inside options, <code>loop</code> in all its kinds with <code>stop</code> and <code>skip</code>, <code>lock</code>, <code>like</code>, assemblies, values in text with <code>{ }</code>, <code>--</code> comments, and <code>end</code> on the last line of every file.</p>
+</section>
+
+<section id="other-languages">
+<h3>Words from other languages</h3>
+<p>Words people bring from other languages get a mistake that shows the Veer way, so you don't have to know the Veer word to find it:</p>
+<pre data-lang="veer" data-check="mistake">
+class Pet {
+}
+end
+</pre>
+<pre data-lang="text" data-output>
+main.vr, line 1: Veer has no `class`: a module does that job. Write `module Pet { … }`, and make one with `new Pet`.
+Nothing was run.
+</pre>
+<table>
+<thead><tr><th>Elsewhere</th><th>Veer</th></tr></thead>
+<tbody>
+<tr><td><code>class</code>; <code>object</code></td><td><code>module</code>; a module never made with <code>new</code></td></tr>
+<tr><td><code>struct</code>, <code>record</code>; <code>enum</code></td><td><a href="#data"><code>data</code></a>; <a href="#state"><code>state</code></a></td></tr>
+<tr><td><code>interface</code>, <code>trait</code>, <code>extends</code>, <code>implements</code></td><td><a href="#like"><code>module Dog like Pet { … }</code></a></td></tr>
+<tr><td><code>if</code>, <code>else</code>, <code>elif</code></td><td><code>is … ? then { … }</code>, <code>} or { … }</code>, <code>} or is … ? then</code></td></tr>
+<tr><td><code>switch</code>, <code>match</code>, <code>case</code></td><td><a href="#check"><code>check</code> and <code>when</code></a></td></tr>
+<tr><td><code>this.hp</code>, <code>self.hp</code></td><td><code>hp</code>: a module's own fields by name alone</td></tr>
+<tr><td><code>===</code>, <code>!==</code>, <code>and</code>, <code>or</code></td><td><code>==</code>, <code>!=</code>, <code>&amp;&amp;</code>, <code>||</code></td></tr>
+<tr><td><code>x++</code></td><td><code>x +: 1;</code></td></tr>
+<tr><td><code>new Pet()</code></td><td><code>new Pet</code></td></tr>
+<tr><td><code>null</code></td><td><code>nothing</code></td></tr>
+<tr><td><code>console.log</code>, <code>println</code>, <code>puts</code></td><td><code>print</code></td></tr>
+<tr><td><code>len(x)</code></td><td><code>x.count()</code></td></tr>
+<tr><td><code>int[]</code>, <code>Array&lt;int&gt;</code>, <code>List</code>, <code>Map</code></td><td><code>Array(int)</code></td></tr>
+<tr><td><code>catch</code>, <code>throw</code></td><td><a href="#try"><code>error</code></a>, <a href="#assert"><code>assert</code></a></td></tr>
+<tr><td><code>public</code>, <code>private</code></td><td><a href="#export-import"><code>export</code></a> (anything not exported stays in its file)</td></tr>
+<tr><td><code>void</code></td><td>Nothing in front of a method that gives nothing back</td></tr>
+</tbody>
+</table>
+<p>These words are still fine as names: <code>int match: 3;</code> and a method called <code>switch</code> work as usual.</p>
 </section>
 </section>

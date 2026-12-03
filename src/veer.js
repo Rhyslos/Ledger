@@ -165,6 +165,8 @@ function word(w, stream, st, after) {
     st.def = w === "method" ? "fn" : NAMES_NEXT.has(w) ? "type" : null;
     return "veerStruct";
   }
+  // has(key: 2) and remove(key: 1) name their value key, like value: beside it; it isn't the type there.
+  if (w === "key" && stream.match(/^\s*:(?!:)/, false)) return "veerPlain";
   if (W.types.has(w)) return "veerType";
   if (W.modules.has(w)) return "veerClass";
   if (st.def === "type") { st.def = null; return "veerClass"; } // module Dog, attach Move: Pose

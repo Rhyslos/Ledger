@@ -202,6 +202,15 @@ test("a method's name, after its type and async", () => {
   assert.equal(of(c, "triple"), "veerPlain", "a method kept as a value is a variable");
 });
 
+test("an array's has and remove name key: or value:, which aren't types there", () => {
+  const c = colours("is scores.has(key: 2)? then { scores.remove(value: 20); }\nloop (key k, int s in scores) { }\nend");
+  assert.equal(of(c, "has"), "veerPlain");
+  assert.equal(of(c, "key"), "veerPlain");
+  assert.equal(of(c, "remove"), "veerPlain");
+  assert.equal(of(c, "value"), "veerPlain");
+  assert.equal(of(c, "key", 1), "veerType", "key k in a loop is still the type");
+});
+
 test("indenting follows { and [", () => {
   const st = veerMode.startState();
   const s = new StringStream("module Dog {", 4, 4);
