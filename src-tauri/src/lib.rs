@@ -1201,7 +1201,8 @@ struct Win {
 }
 
 /// A process spoken to over stdio with Content-Length framing: language
-/// servers ("rust", "csharp") and debug adapters ("dap").
+/// servers ("rust", "csharp") and debug adapters ("dap"). Veer's debugger
+/// (`veer run --debug`) is spoken to one JSON message to a line instead.
 struct Pipe {
     child: Child,
     /// Messages for the process, written in order by one thread (see lsp_start).
@@ -2398,9 +2399,12 @@ fn stop_pipe(procs: &Procs, label: &str, id: &str) {
 
 /// `probe`: check the program answers `--version` before trusting it (rustup
 /// leaves stubs that don't). Debug adapters skip that.
+/// `framing`: "lines" for a program that reads and writes one message to a line
+/// (Veer's debugger); otherwise Content-Length headers.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
-async fn lsp_start(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_, Procs>, id: String, root: String, exe: String, args: Vec<String>, probe: Option<bool>) -> Res<Started> {
+async fn lsp_start(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_, Procs>, id: String, root: String, exe: String, args: Vec<String>, probe: Option<bool>, framing: Option<String>) -> Res<Started> {
+    let lines = framing.as_deref() == Some("lines");
     let label = window.label().to_string();
     // These load the project itself: rust-analyzer runs build scripts and cargo reads the repo's
     // .cargo/config, csharp-ls runs MSBuild, the Lua server loads plugins, and debugging runs the program.
@@ -2436,7 +2440,8 @@ async fn lsp_start(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_
     let mut pipe_in = child.stdin.take().unwrap();
     thread::spawn(move || {
         for msg in rx {
-            if write!(pipe_in, "Content-Length: {}\r\n\r\n{}", msg.len(), msg).and_then(|_| pipe_in.flush()).is_err() {
+            let sent = if lines { writeln!(pipe_in, "{msg}") } else { write!(pipe_in, "Content-Length: {}\r\n\r\n{}", msg.len(), msg) };
+            if sent.and_then(|_| pipe_in.flush()).is_err() {
                 break;
             }
         }
@@ -2458,18 +2463,32 @@ async fn lsp_start(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_
 
     thread::spawn(move || {
         let mut r = BufReader::new(stdout);
+        let gone = |app: &AppHandle| {
+            thread::sleep(Duration::from_millis(100));
+            let why = tail.lock().unwrap_or_else(|e| e.into_inner()).join("\n");
+            let _ = app.emit_to(&label, "lsp-exit", serde_json::json!({ "id": id, "pid": pid, "stderr": why }));
+        };
+        if lines {
+            let mut line = String::new();
+            loop {
+                line.clear();
+                match r.read_line(&mut line) {
+                    Ok(0) | Err(_) => return gone(&app),
+                    Ok(_) => {}
+                }
+                let msg = line.trim_end_matches(['\r', '\n']);
+                if !msg.is_empty() {
+                    let _ = app.emit_to(&label, "lsp-message", LspMsg { id: id.clone(), pid, msg: msg.to_string() });
+                }
+            }
+        }
         loop {
             let mut len: Option<usize> = None;
             let mut header = String::new();
             loop {
                 header.clear();
                 match r.read_line(&mut header) {
-                    Ok(0) | Err(_) => {
-                        thread::sleep(Duration::from_millis(100));
-                        let why = tail.lock().unwrap_or_else(|e| e.into_inner()).join("\n");
-                        let _ = app.emit_to(&label, "lsp-exit", serde_json::json!({ "id": id, "pid": pid, "stderr": why }));
-                        return;
-                    }
+                    Ok(0) | Err(_) => return gone(&app),
                     Ok(_) => {}
                 }
                 let h = header.trim();

@@ -1,13 +1,18 @@
 // The debugger: breakpoints in the gutter (F9), start with Shift+F9, step with
 // F10 / F11 / Shift+F11, continue with F5. Rust uses codelldb; C# and Godot
-// use netcoredbg. Variables, watches, the call stack and breakpoints live in
-// the Debug side view; program output and an evaluate box in the Debug console.
+// use netcoredbg; Veer files use `veer run --debug` through VeerDap (dap.js and
+// veerdap.js). Variables, watches, the call stack and breakpoints live in the
+// Debug side view; program output and an evaluate box in the Debug console (a
+// Veer program's output goes to the Output panel, as with Run).
 import { invoke } from "@tauri-apps/api/core";
 import { StateField, StateEffect, Facet, RangeSet, Prec } from "@codemirror/state";
 import { EditorView, Decoration, gutter, GutterMarker, hoverTooltip } from "@codemirror/view";
 import { on } from "./win.js";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Dap } from "./dap.js";
+import { Dap, VeerDap } from "./dap.js";
+import { VEER_DEBUG_FROM, VEER_DEBUG_UPDATE, movedBreakpoints } from "./veerdap.js";
+import { veerVersion, compareVersions } from "./veer.js";
+import { ansiToHtml } from "./ansi.js";
 import { norm } from "./lsp.js";
 import { dotOf } from "./langs.js";
 import { followBottom } from "./follow.js";
@@ -220,6 +225,25 @@ export function initDebugger(app) {
     if (kind === "rust") return debugRust(P, { build: ["build"], pick: (a) => a.kind.includes("bin"), args: app.splitArgs(app.runOpts(P.dir).args), input: app.runOpts(P.dir).input, label: "Debug " + app.base(P.dir) });
     if (kind === "dotnet") return debugDotnet(P);
     if (kind === "godot") return debugGodot(P);
+    if (kind === "veer") return debugVeer();
+  }
+  /** Veer: the project's main.vr (or the open file), as Run starts it, with `veer run --debug`. */
+  async function debugVeer() {
+    const file = S.active;
+    const { root, main } = await app.veerProjectOf(file);
+    if (!(await app.haveVeer())) return;
+    const prog = app.veerProgram();
+    const r = await invoke("run_capture", { cwd: ".", program: prog, args: ["--version"], timeoutMs: 10000 }).catch(() => null);
+    const v = veerVersion(r?.out || "");
+    if (v && compareVersions(v, VEER_DEBUG_FROM) < 0) { veerTooOld(); return; }
+    await app.saveAll();
+    const target = main || file;
+    const rel = app.veerRel(root, target);
+    launch({ kind: "veer", adapter: prog, program: target, args: [], veerArgs: ["run", "--debug", rel], cwd: root, label: "Debug " + app.base(target) });
+  }
+  async function veerTooOld() {
+    const c = await app.choose(VEER_DEBUG_UPDATE, ["Open Settings › Veer", "Cancel"]);
+    if (c === "Open Settings › Veer") app.openVeerSettings?.();
   }
   async function debugRust(P, { build, pick, args, input, label }) {
     const adapter = await ensureAdapter("rust");
@@ -374,21 +398,29 @@ export function initDebugger(app) {
   }
 
   async function launch(cfg) {
-    const dap = new Dap({ event: (n, b) => onEvent(n, b), exit: (why) => ended(why) });
-    ses = { dap, cfg, state: "starting", threadId: null, frames: [], frame: 0, scopes: [], vars: new Map(), open: new Set(), configured: false };
+    const veer = cfg.kind === "veer";
+    const dap = new (veer ? VeerDap : Dap)({ event: (n, b) => onEvent(n, b), exit: (why) => ended(why) });
+    ses = { dap, cfg, state: "starting", threadId: null, frames: [], frame: 0, scopes: [], vars: new Map(), open: new Set(), configured: false, out: {} };
     $("dconOut").innerHTML = "";
     dconFollow().reset();
     dconsole(`<span class="dim">${esc(cfg.label)}${cfg.program ? " · " + esc(app.base(cfg.program)) : ""}${cfg.args.length ? " " + esc(cfg.args.join(" ")) : ""}</span>`);
-    app.showPanel("dconsole");
+    if (veer) {
+      // What the program prints goes where Run puts it, the Output panel, with its links.
+      app.showPanel("output");
+      app.S.runDir = cfg.cwd; // the places Veer names (hero.vr, line 14) are from the project folder
+      app.appendOut(`<span class="cmd">$ veer ${esc(cfg.veerArgs.join(" "))}</span>`);
+      dconsole(esc("The program's output is in the Output panel. Veer can't work out expressions yet: watches and this box show plain names and their fields (hero.hp)."), "hint");
+    } else app.showPanel("dconsole");
     app.showSideView("debug");
     render();
     try {
-      await dap.start(cfg.adapter, cfg.kind === "rust" ? [] : ["--interpreter=vscode"], cfg.cwd);
+      await dap.start(cfg.adapter, veer ? cfg.veerArgs : cfg.kind === "rust" ? [] : ["--interpreter=vscode"], cfg.cwd);
       ses.caps = await dap.request("initialize", {
-        clientID: "ledger", clientName: "Ledger", adapterID: cfg.kind === "rust" ? "lldb" : "coreclr", pathFormat: "path",
+        clientID: "ledger", clientName: "Ledger", adapterID: veer ? "veer" : cfg.kind === "rust" ? "lldb" : "coreclr", pathFormat: "path",
         linesStartAt1: true, columnsStartAt1: true, supportsVariableType: true, supportsRunInTerminalRequest: false, locale: "en",
       }, 20000);
-      const args = cfg.pid
+      const args = veer ? { type: "veer", request: "launch", name: cfg.label }
+        : cfg.pid
         ? (cfg.kind === "rust" ? { type: "lldb", request: "attach", name: cfg.label, pid: cfg.pid } : { type: "coreclr", request: "attach", name: cfg.label, processId: cfg.pid, justMyCode: true })
         : cfg.kind === "rust"
         ? { type: "lldb", request: "launch", name: cfg.label, program: native(cfg.program), args: cfg.args, cwd: native(cfg.cwd), stopOnEntry: false, terminal: "console", // codelldb's console mode keeps its own terminal as the input despite stdio; LLDB's
@@ -404,26 +436,29 @@ export function initDebugger(app) {
       if (ses?.dap === dap && ses.state === "starting") { ses.state = "running"; render(); }
     } catch (e) {
       if (ses?.dap !== dap) return;
-      dconsole(esc(String(e.message || e)), "err");
-      app.toast("Couldn't start debugging: " + (e.message || e), 7000);
+      const msg = String(e.message || e);
+      dconsole(esc(msg), "err");
+      if (veer) app.appendOut(`<span class="done bad">${esc(msg)}</span>`);
+      if (veer && msg === VEER_DEBUG_UPDATE) { await stop(true); veerTooOld(); return; }
+      app.toast("Couldn't start debugging: " + msg, 7000);
       await stop(true);
     }
   }
   async function configure() {
     if (!ses || ses.configured) return;
     ses.configured = true;
-    for (const p of model.keys()) await sendBreakpoints(p);
+    for (const p of model.keys()) if (wants(p)) await sendBreakpoints(p);
     await sendExceptionFilters();
     try { await ses.dap.request("configurationDone", {}); } catch {}
   }
   // Break on exceptions: never, unhandled ones (the default) or every thrown one. The filter
   // names come from the debugger (netcoredbg: all, user-unhandled; codelldb: rust_panic, cpp_throw).
-  const BREAK_ON = [["never", "Never"], ["unhandled", "Unhandled exceptions (and Rust panics)"], ["all", "Every thrown exception"]];
+  const BREAK_ON = [["never", "Never"], ["unhandled", "Unhandled exceptions (and Rust panics, Veer problems)"], ["all", "Every thrown exception"]];
   function exceptionFilters() {
     const want = settings.debugBreakOn || "unhandled";
     const ids = (ses?.caps?.exceptionBreakpointFilters || []).map((f) => f.filter);
     if (want === "never") return [];
-    if (want === "all") return ids.filter((id) => /^all$|throw|panic|unhandled/i.test(id));
+    if (want === "all") return ids.filter((id) => /^all$|throw|panic|unhandled/i.test(id)); // Veer has "unhandled" only
     return ids.filter((id) => /unhandled|panic/i.test(id));
   }
   async function sendExceptionFilters() {
@@ -440,13 +475,21 @@ export function initDebugger(app) {
     app.toast("Pause on exceptions: " + BREAK_ON[i][1].toLowerCase() + ".");
     renderView();
   }
+  // A Veer program has only .vr files: breakpoints in the project's other files aren't sent.
+  const wants = (path) => ses?.cfg.kind !== "veer" || /\.vr$/i.test(path);
   async function sendBreakpoints(path) {
-    if (!ses?.dap.alive || !ses.configured && ses.state !== "starting") return;
+    if (!ses?.dap.alive || !ses.configured && ses.state !== "starting" || !wants(path)) return;
     const list = model.get(path) || [];
     const on = list.filter((b) => b.enabled);
     try {
       const r = await ses.dap.request("setBreakpoints", { source: { path: native(path), name: app.base(path) }, breakpoints: on.map((b) => ({ line: b.line })), sourceModified: false });
-      (r.breakpoints || []).forEach((rb, i) => { if (on[i]) { on[i].verified = rb.verified !== false; on[i].id = rb.id; } });
+      (r.breakpoints || []).forEach((rb, i) => { if (on[i]) { on[i].verified = rb.verified !== false; on[i].id = rb.id; on[i].why = rb.message; } });
+      // Veer puts a breakpoint on a line with no code (blank, a comment) on the next line below
+      // that has some: shown where it really went.
+      if (ses?.cfg.kind === "veer") {
+        const moved = movedBreakpoints(model.get(path) || [], on, r.breakpoints || []);
+        if (moved) { setModel(path, moved); return; }
+      }
       app.dispatchBuf(path, { effects: setBps.of(model.get(path) || []) });
       renderView();
     } catch {}
@@ -455,6 +498,9 @@ export function initDebugger(app) {
   function onEvent(name, b) {
     if (!ses) return;
     if (name === "initialized") { ses.onInitialized?.(); configure(); return; }
+    if (name === "veerWaiting") { ses.waiting = true; render(); return; }
+    if (name === "veerMistakes") { app.toast("The program has mistakes to fix before it can run. They're in the Output panel (click one to go to its line).", 6000); return; }
+    if (name === "output" && ses.cfg.kind === "veer") { veerOut(b); return; }
     if (name === "output") {
       const cat = b.category || "console";
       if (cat === "telemetry") return;
@@ -478,8 +524,20 @@ export function initDebugger(app) {
       renderView();
     }
   }
+  /** A Veer program's output, line by line into the Output panel, as Run shows it. */
+  function veerOut(b) {
+    const stream = b.category === "stdout" ? "out" : "err";
+    const text = (ses.out[stream] || "") + String(b.output || "");
+    const lines = text.split("\n");
+    ses.out[stream] = lines.pop();
+    for (const l of lines) app.appendOut(stream === "err" && b.category === "console" ? `<span class="a-90">${esc(l)}</span>` : ansiToHtml(l));
+  }
+  function veerOutDone(s) {
+    for (const k of ["out", "err"]) if (s.out?.[k]) { app.appendOut(ansiToHtml(s.out[k])); s.out[k] = ""; }
+  }
   async function paused(b) {
     const s = ses;
+    s.waiting = false;
     s.state = "paused";
     s.reason = b.reason;
     s.description = b.description || b.text || "";
@@ -514,6 +572,7 @@ export function initDebugger(app) {
     if (!ses) return;
     clearExec();
     ses.state = "running";
+    ses.waiting = false;
     ses.frames = []; ses.scopes = []; ses.vars.clear();
     render();
   }
@@ -577,6 +636,10 @@ export function initDebugger(app) {
     }
     await s.dap.stop();
     dconsole(`<span class="dim">Debugging ended${s.exitCode != null ? ` · the program exited with code ${s.exitCode}` : ""}.</span>`);
+    if (s.cfg.kind === "veer") {
+      veerOutDone(s);
+      app.appendOut(`<span class="done ${s.exitCode === 0 ? "ok" : "bad"}">${s.exitCode == null ? "Stopped" : s.exitCode === 0 ? "Finished" : "Exited with code " + s.exitCode} · debugging ended</span>\n`);
+    }
     render();
   }
   function ended(why) {
@@ -640,10 +703,10 @@ export function initDebugger(app) {
     st.hidden = false;
     const k = (id) => app.keymap.label(id);
     const f = ses.frames[ses.frame];
-    const where = ses.state === "paused" && f ? `${f.path ? app.base(f.path) : f.name}:${f.line}` : "";
+    const where = ses.state === "paused" && f ? (f.line ? `${f.path ? app.base(f.path) : f.name}:${f.line}` : f.name) : "";
     const btn = (act, label, id, title) => `<button data-dbg="${act}" title="${esc(title)}${k(id) ? ` (${esc(k(id))})` : ""}">${label}</button>`;
     const had = st.contains(document.activeElement) ? document.activeElement.dataset.dbg : null;
-    st.innerHTML = `<span class="state">${ses.state === "paused" ? "● Paused" : ses.state === "starting" ? "● Starting" : "● Debugging"}</span>${where ? `<span class="seg">${esc(where)}</span>` : ""}`
+    st.innerHTML = `<span class="state">${ses.state === "paused" ? "● Paused" : ses.state === "starting" ? "● Starting" : ses.waiting ? "● Waiting" : "● Debugging"}</span>${where ? `<span class="seg">${esc(where)}</span>` : ""}`
       + (ses.state === "paused" ? btn("continue", "Continue", "debug.continue", "Continue") + btn("over", "Over", "debug.stepOver", "Step over") + btn("into", "Into", "debug.stepInto", "Step into") + btn("out", "Out", "debug.stepOut", "Step out") : btn("pause", "Pause", "debug.pause", "Pause"))
       + btn("stop", "Stop", "debug.stop", "Stop debugging");
     if (had) st.querySelector(`[data-dbg="${had}"]`)?.focus();
@@ -679,13 +742,13 @@ export function initDebugger(app) {
     let h = "";
     if (!ses) {
       h += `<div class="dbg-tools"><button class="btn primary" data-dbg="start" id="dbgStart">Start debugging${k("debug.start") ? ` <kbd>${esc(k("debug.start"))}</kbd>` : ""}</button></div>
-        <p class="dbg-state">${kind ? `Builds ${esc(app.base(app.S.ctx?.dir || S.root || ""))} and runs it under the ${kind === "rust" ? "Rust (codelldb)" : "C# (netcoredbg)"} debugger${kind === "godot" ? ", inside Godot" : ""}. Set breakpoints with ${esc(k("debug.toggleBreakpoint") || "F9")} or by clicking left of the line numbers.` : "Open a file from a Rust, C# or Godot project to debug it."}</p>`;
+        <p class="dbg-state">${kind ? `${kind === "veer" ? "Runs the project's main.vr (or this file) with veer run --debug." : `Builds ${esc(app.base(app.S.ctx?.dir || S.root || ""))} and runs it under the ${kind === "rust" ? "Rust (codelldb)" : "C# (netcoredbg)"} debugger${kind === "godot" ? ", inside Godot" : ""}.`} Set breakpoints with ${esc(k("debug.toggleBreakpoint") || "F9")} or by clicking left of the line numbers.` : "Open a file from a Rust, C#, Godot or Veer project to debug it."}</p>`;
     } else {
       const f = ses.frames[ses.frame];
       h += `<div class="dbg-tools">${ses.state === "paused"
         ? `<button class="btn primary" data-dbg="continue">Continue <kbd>${esc(k("debug.continue"))}</kbd></button><button class="btn" data-dbg="over" title="Step over (${esc(k("debug.stepOver"))})">Over</button><button class="btn" data-dbg="into" title="Step into (${esc(k("debug.stepInto"))})">Into</button><button class="btn" data-dbg="out" title="Step out (${esc(k("debug.stepOut"))})">Out</button>`
         : `<button class="btn" data-dbg="pause" title="Pause (${esc(k("debug.pause"))})">Pause</button>`}<button class="btn" data-dbg="restart" title="Restart (${esc(k("debug.restart"))})">Restart</button><button class="btn" data-dbg="stop" title="Stop (${esc(k("debug.stop"))})">Stop</button></div>
-        <p class="dbg-state">${ses.state === "paused" ? `Paused${ses.reason ? ` on ${esc(ses.reason)}` : ""}${f ? ` in <b>${esc(f.name)}</b>${f.path ? ` · ${esc(app.base(f.path))}:${f.line}` : ""}` : ""}${ses.description && ses.reason === "exception" ? `<br><span class="e">${esc(ses.description)}</span>` : ""}` : ses.state === "starting" ? "Starting…" : "Running. Breakpoints pause it."}</p>`;
+        <p class="dbg-state">${ses.state === "paused" ? `Paused${ses.reason ? ` on ${esc(ses.reason)}` : ""}${f ? ` in <b>${esc(f.name)}</b>${f.path ? ` · ${esc(app.base(f.path))}:${f.line}` : ""}` : ""}${ses.description && (ses.reason === "exception" || ses.reason === "problem") ? `<br><span class="e">${esc(ses.description)}</span>` : ""}` : ses.state === "starting" ? "Starting…" : ses.waiting ? "Waiting for the code to continue… (it's at an await or a wait, so the game runs on until it goes on, then pauses on its next line)" : "Running. Breakpoints pause it."}</p>`;
       if (ses.state === "paused") {
         h += `<div class="sec"><h3>Variables</h3><div class="rows" role="tree" id="dbgVars">${ses.scopes.map((sc) => {
           const key = "s:" + sc.name;
@@ -797,6 +860,7 @@ export function initDebugger(app) {
   return {
     start, runnable, install, adapterPath, stop, debugDotnetTest, attach,
     get active() { return !!ses; },
+    get veerActive() { return ses?.cfg.kind === "veer"; },
     get paused() { return can("paused"); },
     cont,
   };

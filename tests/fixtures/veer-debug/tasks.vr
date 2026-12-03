@@ -1,0 +1,13 @@
+async method slow(int k) {
+    print("before", k);
+    wait 0.5;
+    print("after", k);
+}
+async method other() {
+    wait 0.2;
+    print("other");
+}
+other();
+await slow(1);
+print("end");
+end

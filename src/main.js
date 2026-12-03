@@ -1706,12 +1706,13 @@ async function veerCheckOne(target, root) {
   for (const [f, l] of all) if (l.size) { veerShown.add(f); lspHandlers.diagnostics(f, [...l.values()]); }
   return list;
 }
+function openVeerSettings() { openSettings(); requestAnimationFrame(() => { const f = $("sVeerPath"); f?.focus(); f?.scrollIntoView({ block: "center" }); }); }
 /** Whether veer can be found; if not, says how to get it (with a way to Settings › Veer). */
 async function haveVeer() {
   if (await invoke("tool_info", { name: veerProgram() }).catch(() => null)) return true;
   const c = await choose(VEER_MISSING, ["Open Settings › Veer", "Get Veer (web page)", "Cancel"]);
   if (c === "Get Veer (web page)") openInBrowser("https://github.com/Rhyslos/veer/releases").catch(() => {});
-  if (c === "Open Settings › Veer") { openSettings(); requestAnimationFrame(() => { const f = $("sVeerPath"); f?.focus(); f?.scrollIntoView({ block: "center" }); }); }
+  if (c === "Open Settings › Veer") openVeerSettings();
   return false;
 }
 // Check (Ctrl Alt C) on a Veer file: check it now and show what was found.
@@ -3137,7 +3138,7 @@ function renderStatus() {
   if (tp) tp.hidden = !S.root || trusted() || !hasProjectCode();
   const kind = taskKind();
   const k = (id) => (keymap.label(id) ? ` (${keymap.label(id)})` : "");
-  const acts = !kind ? [] : kind === "lust" ? ["run", "check", "build"] : kind === "veer" ? ["run", "check", "test"] : kind === "html" || kind === "nodefile" || kind === "lua" ? ["run"] : kind === "node" ? ["run", "build", "test", "check", "scripts"].filter((a) => a === "scripts" || a === "run" || taskSteps(a)) : kind === "rust" ? ["run", "debug", "check", "test", "lint"] : kind === "dotnet" ? ["run", "debug", "build", "test"] : ["run", "debug", "scene", "build"].filter((a) => a === "debug" ? S.ctx?.dotnet : taskSteps(a));
+  const acts = !kind ? [] : kind === "lust" ? ["run", "check", "build"] : kind === "veer" ? ["run", "debug", "check", "test"] : kind === "html" || kind === "nodefile" || kind === "lua" ? ["run"] : kind === "node" ? ["run", "build", "test", "check", "scripts"].filter((a) => a === "scripts" || a === "run" || taskSteps(a)) : kind === "rust" ? ["run", "debug", "check", "test", "lint"] : kind === "dotnet" ? ["run", "debug", "build", "test"] : ["run", "debug", "scene", "build"].filter((a) => a === "debug" ? S.ctx?.dotnet : taskSteps(a));
   const id = { run: "task.run", build: "task.build", check: "task.check", test: "task.test", lint: "task.lint", scene: "task.scene", debug: "debug.start" };
   const hadFocus = $("stTasks").contains(document.activeElement) ? document.activeElement.dataset.task : null;
   // In restricted mode these run the project's code, so they ask for trust first: say so.
@@ -4327,7 +4328,7 @@ const app = {
   ensureTrusted, isUntrustedError, askTrust, trustHooks,
   indentOf,
   updateCtx, taskKind, projectFor, projectDirs, invoke, keyString, openFolder, closeFolder,
-  veerProjectOf, veerProgram, haveVeer, pathToUri,
+  veerProjectOf, veerProgram, haveVeer, veerRel, openVeerSettings, pathToUri,
   run: (id) => keymap.cmds.get(id)?.run(),
   openPaletteWith: (prefix) => openPalette("files", prefix),
   get fp() { return fp; },
@@ -4404,8 +4405,8 @@ async function boot() {
     installDebugger: (kind) => debug?.install(kind),
     debuggerFor: async (kind) => debug?.adapterPath(kind),
     checkUpdate: () => updater?.check()?.catch(() => {}),
-    // Veer isn't replaced while it runs: a program started with Run, or the Tests panel running.
-    veerBusy: () => (S.running && S.runLabel === "veer run") || !!testsUi?.running?.(),
+    // Veer isn't replaced while it runs: a program started with Run or the debugger, or the Tests panel running.
+    veerBusy: () => (S.running && S.runLabel === "veer run") || !!testsUi?.running?.() || !!debug?.veerActive,
   });
   updater = initUpdate({
     aborted: () => { updateAborted(); emit("update-aborted", { from: winLabel }).catch(() => {}); },
