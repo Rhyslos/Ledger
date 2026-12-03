@@ -22,9 +22,12 @@ Veer (`.vr`), the language after Lust, is coming to Ledger in steps. Built so fa
 
 - Veer 0.14 (done): **smart editing** from `veer info` and `veer format`: go to definition (F12, Ctrl+click), find all references (Shift F12), rename everywhere (F2), kind and type on hover and Ctrl K, suggestions after a dot that know the value's type, Format (Shift Alt F) and format on save (Settings › Veer, off at first). The guide's examples checked with Veer 0.14 (0.13's new way of printing modules and data blocks).
 
+- Veer 0.15 (done): **debugging Veer files** with `veer run --debug`, in Ledger's own debugger (breakpoints, stepping, the call stack, values in Veer's three groups, big arrays a range at a time, pausing on problems). The guide brought up to 0.13's language (`stateTime`, `stateOrigin`, readable printing, `*:` and `/:`, `Maths.noise`, `Random.weighted`, `Maths.inverseLerp` and `Maths.remap`), with a Debugging section.
+
 Still to come:
 
-- Keeping the Veer guide up to date as Veer grows: after each new Veer, run `npm run veer-examples` with it and add what's new. Veer 0.13's language (`stateTime`, `stateOrigin`, `*:` and `/:`, `Maths.noise`, `Random.weighted`, `Maths.inverseLerp` and `Maths.remap`) isn't in the guide yet.
+- Keeping the Veer guide up to date as Veer grows: after each new Veer, run `npm run veer-examples` with it and add what's new.
+- Watches and the debug console working out Veer expressions, once Veer can while paused (for now they show plain names and their fields).
 - Veer's mistakes while typing, from `veer info`'s mistakes, rather than only on save.
 
 ## Smaller ideas

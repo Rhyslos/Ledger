@@ -1,8 +1,10 @@
 // A small Debug Adapter Protocol client. The adapter (codelldb for Rust,
 // netcoredbg for C# and Godot) runs as a child process; the Rust side frames
 // its stdio exactly like a language server's, under the pipe id "dap".
+// Veer has its own small protocol; VeerDap (below) puts it behind the same face.
 import { invoke } from "@tauri-apps/api/core";
 import { pipeClients, ensureListening } from "./lsp.js";
+import { VeerAdapter } from "./veerdap.js";
 
 export class Dap {
   /** on: { event(name, body), exit(why), request(msg) } */
@@ -79,3 +81,50 @@ export class Dap {
 }
 
 const fill = (fmt, vars = {}) => fmt.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
+
+/**
+ * Veer's debugger (`veer run --debug`), behind the same face as Dap: Veer speaks one JSON message
+ * to a line, not the Debug Adapter Protocol, so VeerAdapter (veerdap.js) answers the debugger's
+ * requests from Veer's messages. The Rust side runs veer under the same pipe id, "dap".
+ */
+export class VeerDap {
+  constructor(on) {
+    this.on = on;
+    this.pid = null;
+    this.early = [];
+    this.adapter = null;
+  }
+  get alive() { return !!this.adapter?.alive; }
+
+  async start(exe, args, cwd) {
+    this.adapter = new VeerAdapter({ cwd, on: this.on, send: (obj) => invoke("lsp_send", { id: "dap", msg: JSON.stringify(obj) }).catch(() => {}) });
+    pipeClients.set("dap", this);
+    await ensureListening();
+    const r = await invoke("lsp_start", { id: "dap", root: cwd, exe, args, probe: false, framing: "lines" });
+    this.pid = r.pid;
+    this.exe = r.exe;
+    for (const m of this.early.splice(0)) if (m.pid === this.pid) (m.exit ? this.exited(m) : this.receive(m));
+    return r;
+  }
+
+  async stop() {
+    if (this.adapter) this.adapter.alive = false;
+    try { await invoke("lsp_stop", { id: "dap" }); } catch {}
+    if (pipeClients.get("dap") === this) pipeClients.delete("dap");
+  }
+
+  request(command, args = {}) {
+    if (!this.alive) return Promise.reject(new Error("The debugger isn't running."));
+    return this.adapter.request(command, args);
+  }
+
+  receive(p) {
+    if (!this.pid) { this.early.push(p); return; }
+    if (p.pid === this.pid) this.adapter.receive(p.msg);
+  }
+
+  exited(p) {
+    if (!this.pid) { this.early.push({ ...p, exit: true }); return; }
+    if (p.pid === this.pid) this.adapter.exited(String(p.stderr || "").trim());
+  }
+}

@@ -1,0 +1,12 @@
+method risky(int x) {
+    int n: nothing;
+    print(n + x);
+}
+try {
+    risky(1);
+} error (string m) {
+    print("caught");
+}
+risky(2);
+print("carried on");
+end

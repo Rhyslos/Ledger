@@ -538,7 +538,7 @@ td pre.code { margin: 0.2em 0; }
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.12, with 0.13's way of printing modules and data blocks and 0.14's tools for editors (what's new in 0.13's language comes in a later update). The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.14, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.13, with 0.14's tools for editors and 0.15's debugger. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.15, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -596,7 +596,7 @@ ada<span class="vr-punct">.</span>hurt<span class="vr-punct">(</span><span class
 <a href="#saving"><strong>Saving</strong><code>Save.write</code>, <code>Save.read</code></a>
 <a href="#problems"><strong>Finding problems</strong><code>strict</code>, <code>try</code>, <code>assert</code>, <code>test</code></a>
 <a href="#sharing"><strong>Sharing between files</strong><code>export</code>, <code>import</code></a>
-<a href="#commands"><strong>Commands</strong><code>veer run</code>, <code>check</code>, <code>test</code></a>
+<a href="#commands"><strong>Commands</strong><code>veer run</code>, <code>check</code>, <code>test</code>, debugging</a>
 <a href="#from-lust"><strong>Coming from Lust</strong>what changed, and words from other languages</a>
 </div>
 </section>
@@ -609,7 +609,7 @@ ada<span class="vr-punct">.</span>hurt<span class="vr-punct">(</span><span class
 <h3>Getting Veer</h3>
 <p>Ledger can fetch Veer for you:</p>
 <ol class="steps">
-<li>Open Settings (<kbd>Ctrl</kbd>+<kbd>,</kbd>) and go to <strong>Veer</strong>.</li>
+<li>Open Settings (<kbd>Ctrl</kbd>+<kbd>P</kbd>) and go to <strong>Veer</strong>.</li>
 <li>Press <strong>Install Veer</strong>. Ledger downloads the newest Veer for your computer, checks the download is whole, and keeps it in its own folder.</li>
 <li>When a newer Veer comes out, an <strong>Update Veer</strong> button appears in the same place.</li>
 </ol>
@@ -1032,7 +1032,7 @@ print<span class="vr-punct">(</span><span class="vr-punct">-</span><span class="
 </section>
 
 <section id="changing-values">
-<h3>Changing a value using itself: +: and -:</h3>
+<h3>Changing a value using itself: +:, -:, *: and /:</h3>
 <pre class="code" data-lang="veer"><code><span class="vr-type">int</span> lives<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
 <span class="vr-type">int</span> score<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
 <span class="vr-type">string</span> name<span class="vr-punct">:</span> <span class="vr-value">"Ada"</span><span class="vr-punct">;</span>
@@ -1043,6 +1043,23 @@ name <span class="vr-punct">+:</span> <span class="vr-value">"!"</span><span cla
 print<span class="vr-punct">(</span>lives<span class="vr-punct">,</span> score<span class="vr-punct">,</span> name<span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>2 10 Ada!</code></pre>
+<p><code>*:</code> multiplies a value and <code>/:</code> divides it (Veer 0.13), numbers and vectors alike:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-type">int</span> coins<span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">;</span>
+<span class="vr-type">float</span> speed<span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
+<span class="vr-type">Vector2</span> at<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-value">8</span><span class="vr-punct">,</span> <span class="vr-value">4</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+
+speed <span class="vr-punct">*</span><span class="vr-punct">:</span> <span class="vr-value">1.5</span><span class="vr-punct">;</span>       <span class="vr-comment">-- the same as speed: speed * 1.5;</span>
+at <span class="vr-punct">/</span><span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">;</span>            <span class="vr-comment">-- vectors too</span>
+coins <span class="vr-punct">*</span><span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>coins<span class="vr-punct">,</span> speed<span class="vr-punct">,</span> at<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>30 3.0 [4.0, 2.0]</code></pre>
+<p>They follow <code>*</code> and <code>/</code>: since <code>/</code> always gives a <code>float</code>, <code>/:</code> on an <code>int</code> is a mistake, and the message shows how to round it:</p>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-type">int</span> coins<span class="vr-punct">:</span> <span class="vr-value">7</span><span class="vr-punct">;</span>
+coins <span class="vr-punct">/</span><span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 2: `coins` is an `int`, and `/` always gives a `float`, even between two `int`s, so `coins /: 2` would make it a `float`. Round it as it's divided: `coins: (coins / 2).floor();`, or `.round()` or `.ceil()`.
+Nothing was run.</code></pre>
 </section>
 
 <section id="rounding">
@@ -1071,9 +1088,12 @@ print<span class="vr-punct">(</span>nearest<span class="vr-punct">,</span> heart
 <tr><td><code>Maths.min(a, b)</code>, <code>Maths.max(a, b)</code></td><td>The smaller or larger</td></tr>
 <tr><td><code>Maths.clamp(x, low, high)</code></td><td><code>x</code>, kept between <code>low</code> and <code>high</code></td></tr>
 <tr><td><code>Maths.lerp(a, b, t)</code></td><td>A value between <code>a</code> and <code>b</code>: halfway when <code>t</code> is <code>0.5</code></td></tr>
+<tr><td><code>Maths.inverseLerp(a, b, x)</code></td><td>How far <code>x</code> is from <code>a</code> to <code>b</code>: <code>0.25</code> for <code>Maths.inverseLerp(0, 200, 50)</code>; past <code>b</code>, more than 1</td></tr>
+<tr><td><code>Maths.remap(x, fromLow, fromHigh, toLow, toHigh)</code></td><td><code>x</code> moved from one range to another, as far along: <code>Maths.remap(50, 0, 100, 0, 1)</code> is <code>0.5</code></td></tr>
 <tr><td><code>Maths.moveTowards(now, target, step)</code></td><td><code>now</code> moved towards <code>target</code> by at most <code>step</code>, never past it</td></tr>
 <tr><td><code>Maths.wrap(i, count)</code></td><td><code>i</code> counted round in a circle from <code>0</code> to <code>count - 1</code>: <code>Maths.wrap(-1, 5)</code> is <code>4</code></td></tr>
 <tr><td><code>Maths.sin(x)</code>, <code>Maths.cos(x)</code>, <code>Maths.atan2(y, x)</code></td><td>Angles' maths, in degrees</td></tr>
+<tr><td><code>Maths.noise(x)</code>, <code>Maths.noise(x, y)</code>, <code>Maths.noise(x, y, z)</code></td><td>Smooth noise: a number from -1 to 1 that changes smoothly from place to place, and is the same for the same place</td></tr>
 <tr><td><code>Maths.pi</code></td><td>3.14159…</td></tr>
 </tbody>
 </table>
@@ -1086,6 +1106,30 @@ print<span class="vr-punct">(</span><span class="vr-class">Maths</span><span cla
 5.0 10 4
 0.0 1.0</code></pre>
 <p>A tool given only <code>int</code>s gives back an <code>int</code> where it can (<code>pow</code>, <code>abs</code>, <code>min</code>, <code>max</code>, <code>clamp</code>, <code>moveTowards</code>); <code>sign</code> and <code>wrap</code> always give an <code>int</code>, and the rest a <code>float</code>.</p>
+<p><strong><code>inverseLerp</code> and <code>remap</code></strong> (Veer 0.13) turn one kind of number into another: hp into a health bar's width, a distance into a sound's loudness.</p>
+<pre class="code" data-lang="veer"><code><span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">50</span><span class="vr-punct">;</span>
+<span class="vr-type">int</span> maxHp<span class="vr-punct">:</span> <span class="vr-value">200</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-class">Maths</span><span class="vr-punct">.</span>inverseLerp<span class="vr-punct">(</span><span class="vr-value">0</span><span class="vr-punct">,</span> maxHp<span class="vr-punct">,</span> hp<span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>     <span class="vr-comment">-- a quarter of the way</span>
+print<span class="vr-punct">(</span><span class="vr-class">Maths</span><span class="vr-punct">.</span>remap<span class="vr-punct">(</span>hp<span class="vr-punct">,</span> <span class="vr-value">0</span><span class="vr-punct">,</span> maxHp<span class="vr-punct">,</span> <span class="vr-value">0</span><span class="vr-punct">,</span> <span class="vr-value">400</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>   <span class="vr-comment">-- a health bar 400 wide</span>
+print<span class="vr-punct">(</span><span class="vr-class">Maths</span><span class="vr-punct">.</span>inverseLerp<span class="vr-punct">(</span><span class="vr-value">0</span><span class="vr-punct">,</span> <span class="vr-value">100</span><span class="vr-punct">,</span> <span class="vr-value">150</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>      <span class="vr-comment">-- past the end: more than 1</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>0.25
+100.0
+1.5</code></pre>
+<p><strong>Smooth noise</strong> (<code>Maths.noise</code>, Veer 0.13) is for hills, clouds, wobbling cameras and wandering enemies: nearby places give nearby numbers, so it never jumps, and smaller steps between places give gentler changes. It follows <a href="#random"><code>Random.seed</code></a>, so a seeded world is the same every run; without a seed it differs each run.</p>
+<pre class="code" data-lang="veer"><code><span class="vr-class">Random</span><span class="vr-punct">.</span>seed<span class="vr-punct">(</span><span class="vr-value">7</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-class">Maths</span><span class="vr-punct">.</span>noise<span class="vr-punct">(</span><span class="vr-value">2.5</span><span class="vr-punct">)</span> <span class="vr-punct">==</span> <span class="vr-class">Maths</span><span class="vr-punct">.</span>noise<span class="vr-punct">(</span><span class="vr-value">2.5</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>         <span class="vr-comment">-- the same place, the same number</span>
+<span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-type">int</span> x <span class="vr-flow">in</span> <span class="vr-value">0</span><span class="vr-flow">..</span><span class="vr-value">4</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-type">float</span> height<span class="vr-punct">:</span> <span class="vr-class">Maths</span><span class="vr-punct">.</span>noise<span class="vr-punct">(</span>x <span class="vr-punct">*</span> <span class="vr-value">0.1</span><span class="vr-punct">,</span> <span class="vr-value">0.5</span><span class="vr-punct">)</span> <span class="vr-punct">*</span> <span class="vr-value">5</span><span class="vr-punct">;</span>    <span class="vr-comment">-- hills up to 5 high</span>
+    print<span class="vr-punct">(</span>height<span class="vr-punct">.</span>decimals<span class="vr-punct">(</span><span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>true
+0.79
+1.11
+1.30
+1.39
+1.41</code></pre>
 </section>
 
 <section id="text">
@@ -1135,6 +1179,32 @@ The forest</code></pre>
 print<span class="vr-punct">(</span>speed<span class="vr-punct">,</span> <span class="vr-value">1</span> <span class="vr-punct">/</span> <span class="vr-value">3</span><span class="vr-punct">,</span> speed<span class="vr-punct">.</span>decimals<span class="vr-punct">(</span><span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>3.0 0.333333333333333 3.00</code></pre>
+<p><strong>Modules and data blocks show what's inside them</strong> (Veer 0.13), printed on their own, in text and in arrays, so <code>print</code> is enough to see what a thing holds:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-state">state</span> <span class="vr-state">Mood</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">Calm</span><span class="vr-punct">,</span> <span class="vr-state">Angry</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">string</span> name<span class="vr-punct">:</span> <span class="vr-value">"Grub"</span><span class="vr-punct">;</span>
+        <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">;</span>
+        <span class="vr-state">state</span><span class="vr-punct">:</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Calm</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">data</span> <span class="vr-class">Move</span> <span class="vr-punct">{</span>
+    <span class="vr-type">float</span> speed<span class="vr-punct">;</span>
+    <span class="vr-type">string</span> clip<span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Goblin</span> goblin<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">;</span>
+<span class="vr-class">Move</span> run<span class="vr-punct">:</span> <span class="vr-punct">{</span> speed<span class="vr-punct">:</span> <span class="vr-value">9.0</span><span class="vr-punct">,</span> clip<span class="vr-punct">:</span> <span class="vr-value">"sprint"</span> <span class="vr-punct">}</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>goblin<span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"Watch out: </span><span class="vr-punct">{</span>goblin<span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>run<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>Goblin { state: Calm, name: "Grub", hp: 10 }
+Watch out: Goblin { state: Calm, name: "Grub", hp: 10 }
+Move { speed: 9.0, clip: "sprint" }</code></pre>
+<p>A method kept in a field shows as <code>method</code>, and a <a href="#destroy">destroyed</a> module as <code>nothing</code>. A module already being shown shows as <code>…</code>, so one pointing back at itself never goes round for ever, and modules more than three deep show as <code>Box { … }</code>.</p>
 </section>
 
 <section id="text-tools">
@@ -2091,6 +2161,70 @@ Sheathes sword</code></pre>
 </ul>
 </section>
 
+<section id="state-time">
+<h3>stateTime and stateOrigin: how long, and where from</h3>
+<p>A module with a <a href="#own-state">state of its own</a> also has two values Veer keeps for it as its state changes (Veer 0.13):</p>
+<ul>
+<li><strong><code>stateTime</code></strong> is how many seconds it has been in its current option, a <code>float</code>, counted as the frames go. It starts again at 0 whenever the state changes, and at 0 when the module is made. So "alert for 3 seconds, then angry" needs no timer of your own.</li>
+<li><strong><code>stateOrigin</code></strong> is the option it was in before its current one: <code>nothing</code> until its state first changes. In <code>enter Awake</code>, it's the option just left, so a guard can yawn only when it was asleep.</li>
+</ul>
+<pre class="code" data-lang="veer"><code><span class="vr-state">state</span> <span class="vr-state">Mood</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">Asleep</span><span class="vr-punct">,</span> <span class="vr-state">Awake</span> <span class="vr-punct">[</span><span class="vr-state">Alert</span><span class="vr-punct">,</span> <span class="vr-state">Angry</span><span class="vr-punct">]</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Guard</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-state">state</span><span class="vr-punct">:</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Asleep</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">wake</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-state">state</span><span class="vr-punct">:</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Awake</span><span class="vr-punct">.</span><span class="vr-state">Alert</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">update</span> <span class="vr-state">Awake</span><span class="vr-punct">.</span><span class="vr-state">Alert</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">is</span> stateTime <span class="vr-punct">&gt;=</span> <span class="vr-value">1</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+            <span class="vr-state">state</span><span class="vr-punct">:</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Awake</span><span class="vr-punct">.</span><span class="vr-state">Angry</span><span class="vr-punct">;</span>    <span class="vr-comment">-- alert for a second, then angry</span>
+        <span class="vr-punct">}</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">enter</span> <span class="vr-state">Awake</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">is</span> stateOrigin <span class="vr-punct">==</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Asleep</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+            print<span class="vr-punct">(</span><span class="vr-value">"*yawn*"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-punct">}</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">enter</span> <span class="vr-state">Awake</span><span class="vr-punct">.</span><span class="vr-state">Angry</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"Angry, after being </span><span class="vr-punct">{</span>stateOrigin<span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-flow">quit</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Guard</span> guard<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Guard</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>guard<span class="vr-punct">.</span>stateOrigin<span class="vr-punct">,</span> guard<span class="vr-punct">.</span>stateTime<span class="vr-punct">)</span><span class="vr-punct">;</span>
+guard<span class="vr-punct">.</span>wake<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>nothing 0.0
+*yawn*
+Angry, after being Awake.Alert</code></pre>
+<ul>
+<li><strong>They're read like <code>state</code>:</strong> on their own inside the module's code, and from outside with a dot (<code>guard.stateTime</code>). They work in <code>check</code>, <code>is</code>, a one-line check, <code>update</code>, <code>enter</code> and <code>exit</code>, and <code>stateOrigin</code> works with groups: <code>stateOrigin in Mood.Awake</code>.</li>
+<li><strong>Setting the option it's already in isn't a change:</strong> <code>stateTime</code> keeps counting and <code>stateOrigin</code> stays, just as no <code>exit</code> or <code>enter</code> runs.</li>
+<li>When the state changes, it's changed first, then the <code>exit</code>s run, then the <code>enter</code>s: so in <code>exit Asleep</code>, <code>stateOrigin</code> is already <code>Asleep</code>.</li>
+<li><strong>They can't be given a value,</strong> and a field or method of your own can't use either name:</li>
+</ul>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-state">state</span> <span class="vr-state">Mood</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">Calm</span><span class="vr-punct">,</span> <span class="vr-state">Angry</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-state">state</span><span class="vr-punct">:</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Calm</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Goblin</span> g<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">;</span>
+g<span class="vr-punct">.</span>stateTime<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 10: `g.stateTime` is kept by Veer: how many seconds `Goblin` has been in its state's option, counted as the frames go and started again at 0 when its state changes. It can't be given a value. To keep a value of your own, give `Goblin` a field: `float waited: 0;`.
+Nothing was run.</code></pre>
+</section>
+
 <section id="events">
 <h3>Events: event, send, link and unlink</h3>
 <p>A module can tell others that something happened: an <strong>event</strong>. It declares its events with <code>event</code>, and tells with <code>send</code>. Who hears it is set up with <code>link</code>, which connects one module's event to another module's method; <code>unlink</code> cuts that connection.</p>
@@ -2523,6 +2657,7 @@ print<span class="vr-punct">(</span>glass<span class="vr-punct">)</span><span cl
 <tr><td><code>Random.float()</code></td><td>A number from 0 up to 1</td></tr>
 <tr><td><code>Random.chance(0.25)</code></td><td><code>true</code> one time in four</td></tr>
 <tr><td><code>Random.pick(loot)</code></td><td>One item from an array</td></tr>
+<tr><td><code>Random.weighted(["sword": 1, "apple": 5])</code></td><td>One key of an array of numbers, each as likely as its number says: here an apple five times as often as a sword</td></tr>
 <tr><td><code>Random.direction()</code></td><td>A direction, length 1</td></tr>
 <tr><td><code>Random.seed(42);</code></td><td>Makes the random numbers from here on repeat, the same every run</td></tr>
 </tbody>
@@ -2544,6 +2679,15 @@ print<span class="vr-punct">(</span><span class="vr-class">Random</span><span cl
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>2 6 5
 2 6 5</code></pre>
+<p><strong><code>Random.weighted</code></strong> (Veer 0.13) picks a key, so it goes into a variable of the keys' type. A number of 0 is never picked, and a number below 0 is a mistake (or stops the program, when it's worked out as the program runs). With nothing to pick from (an empty array, or every number 0), it gives <code>nothing</code>.</p>
+<pre class="code" data-lang="veer"><code><span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-type">int</span><span class="vr-punct">)</span> loot<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-value">"sword"</span><span class="vr-punct">:</span> <span class="vr-value">1</span><span class="vr-punct">,</span> <span class="vr-value">"apple"</span><span class="vr-punct">:</span> <span class="vr-value">5</span><span class="vr-punct">,</span> <span class="vr-value">"rock"</span><span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+<span class="vr-class">Random</span><span class="vr-punct">.</span>seed<span class="vr-punct">(</span><span class="vr-value">3</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-type">string</span> item<span class="vr-punct">:</span> <span class="vr-class">Random</span><span class="vr-punct">.</span>weighted<span class="vr-punct">(</span>loot<span class="vr-punct">)</span><span class="vr-punct">;</span>    <span class="vr-comment">-- an apple five times as often as a sword; never a rock</span>
+print<span class="vr-punct">(</span>item<span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-class">Random</span><span class="vr-punct">.</span>weighted<span class="vr-punct">(</span><span class="vr-punct">[</span><span class="vr-value">"rock"</span><span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">]</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>apple
+nothing</code></pre>
 </section>
 </section>
 
@@ -2776,6 +2920,7 @@ Run!</code></pre>
 <tr><td><code>veer run main.vr</code></td><td>Checks the program, then runs it in real time until nothing is left to happen</td></tr>
 <tr><td><code>veer run --step 0.016 main.vr</code></td><td>Every frame lasts exactly 0.016 seconds, without waiting, so a run repeats exactly</td></tr>
 <tr><td><code>veer run --frames 600 main.vr</code></td><td>Stops after 600 frames at most</td></tr>
+<tr><td><code>veer run --debug main.vr</code></td><td>Runs it for a debugger, such as Ledger's, which can pause it and look at its values (Veer 0.15; see <a href="#debugging">Debugging</a>)</td></tr>
 <tr><td><code>veer check main.vr</code></td><td>Only looks for mistakes, without running; hints come after them</td></tr>
 <tr><td><code>veer check --json main.vr</code></td><td>The same, written for editors such as Ledger (each entry says whether it's a mistake or a hint)</td></tr>
 <tr><td><code>veer test hero.vr</code></td><td>Runs the tests in a file</td></tr>
@@ -2804,10 +2949,27 @@ Run!</code></pre>
 <tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>; on Veer's own tools, how they're written and what they do</td></tr>
 <tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has, after <code>scores.</code> the array tools</td></tr>
 <tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving)</td></tr>
+<tr><td>Debug: pause at a line and look at the values</td><td><kbd>F9</kbd> sets a breakpoint, <kbd>Shift</kbd>+<kbd>F9</kbd> starts (see <a href="#debugging">Debugging</a>)</td></tr>
 <tr><td>Install or update Veer</td><td>Settings › Veer</td></tr>
 </tbody>
 </table>
-<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
+<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer, and debugging Veer 0.15 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
+</section>
+
+<section id="debugging">
+<h3>Debugging</h3>
+<p>When a program does something you didn't expect, <code>print</code> is one way to find out why. A <strong>debugger</strong> is the other: it pauses the program at a line you choose (a <strong>breakpoint</strong>), shows every value there as it is at that moment, and goes on a line at a time, so you can watch the program do what it does. Ledger has one for Veer (Veer 0.15 or newer):</p>
+<ol>
+<li>Click to the left of a line's number, or put the cursor on the line and press <kbd>F9</kbd>: a red dot is the breakpoint. On a blank line or a comment it moves down to the next line with code, since that's where the program can stop.</li>
+<li>Press <kbd>Shift</kbd>+<kbd>F9</kbd>. The project's <code>main.vr</code> runs, and pauses when it reaches the breakpoint: the line is marked, and the <strong>Debug</strong> view shows the values. <strong>variables</strong> are the ones the code can see there, <strong>this</strong> is the module's own state and fields (with <code>stateTime</code> and <code>stateOrigin</code>), and <strong>top</strong> is what's made at the top of the file. Click a module or an array to open it; a big array opens a range at a time.</li>
+<li>Go on: <kbd>F10</kbd> runs the next line (stepping over the methods it calls), <kbd>F11</kbd> steps into a method being called, <kbd>Shift</kbd>+<kbd>F11</kbd> runs until the method has finished, and <kbd>F5</kbd> runs on to the next breakpoint. <kbd>Shift</kbd>+<kbd>F5</kbd> stops.</li>
+</ol>
+<ul>
+<li><strong>The call stack</strong> shows how the program got there: <code>Goblin.hit</code>, called from <code>the top of the file</code>. Click a line of it to see the values there.</li>
+<li><strong>Problems pause it too.</strong> When a problem is about to stop a piece of code (a value is <code>nothing</code> where it can't be, say), the program pauses on that line first, with the message, so you can see what led to it. Settings › Debugging › Pause on exceptions set to Never turns that off.</li>
+<li><strong>Waiting code:</strong> stepping over a <code>wait</code> or an <code>await</code> lets the game go on until that code goes on; meanwhile Ledger says it's waiting for the code to continue.</li>
+<li>What the program prints goes to the output, as when it's run with <kbd>F5</kbd>. Veer can't work out sums or calls while paused yet: point at a name to see its value.</li>
+</ul>
 </section>
 </section>
 

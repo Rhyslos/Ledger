@@ -1,0 +1,9 @@
+import Goblin from "enemies";
+
+-- a breakpoint on a comment goes to the next line with code
+Goblin g: new Goblin;
+Array(int) big: [];
+loop (int i in 0..99999) { big.add(i); }
+g.hit();
+print("done", big.count());
+end

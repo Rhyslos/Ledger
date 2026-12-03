@@ -406,7 +406,8 @@ export function settingsHtml() {
     <section aria-labelledby="sDbg"><h2 id="sDbg">Debugging</h2>
       ${row("Rust debugger", text("sDbgRs", "debugRust", "Downloaded codelldb") + `<div class="tool">${found(tools.lldb, "Not installed yet.")}</div><div class="bar"><button class="btn" data-act="dbg-install-rust">Download codelldb</button></div>`, "Leave empty to use the one Ledger downloads (about 40 MB, from github.com/vadimcn/codelldb).", "sDbgRs")}
       ${row("C# and Godot debugger", text("sDbgCs", "debugCsharp", "Downloaded netcoredbg") + `<div class="tool">${found(tools.netcoredbg, "Not installed yet.")}</div><div class="bar"><button class="btn" data-act="dbg-install-csharp">Download netcoredbg</button></div>`, "Leave empty to use the one Ledger downloads (about 10 MB, from github.com/Samsung/netcoredbg).", "sDbgCs")}
-      ${row("Pause on exceptions", select("sDbgBreak", "debugBreakOn", [["unhandled", "When nothing catches them (and on Rust panics)"], ["all", "Whenever one is thrown"], ["never", "Never"]]), "While debugging. Also in the command palette: Debug: pause on exceptions.", "sDbgBreak")}
+      ${row("Pause on exceptions", select("sDbgBreak", "debugBreakOn", [["unhandled", "When nothing catches them (and on Rust panics and Veer problems)"], ["all", "Whenever one is thrown"], ["never", "Never"]]), "While debugging. Also in the command palette: Debug: pause on exceptions. Veer pauses on a problem that's about to stop a piece of code (one a try doesn't catch), unless this is Never; then the problem only shows in the output, as with Run.", "sDbgBreak")}
+      ${row("Veer debugger", '<div class="tool">Veer debugs its own files: <code>veer run --debug</code>, in Veer 0.15 or newer (Settings › Veer). Nothing else to install.</div>', "")}
     </section>
 
     <section aria-labelledby="sRust"><h2 id="sRust">Rust</h2>
