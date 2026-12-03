@@ -1,0 +1,339 @@
+// What `veer info` says about a Veer program (Veer 0.14 and newer), and the smart editing Ledger
+// builds on it: go to definition, rename everywhere, a name's type on hover, and suggestions that
+// know a value's type. `veer format --stdin` mistakes are read here too.
+//
+// Everything here works on the JSON alone (its shape is Veer's docs/editor-json.md), so it can be
+// tested without Ledger; veernav.js runs veer and wires it into the editor.
+//
+// Lines and columns are counted from 1, as Veer writes them, and a column counts letters, not the
+// UTF-16 units the editor counts in: unitCol and letterCol turn one into the other.
+
+/** The first Veer with `veer info` and `veer format`. */
+export const VEER_SMART_FROM = "0.14.0";
+/** What an older Veer gets when asked for one of these. */
+export const VEER_UPDATE = "Update Veer in Settings › Veer to use this: going to a definition, renaming, types on hover, suggestions after a dot and Format need Veer 0.14 or newer.";
+
+// Veer's own words, which can't be names (Veer's src/words.rs), and the names Veer keeps for a
+// module with a state of its own.
+export const VEER_WORDS = new Set(`int bigInt float bool string Array key Timer Cooldown Task Grid Vector2 Vector3 Rotation
+  Colour Color true false nothing delta dt print end lock is then or not check when state loop stop skip return in by
+  either module assembly has method new like destroy data attach update enter exit event send link unlink async await
+  wait after every all first tween over ease try error assert test export import from init quit strict Maths Random
+  Save Ease`.split(/\s+/).filter(Boolean));
+const KEPT = new Set(["state", "stateTime", "stateOrigin"]);
+
+/** Whether a word is a name Veer allows: letters (a to z), digits and _, not starting with a digit. */
+export const isVeerName = (s) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(String(s ?? ""));
+
+const slash = (f) => String(f ?? "").replace(/\\/g, "/").replace(/^\.\//, "");
+
+/**
+ * `veer info`'s JSON, checked and tidied: { format, veer, file, files, definitions, uses, mistakes,
+ * tools }, with file names using /. Gives null when the text isn't that JSON (an older Veer, or it
+ * couldn't run), or when its "format" is one Ledger doesn't know.
+ */
+export function parseVeerInfo(text) {
+  const s = String(text ?? "");
+  const at = s.indexOf("{");
+  if (at < 0) return null;
+  let j;
+  try { j = JSON.parse(s.slice(at, s.lastIndexOf("}") + 1)); } catch { return null; }
+  if (!j || typeof j !== "object" || j.format !== 1 || !Array.isArray(j.definitions) || !Array.isArray(j.uses)) return null;
+  const definitions = j.definitions.filter((d) => d && typeof d.name === "string" && typeof d.file === "string")
+    .map((d) => ({ ...d, file: slash(d.file), visible: d.visible ? { ...d.visible, file: slash(d.visible.file) } : null, members: Array.isArray(d.members) ? d.members : undefined }));
+  const byId = new Map(definitions.map((d) => [d.id, d]));
+  const uses = j.uses.filter((u) => u && typeof u.file === "string" && byId.has(u.definition)).map((u) => ({ ...u, file: slash(u.file) }));
+  const tools = (Array.isArray(j.tools) ? j.tools : []).filter((t) => t && typeof t.name === "string" && typeof t.type === "string");
+  const mistakes = (Array.isArray(j.mistakes) ? j.mistakes : []).filter((m) => m && typeof m.message === "string").map((m) => ({ ...m, file: slash(m.file) }));
+  return { format: 1, veer: String(j.veer ?? ""), file: slash(j.file), files: (Array.isArray(j.files) ? j.files : []).map(slash), definitions, byId, uses, mistakes, tools };
+}
+
+/** Whether the veer command's words say it doesn't have this command (an older Veer). */
+export const isOldVeerAnswer = (text) => /doesn't know that command|doesn't know `--stdin`|doesn't know `info`|doesn't know `format`/i.test(String(text ?? ""));
+
+// ----- columns: Veer counts letters, the editor counts UTF-16 units -----
+
+/** The editor's column (from 0, in UTF-16 units) of Veer's column `col` (from 1, in letters) on `line`. */
+export function unitCol(line, col) {
+  let units = 0, letters = 1;
+  for (const ch of String(line ?? "")) {
+    if (letters >= col) break;
+    units += ch.length;
+    letters++;
+  }
+  return units + Math.max(0, col - letters);
+}
+/** Veer's column (from 1, in letters) of the editor's column `units` (from 0) on `line`. */
+export function letterCol(line, units) {
+  return [...String(line ?? "").slice(0, units)].length + 1;
+}
+
+// ----- finding names -----
+
+const covers = (x, line, col) => x.line === line && col >= x.column && col <= x.column + x.length;
+const defSpot = (d) => ({ file: d.file, line: d.line, column: d.column, length: (d.endColumn ?? d.column + d.name.length) - d.column });
+
+/**
+ * The name at a place in a file (line and column from 1, column in letters; the place just after
+ * a name counts too): { def, spot, isDefinition }, or null when nothing Veer knows is there.
+ */
+export function nameAt(info, file, line, col) {
+  if (!info) return null;
+  file = slash(file);
+  for (const d of info.definitions) {
+    const s = defSpot(d);
+    if (s.file === file && covers(s, line, col)) return { def: d, spot: s, isDefinition: true };
+  }
+  for (const u of info.uses) if (u.file === file && covers(u, line, col)) return { def: info.byId.get(u.definition), spot: u, isDefinition: false };
+  return null;
+}
+
+/** A definition's key, the same across two runs of veer info (ids aren't): where its name is written. */
+export const defKey = (d) => `${d.file}:${d.line}:${d.column}:${d.name}`;
+/** The same definition in another run's info, or null. */
+export const sameDef = (info, d) => info?.definitions.find((x) => defKey(x) === defKey(d)) ?? null;
+
+/** Every place a definition's name is written: its definition and its uses, in each run given, once each. */
+export function placesOf(infos, def) {
+  const out = new Map();
+  for (const info of infos) {
+    const d = info && sameDef(info, def);
+    if (!d) continue;
+    const s = defSpot(d);
+    out.set(`${s.file}:${s.line}:${s.column}`, s);
+    for (const u of info.uses) if (u.definition === d.id) out.set(`${u.file}:${u.line}:${u.column}`, { file: u.file, line: u.line, column: u.column, length: u.length });
+  }
+  return [...out.values()].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line || a.column - b.column));
+}
+
+/** Whether a name can be used from another file: it's exported, or it belongs to something exported. */
+export function usedElsewhere(info, def) {
+  for (let d = def, i = 0; d && i < 16; d = info.byId.get(d.inside), i++) if (d.exported) return true;
+  return false;
+}
+
+// ----- what a name is -----
+
+/** "hp — field, int": the name, what it is, and its type (left out when it says no more than the kind). */
+export function describe(def) {
+  const type = String(def.type ?? "");
+  const shown = !type || type === def.kind ? "" : `, ${type}`;
+  return `${def.kind === "option" && def.path ? def.path : def.name} — ${def.kind}${shown}`;
+}
+
+/** Where a definition is and what it belongs to, in words: "Goblin's, in enemies.vr, line 3". */
+export function whereIs(info, def) {
+  const owner = def.inside != null ? info.byId.get(def.inside) : null;
+  return `${owner ? `${owner.name}'s, in ` : "In "}${def.file}, line ${def.line}`;
+}
+
+/** The Markdown shown on hover and on Ctrl K for a name a program defines. */
+export function definitionMarkdown(info, def) {
+  return `\`${describe(def)}\`\n\n${whereIs(info, def)}${def.exported ? " (exported)" : ""}${def.locked ? " (locked: can't be given a new value)" : ""}`;
+}
+/** The Markdown for one of Veer's ready-made tools: its signature and short help. */
+export function toolMarkdown(tool) {
+  return "```veer\n" + tool.signature + "\n```\n\n" + (tool.help ? tool.help[0].toUpperCase() + tool.help.slice(1) + "." : "") + `\n\n*Veer's own tool, on ${tool.box ? tool.type : `any ${tool.type}`}.*`;
+}
+
+// ----- what follows a dot -----
+
+/** The type a value's type is used as for its tools: Array(int) and Array(Goblin) → Array, Grid(int) → Grid. */
+export function typeBase(type) {
+  const t = String(type ?? "").trim();
+  if (!t || /^(async\s+)?method\b|^event\b/.test(t)) return "";
+  return /^[A-Za-z_]\w*/.exec(t)?.[0] ?? "";
+}
+
+/** The definitions named `name` that can be used by name alone at this line of this file, the nearest first. */
+function inScope(info, file, line, name) {
+  const here = info.definitions.filter((d) => d.name === name && d.visible && d.visible.file === file && d.visible.from <= line && line <= d.visible.to)
+    .sort((a, b) => (a.visible.to - a.visible.from) - (b.visible.to - b.visible.from));
+  if (here.length) return here;
+  // Something imported from another file: a module, a state, a data block or an exported name.
+  return info.definitions.filter((d) => d.name === name && d.inside == null && (d.exported || ["module", "assembly", "data", "state"].includes(d.kind)));
+}
+
+const HOLDS = new Set(["module", "assembly", "data", "state"]);
+/** What a value of this type has after its dot: a module's or data block's definition (with members), or null. */
+const typeDef = (info, type) => {
+  const base = typeBase(type);
+  return base && base === String(type).trim() ? info.definitions.find((d) => d.name === base && (d.kind === "module" || d.kind === "assembly" || d.kind === "data")) ?? null : null;
+};
+
+/**
+ * What a chain of names before a dot is (`goblin`, `goblin.pos`, `Maths`), at a line of a file:
+ * { members } for a module, assembly, data block or state (or a value of one), { tools, box } for
+ * one of Veer's types or tool boxes, or null when it isn't known. `first` is where the chain's
+ * first name is written ({ line, column }), so the very use there can be followed when the info
+ * is current.
+ */
+export function resolveChain(info, file, line, chain, first) {
+  if (!info || !chain.length) return null;
+  file = slash(file);
+  let d = first ? nameAt(info, file, first.line, first.column)?.def : null;
+  if (d && d.name !== chain[0]) d = null;
+  d ??= inScope(info, file, line, chain[0])[0] ?? null;
+  let cur;
+  if (d) cur = HOLDS.has(d.kind) ? { def: d } : { type: d.type };
+  else if (info.tools.some((t) => t.box && t.type === chain[0])) return chain.length === 1 ? { tools: info.tools.filter((t) => t.box && t.type === chain[0]), box: chain[0] } : null;
+  else return null;
+  // A state's options by their path: after Mood.Awake. come Awake's own options, Alert and Angry.
+  if (cur.def?.kind === "state" && chain.length > 1) {
+    const prefix = chain.slice(1).join(".") + ".";
+    const members = (cur.def.members ?? []).filter((m) => m.name.startsWith(prefix) && !m.name.slice(prefix.length).includes("."))
+      .map((m) => ({ ...m, name: m.name.slice(prefix.length) }));
+    return members.length ? { members, of: cur.def } : null;
+  }
+  for (const name of chain.slice(1)) {
+    let members;
+    if (cur.def) members = cur.def.members;
+    else members = typeDef(info, cur.type)?.members;
+    const m = members?.find((x) => x.name === name);
+    if (m) { cur = m.definition != null && HOLDS.has(info.byId.get(m.definition)?.kind) ? { def: info.byId.get(m.definition) } : { type: m.type }; continue; }
+    const base = typeBase(cur.type);
+    const tool = base && info.tools.find((t) => !t.box && t.type === base && t.name === name);
+    if (!tool || /^method\b/.test(tool.signature)) return null;
+    cur = { type: tool.signature.replace(new RegExp(`\\s*\\b${name}$`), "") }; // a value: "float x" → float
+  }
+  // Right after a state's name, only its top options: Mood. offers Calm and Awake, not Awake.Alert.
+  if (cur.def?.kind === "state") return { members: (cur.def.members ?? []).filter((m) => !m.name.includes(".")), of: cur.def };
+  if (cur.def) return { members: cur.def.members ?? [], of: cur.def };
+  const td = typeDef(info, cur.type);
+  if (td) return { members: td.members ?? [], of: td };
+  const base = typeBase(cur.type);
+  const tools = info.tools.filter((t) => !t.box && t.type === base);
+  return tools.length ? { tools, type: base } : null;
+}
+
+/** A method's values, by name, from its type or signature: "method int(int a, int b)" → ["a", "b"]. */
+export function paramNames(sig) {
+  const s = String(sig ?? "");
+  if (!/^(async\s+)?method\b/.test(s) || / or /.test(s)) return null;
+  // The values are in the last brackets at the top level.
+  let depth = 0, open = -1, last = null;
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "(") { if (depth++ === 0) open = i; }
+    else if (s[i] === ")" && --depth === 0) last = s.slice(open + 1, i);
+  }
+  if (last == null) return null;
+  const parts = [];
+  depth = 0;
+  let start = 0;
+  for (let i = 0; i <= last.length; i++) {
+    const c = last[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if ((c === "," && depth === 0) || i === last.length) { const p = last.slice(start, i).trim(); if (p) parts.push(p); start = i + 1; }
+  }
+  return parts.map((p) => /(\w+)\s*(?::.*)?$/.exec(p.replace(/\s*:.*$/, ""))?.[1] ?? "value");
+}
+
+/**
+ * Suggestions for what follows a dot: { label, detail, info, kind, insert } each, where insert is
+ * a snippet ("hit(${1:damage})") for methods and plain text for the rest.
+ */
+export function dotSuggestions(found) {
+  if (!found) return [];
+  const call = (name, sig) => {
+    const ps = paramNames(sig);
+    if (ps) return `${name}(${ps.map((p, i) => "${" + (i + 1) + ":" + p + "}").join(", ")})`;
+    return /^(async\s+)?method\b/.test(sig) ? `${name}(\${1})` : name;
+  };
+  if (found.members) {
+    return found.members.map((m) => ({
+      label: m.name, detail: m.type, kind: m.kind,
+      info: m.from && found.of && m.from !== found.of.name ? `From ${m.from}` : "",
+      insert: m.kind === "method" ? call(m.name, m.type) : m.name,
+    }));
+  }
+  return found.tools.map((t) => ({ label: t.name, detail: t.signature, kind: /^(async\s+)?method\b/.test(t.signature) ? "method" : "value", info: t.help, insert: call(t.name, t.signature) }));
+}
+
+/** The names a program defines that can be used by name alone at this line: for suggestions anywhere. */
+export function namesHere(info, file, line) {
+  if (!info) return [];
+  file = slash(file);
+  const seen = new Map();
+  for (const d of info.definitions) {
+    if (d.kind === "option" || d.kind === "value") continue; // reached with a dot: Mood.Calm, move.speed
+    const here = d.visible && d.visible.file === file && d.visible.from <= line && line <= d.visible.to;
+    const imported = d.inside == null && d.file !== file && info.uses.some((u) => u.file === file && u.definition === d.id);
+    if ((here || imported) && !seen.has(d.name)) seen.set(d.name, d);
+  }
+  return [...seen.values()];
+}
+
+/** The tool named `name` that follows this chain, for hovering `scores.find` or `Maths.sqrt`. */
+export function toolAfter(info, file, line, chain, name, first) {
+  const found = resolveChain(info, file, line, chain, first);
+  return found?.tools?.find((t) => t.name === name) ?? null;
+}
+
+// ----- renaming -----
+
+/**
+ * Why `def` can't be renamed to `to`, in plain words with a way forward, or "" when it can.
+ * `infos` are the runs of veer info that see it (the file's, and the project's main.vr's).
+ */
+export function renameProblem(infos, def, to) {
+  to = String(to ?? "");
+  if (!isVeerName(to)) return `\`${to}\` isn't a name Veer allows. A name is letters (a to z), digits and _, and starts with a letter or _, like \`bestScore\` or \`hp2\`.`;
+  if (VEER_WORDS.has(to)) return `\`${to}\` is one of Veer's own words, so it can't be a name. Give it another name, like \`my${to[0].toUpperCase()}${to.slice(1)}\`.`;
+  if (KEPT.has(to)) return `\`${to}\` is kept by Veer for every module with a state of its own, so it can't be a name. Give it another name, like \`my${to[0].toUpperCase()}${to.slice(1)}\`.`;
+  for (const info of infos) {
+    const d = info && sameDef(info, def);
+    if (!d) continue;
+    // Something else in the same module (its own or through like), data block or state.
+    for (const holder of info.definitions) {
+      if (!holder.members?.some((m) => m.definition === d.id)) continue;
+      const newPath = d.kind === "option" && d.path ? d.path.replace(/[^.]+$/, to) : to;
+      const other = holder.members.find((m) => m.name === newPath && m.definition !== d.id);
+      if (other) return `${holder.name} already has ${an(other.kind)} called \`${newPath}\`, so renaming ${def.name} to it would mix the two up. Pick another name.`;
+    }
+    // Something with that name that can be seen where this can.
+    const clash = info.definitions.find((e) => e.id !== d.id && e.name === to && overlaps(e, d, info));
+    if (clash) return `\`${to}\` is already ${an(clash.kind)} in ${clash.file}, line ${clash.line}, so renaming ${def.name} to it would mix the two up. Pick another name.`;
+  }
+  return "";
+}
+const an = (kind) => (/^[aeiou]/.test(kind) ? "an " : "a ") + kind;
+function overlaps(e, d, info) {
+  if (e.kind === "option" || d.kind === "option") return false; // options are checked within their state
+  // Members of different modules (or values of different methods) can share a name.
+  if (e.inside != null && d.inside != null && e.inside !== d.inside) return false;
+  const ev = e.visible, dv = d.visible;
+  if (!ev || !dv) return false;
+  if (ev.file === dv.file && ev.from <= dv.to && dv.from <= ev.to) return true;
+  // An exported name is seen in each file that uses it.
+  if (d.inside == null && e.inside == null && d.exported && info.uses.some((u) => u.definition === d.id && u.file === ev.file)) return true;
+  return false;
+}
+
+/**
+ * The places to change to rename `def` to `to`, by file: Map(file → [{ line, column, length }]),
+ * from every run given, once each.
+ */
+export function renamePlaces(infos, def) {
+  const byFile = new Map();
+  for (const p of placesOf(infos, def)) {
+    if (!byFile.has(p.file)) byFile.set(p.file, []);
+    byFile.get(p.file).push(p);
+  }
+  return byFile;
+}
+
+// ----- veer format --stdin -----
+
+/**
+ * The mistakes `veer format --stdin` writes when it leaves the code as it is:
+ * "(standard input), line 1: A `;` is missing…" → [{ line, message }], line from 1.
+ */
+export function parseFormatMistakes(text) {
+  const out = [];
+  for (const raw of String(text ?? "").replace(/\r/g, "").split("\n")) {
+    const m = /^(?:\(standard input\)|.+?\.vr), line (\d+)(?:, column (\d+))?: (.+)$/.exec(raw.trim());
+    if (m) out.push({ line: Math.max(1, +m[1]), column: m[2] ? Math.max(1, +m[2]) : 0, message: m[3] });
+  }
+  return out;
+}

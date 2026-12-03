@@ -1,0 +1,245 @@
+// How Ledger wires Veer's smart editing into the editor (src/veernav.js): F12, Shift F12, F2,
+// Ctrl K and hover, suggestions, and Format, driven through a stand-in for the rest of Ledger.
+// The first tests use a pretend veer (an older one, or none), so they run everywhere; the rest run
+// the real one when it can be found (VEER=path/to/veer npm test), on tests/fixtures/veer-project.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, writeFileSync, mkdtempSync, cpSync, rmSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { EditorState, ChangeSet, Text } from "@codemirror/state";
+import { CompletionContext } from "@codemirror/autocomplete";
+import { initVeerNav } from "../src/veernav.js";
+import { veerComplete, setVeerSmart, veerVersion, compareVersions } from "../src/veer.js";
+import { VEER_UPDATE } from "../src/veerinfo.js";
+
+const slash = (p) => String(p).replace(/\\/g, "/");
+const toOffset = (doc, pos) => doc.line(pos.line + 1).from + pos.character;
+
+/** A stand-in for Ledger: open buffers, the commands' answers, and what Ledger was asked to do. */
+function fakeLedger({ root, program = "veer", run, answers = {} }) {
+  const said = { toasts: [], opened: [], problems: new Map(), locations: null, edits: null, veerMissing: 0, saved: [] };
+  const S = { bufs: new Map(), root };
+  const app = {
+    S, said,
+    norm: slash, join: (a, b) => slash(join(a, b)), base: (p) => slash(p).split("/").pop(), isUnder: (p, r) => slash(p).startsWith(slash(r) + "/"),
+    esc: (s) => String(s), renderMd: (md) => md, pathToUri: (p) => "file://" + p,
+    bufListeners: [], activeHooks: [], saveHooks: [], settingHooks: [], extraExt: [],
+    get view() { return { state: S.bufs.get(app.active).state }; },
+    veerProgram: () => program,
+    veerProjectOf: async () => ({ root, main: join(root, "main.vr").replace(/\\/g, "/") }),
+    haveVeer: async () => { said.veerMissing++; return false; },
+    toast: (m) => said.toasts.push(m),
+    promptText: async () => answers.name,
+    choose: async (head, opts) => { said.asked = head; return answers.choose ?? opts[0]; },
+    openFile: async (path, at) => said.opened.push({ path, at }),
+    showLocations: async (heading, locs) => { said.locations = { heading, locs }; },
+    setProblems: (source, map) => said.problems.set(source, map),
+    async save(p) {
+      const b = S.bufs.get(p);
+      writeFileSync(p, b.state.doc.toString());
+      b.dirty = false;
+      said.saved.push(p);
+      for (const h of app.saveHooks) h(p, b);
+      return true;
+    },
+    async applyWorkspaceEdit(we) {
+      said.edits = we;
+      for (const [uri, edits] of Object.entries(we.changes)) {
+        const p = uri.replace("file://", ""), b = S.bufs.get(p);
+        const doc = b ? b.state.doc : Text.of(readFileSync(p, "utf8").split("\n"));
+        const cs = ChangeSet.of(edits.map((e) => ({ from: toOffset(doc, e.range.start), to: toOffset(doc, e.range.end), insert: e.newText })), doc.length);
+        if (b) { b.state = b.state.update({ changes: cs }).state; b.dirty = true; b.undoSteps = (b.undoSteps || 0) + 1; }
+        else writeFileSync(p, cs.apply(doc).toString());
+      }
+      return Object.keys(we.changes).length;
+    },
+    async invoke(cmd, a) {
+      if (cmd === "tool_info") return program ? program : null;
+      if (cmd === "read_file") return readFileSync(a.path, "utf8");
+      if (cmd === "run_capture") return run(a);
+      throw new Error("not here: " + cmd);
+    },
+    open(path, text) {
+      path = slash(path);
+      S.bufs.set(path, { lang: "veer", virtual: false, dirty: false, state: EditorState.create({ doc: text ?? readFileSync(path, "utf8") }) });
+      app.active = path;
+      return path;
+    },
+    type(path, text) { const b = S.bufs.get(path); b.state = EditorState.create({ doc: text }); b.dirty = true; },
+  };
+  const formatters = [];
+  app.nav = initVeerNav(app, formatters);
+  app.formatter = (path) => formatters.map((f) => f(path, S.bufs.get(path))).find(Boolean);
+  return app;
+}
+const posOf = (doc, line, col) => doc.line(line).from + col - 1;
+
+// ---------- an older Veer, or none ----------
+const oldVeer = (a) => (a.args[0] === "--version" ? { code: 0, out: "Veer 0.12.0\n", err: "" } : { code: 2, out: "", err: "Veer doesn't know that command.\n" });
+
+test("an older Veer: F12, F2, Ctrl K and Format say to update it, and nothing changes", async () => {
+  const ran = [];
+  const app = fakeLedger({ root: "/p", run: (a) => { ran.push(a.args[0]); return oldVeer(a); }, answers: { name: "x" } });
+  const path = app.open("/p/main.vr", "int hp: 3;\nprint(hp);\nend\n");
+  await app.nav.definition(path, 13);
+  await app.nav.rename(path, 13);
+  assert.equal(await app.nav.info(path, 13), null, "it has said why");
+  assert.equal(await app.formatter(path)("int  hp:3;\nend\n"), null, "the text is never replaced");
+  assert.ok(app.said.toasts.length >= 4);
+  assert.ok(app.said.toasts.every((t) => t === VEER_UPDATE), app.said.toasts.join("\n"));
+  assert.ok(!ran.includes("info") && !ran.includes("format"), "an old Veer isn't asked for what it doesn't have");
+  assert.equal(app.said.opened.length, 0);
+});
+
+test("an older Veer: hover and suggestions stay quiet, and Maths. still offers what's in it", async () => {
+  const app = fakeLedger({ root: "/p", run: oldVeer });
+  const path = app.open("/p/main.vr", "print(Maths.sq");
+  const ctx = new CompletionContext(app.S.bufs.get(path).state, 14, false);
+  const r = await veerComplete(ctx);
+  assert.ok(r.options.some((o) => o.label === "sqrt"));
+  assert.deepEqual(app.said.toasts, []);
+  setVeerSmart(null);
+});
+
+test("no Veer at all: the command says how to get it (Settings › Veer)", async () => {
+  const app = fakeLedger({ root: "/p", program: "", run: () => { throw new Error("no veer"); } });
+  const path = app.open("/p/main.vr", "end\n");
+  await app.nav.definition(path, 0);
+  assert.equal(app.said.veerMissing, 1);
+  // Format on save doesn't stop every save with a question: a note is enough.
+  assert.equal(await app.formatter(path)("end\n", { onSave: true }), null);
+  assert.equal(app.said.veerMissing, 1);
+  assert.match(app.said.toasts.at(-1), /aren't formatted on save: Ledger can't find Veer/);
+  setVeerSmart(null);
+});
+
+test("a Veer that says it has no info command after all is treated as an older one", async () => {
+  const app = fakeLedger({ root: "/p", run: (a) => (a.args[0] === "--version" ? { code: 0, out: "Veer 0.14.0-beta.0\n", err: "" } : { code: 2, out: "", err: "Veer doesn't know that command.\n" }) });
+  const path = app.open("/p/main.vr", "end\n");
+  await app.nav.definition(path, 0);
+  await app.nav.definition(path, 0);
+  assert.equal(app.said.toasts.at(-1), VEER_UPDATE);
+  setVeerSmart(null);
+});
+
+// ---------- with veer itself ----------
+const VEER = process.env.VEER || "veer";
+const version = veerVersion(spawnSync(VEER, ["--version"], { encoding: "utf8" }).stdout || "");
+const skip = version && compareVersions(version, "0.14.0") >= 0 ? false : "Veer 0.14 or newer isn't installed here (set VEER to its path to run this)";
+const realRun = (calls) => (a) => {
+  calls?.push(a.args.join(" "));
+  const r = spawnSync(a.program, a.args, { cwd: a.cwd === "." ? tmpdir() : a.cwd, input: a.input ?? "", encoding: "utf8" });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+};
+function withProject(fn) {
+  return async () => {
+    const d = slash(mkdtempSync(join(tmpdir(), "ledger-veernav-")));
+    cpSync(new URL("./fixtures/veer-project/", import.meta.url), d, { recursive: true });
+    try { await fn(d); } finally { rmSync(d, { recursive: true, force: true }); setVeerSmart(null); }
+  };
+}
+
+test("with veer: F12 on goblin.hp opens enemies.vr at hp's definition", { skip }, withProject(async (d) => {
+  const app = fakeLedger({ root: d, program: VEER, run: realRun() });
+  const path = app.open(`${d}/main.vr`);
+  await app.nav.definition(path, posOf(app.S.bufs.get(path).state.doc, 12, 27));
+  assert.deepEqual(app.said.opened, [{ path: `${d}/enemies.vr`, at: { line: 4, character: 12 } }]);
+  // On Veer's own tool there's nothing to open, and it says why.
+  await app.nav.definition(path, posOf(app.S.bufs.get(path).state.doc, 13, 40));
+  assert.match(app.said.toasts.at(-1), /count is one of Veer's own tools/);
+}));
+
+test("with veer: hover and Ctrl K show the kind and type, or a tool's signature and help, from the unsaved text", { skip }, withProject(async (d) => {
+  const app = fakeLedger({ root: d, program: VEER, run: realRun() });
+  const path = app.open(`${d}/main.vr`);
+  app.type(path, "-- typed, not saved\n" + app.S.bufs.get(path).state.doc.toString());
+  const doc = app.S.bufs.get(path).state.doc;
+  assert.match(await app.nav.info(path, posOf(doc, 13, 27)), /^`hp — field, int`\n\nGoblin's, in enemies.vr, line 5/);
+  assert.match(await app.nav.info(path, posOf(doc, 14, 22)), /method float sqrt\(float x\)/);
+  assert.match(await app.nav.info(path, posOf(doc, 4, 6)), /^`score — variable, int`/);
+}));
+
+test("with veer: suggestions after goblin., scores. and Maths. know the type", { skip }, withProject(async (d) => {
+  const app = fakeLedger({ root: d, program: VEER, run: realRun() });
+  const path = app.open(`${d}/main.vr`);
+  const base = app.S.bufs.get(path).state.doc.toString().replace(/end\n$/, "");
+  const at = async (tail) => {
+    app.type(path, base + tail);
+    const st = app.S.bufs.get(path).state;
+    return (await veerComplete(new CompletionContext(st, base.length + tail.length, false)))?.options.map((o) => o.label) ?? [];
+  };
+  assert.deepEqual(await at("goblin."), ["hp", "at", "hit", "state", "stateTime", "stateOrigin"]);
+  const arr = await at("scores.");
+  assert.ok(arr.includes("find") && arr.includes("sortBy") && !arr.includes("sqrt"), arr.join(" "));
+  const maths = await at("Maths.");
+  assert.ok(maths.includes("sqrt") && maths.includes("noise") && maths.includes("pi"), maths.join(" "));
+  assert.ok((await at("goblin.at.")).includes("length"));
+  assert.ok((await at("sco")).includes("scores"), "the program's own names come with Veer's words");
+}));
+
+test("with veer: Shift F12 lists every place hp is written, in both files", { skip }, withProject(async (d) => {
+  const app = fakeLedger({ root: d, program: VEER, run: realRun() });
+  const path = app.open(`${d}/enemies.vr`);
+  await app.nav.references(path, posOf(app.S.bufs.get(path).state.doc, 5, 14));
+  const locs = app.said.locations.locs.map((l) => `${app.base(l.path)}:${l.range.start.line + 1}:${l.range.start.character + 1}`).sort();
+  assert.deepEqual(locs, ["enemies.vr:10:9", "enemies.vr:5:13", "main.vr:10:29", "main.vr:12:26"]);
+}));
+
+test("with veer: F2 renames everywhere, saving the other files first, and the program prints the same", { skip }, withProject(async (d) => {
+  const calls = [];
+  const app = fakeLedger({ root: d, program: VEER, run: realRun(calls), answers: { name: "health" } });
+  const before = spawnSync(VEER, ["run", "main.vr"], { cwd: d, encoding: "utf8" }).stdout;
+  const main = app.open(`${d}/main.vr`);
+  app.type(main, "-- unsaved\n" + app.S.bufs.get(main).state.doc.toString());
+  const path = app.open(`${d}/enemies.vr`);
+  await app.nav.rename(path, posOf(app.S.bufs.get(path).state.doc, 5, 14));
+  assert.match(app.said.asked, /Save main.vr first\?/);
+  assert.deepEqual(app.said.saved, [main]);
+  assert.match(app.said.toasts.at(-1), /Renamed hp to health: 4 places in 2 files/);
+  assert.equal(app.S.bufs.get(main).undoSteps, 1, "one undoable change per file");
+  assert.equal(app.S.bufs.get(path).undoSteps, 1);
+  for (const p of [main, path]) writeFileSync(p, app.S.bufs.get(p).state.doc.toString());
+  assert.equal(spawnSync(VEER, ["run", "main.vr"], { cwd: d, encoding: "utf8" }).stdout, before);
+  assert.ok(!readFileSync(path, "utf8").includes("hp"));
+  assert.ok(calls.some((c) => c.startsWith("info --stdin enemies.vr")), "the open file's text goes in on stdin");
+  assert.ok(calls.includes("info main.vr"), "and main.vr is asked, for the files that import it");
+}));
+
+test("with veer: F2 refuses a name Veer doesn't allow, or one already used, and changes nothing", { skip }, withProject(async (d) => {
+  for (const [name, why] of [["2hp", /isn't a name Veer allows/], ["loop", /one of Veer's own words/], ["at", /Goblin already has a field called at/]]) {
+    const app = fakeLedger({ root: d, program: VEER, run: realRun(), answers: { name } });
+    const path = app.open(`${d}/enemies.vr`);
+    await app.nav.rename(path, posOf(app.S.bufs.get(path).state.doc, 5, 14));
+    assert.match(app.said.toasts.at(-1), why);
+    assert.equal(app.said.edits, null);
+  }
+}));
+
+test("with veer: a local name renames without asking to save anything", { skip }, withProject(async (d) => {
+  const app = fakeLedger({ root: d, program: VEER, run: realRun(), answers: { name: "first2" } });
+  const path = app.open(`${d}/main.vr`);
+  app.type(path, app.S.bufs.get(path).state.doc.toString().replace("return a + b;", "return a + b + 0;"));
+  await app.nav.rename(path, posOf(app.S.bufs.get(path).state.doc, 7, 12));
+  assert.equal(app.said.asked, undefined);
+  assert.match(app.S.bufs.get(path).state.doc.toString(), /method int add\(int first2, int b\) \{\n    return first2 \+ b \+ 0;/);
+}));
+
+test("with veer: Format lays the unsaved text out, and with mistakes leaves it and shows them", { skip }, withProject(async (d) => {
+  const app = fakeLedger({ root: d, program: VEER, run: realRun() });
+  const path = app.open(`${d}/main.vr`);
+  const fmt = app.formatter(path);
+  assert.equal(await fmt("int  x:1;\nprint( x );\nend\n"), "int x: 1;\nprint(x);\nend\n");
+  app.type(path, "int  x:1\nprint( x );\nend\n");
+  assert.equal(await fmt("int  x:1\nprint( x );\nend\n"), null);
+  const shown = app.said.problems.get("veer format").get(path);
+  assert.equal(shown.length, 1);
+  assert.equal(shown[0].range.start.line, 0);
+  assert.match(shown[0].message, /A `;` is missing/);
+  assert.match(app.said.toasts.at(-1), /left main.vr as it is: it has 1 mistake/);
+  // Saving clears them: the check on save speaks for the file then.
+  app.saveHooks.forEach((h) => h(path, app.S.bufs.get(path)));
+  assert.equal(app.said.problems.get("veer format").size, 0);
+  assert.ok(existsSync(path));
+}));

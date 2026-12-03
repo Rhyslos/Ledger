@@ -1,0 +1,15 @@
+import Goblin, Mood from "enemies";
+
+int score: 0;
+Array(int) scores: [1, 2, 3];
+
+method int add(int a, int b) {
+    return a + b;
+}
+
+Goblin goblin: new Goblin { hp: 3 };
+goblin.hit(2);
+score: add(score, goblin.hp);
+print(score, Maths.sqrt(16), scores.count());
+print(goblin.state == Mood.Awake.Alert);
+end

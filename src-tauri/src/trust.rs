@@ -29,8 +29,9 @@ pub fn safe_program(program: &str, args: &[String]) -> bool {
     match stem.as_str() {
         // Lust's checker and translators only read the program (Lust has no build scripts or macros).
         "lust" => matches!(first, "check" | "lua" | "rust"),
-        // Veer's checker only reads the program; run and test run it.
-        "veer" => matches!(first, "check" | "--version"),
+        // Veer's checker and `veer info` only read the program; run and test run it. `veer format`
+        // writes files, except as `format --stdin`, which only turns the text it's given into text.
+        "veer" => matches!(first, "check" | "info" | "--version") || (args.len() == 2 && first == "format" && args[1] == "--stdin"),
         "dotnet" => first == "--list-sdks" || first == "--version",
         // Formatting text Ledger hands it (stdin to stdout): rustfmt runs none of the project's
         // code, only reads rustfmt.toml. Only that exact form.
@@ -198,6 +199,10 @@ mod tests {
         assert!(safe_program("C:/Users/me/AppData/Local/Ledger/veer/veer.exe", &a(&["check", "--json", "main.vr"])));
         assert!(!safe_program("veer", &a(&["run", "main.vr"])));
         assert!(!safe_program("veer", &a(&["test", "hero.vr"])));
+        assert!(safe_program("veer", &a(&["info", "--stdin", "hero.vr"])));
+        assert!(safe_program("veer", &a(&["format", "--stdin"])));
+        assert!(!safe_program("veer", &a(&["format", "hero.vr"])));
+        assert!(!safe_program("veer", &a(&["format", "--stdin", "--check"])));
         assert!(!safe_program("node", &a(&["-e", "x"])));
         assert!(!safe_program("cargo", &a(&["test"])));
         assert!(safe_program("rustfmt", &a(&["--emit", "stdout", "--edition", "2021"])));

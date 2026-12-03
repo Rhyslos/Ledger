@@ -777,7 +777,7 @@ td pre.code { margin: 0.2em 0; }
 <section id="formatting">
 <h3>Formatting and indentation</h3>
 <ul>
-<li><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd> formats the file (or on save, in Settings). Web files use the project's own Prettier, or Ledger's built-in one. Rust uses rustfmt, C# <code>dotnet format</code>.</li>
+<li><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd> formats the file (or on save, in Settings). Web files use the project's own Prettier, or Ledger's built-in one. Rust uses rustfmt, C# <code>dotnet format</code>, Veer <code>veer format</code> (format on save for Veer files has its own switch, in Settings › Veer).</li>
 <li>Each file is indented the way it already is (2 spaces, 4, tabs), shown in the status bar; click it to change it. A C# project's <code>.editorconfig</code> is followed.</li>
 </ul>
 </section>
@@ -968,7 +968,16 @@ td pre.code { margin: 0.2em 0; }
 <p>Veer is the new game-first language after Lust. Ledger can do all of this with it:</p>
 <ul>
 <li><code>.vr</code> files get Veer's own colours: green for the words that give a program its shape (<code>module</code>, <code>method</code>, <code>has</code>…) and a softer green for questions, loops and waiting (<code>is</code>, <code>loop</code>, <code>wait</code>…); blue for states (the word <code>state</code>, a state's name and its options) and for values (text, numbers, <code>true</code>, <code>nothing</code>). Values inside text, like <code>"{name} has {hp} hp"</code>, are coloured as code.</li>
-<li>Completion offers Veer's words (<code>init</code>, <code>quit</code> and <code>strict</code> among them), and after <code>Maths.</code>, <code>Random.</code>, <code>Save.</code> or <code>Ease.</code>, what's in them.</li>
+<li>Completion offers Veer's words (<code>init</code>, <code>quit</code> and <code>strict</code> among them) and your program's own names (the ones you can use at that spot), and after a dot, what can follow it, knowing the value's type: after <code>goblin.</code> a Goblin's fields, methods and events, after <code>scores.</code> the array tools (<code>find</code>, <code>sortBy</code>, <code>sum</code>…), after <code>name.</code> the text tools, after <code>Mood.</code> the state's options, and after <code>Maths.</code>, <code>Random.</code>, <code>Save.</code>, <code>Ease.</code> or <code>Vector3.</code> what's in them. A method comes with its values filled in to <kbd>Tab</kbd> through.</li>
+<li><strong>The smart parts work the way they do for the other languages, with the same keys</strong> (they need Veer 0.14 or newer; an older Veer says to update it in Settings › Veer):
+<ul>
+<li><kbd>F12</kbd> (or <kbd>Ctrl</kbd>+click) goes to where the name under the cursor is defined, opening the other file when it's imported from one.</li>
+<li><kbd>Shift</kbd>+<kbd>F12</kbd> lists every place the name is written, in every file of the project.</li>
+<li><kbd>F2</kbd> renames it everywhere: where it's defined and every use, in every file that uses it (Ledger asks Veer about the open file and the project's <code>main.vr</code>, which brings in the rest). Each changed file gets one change, so <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it there. Since Veer reads the other files from the disk, Ledger offers to save them first when they have unsaved changes. A new name that isn't a name Veer allows, is one of Veer's own words, or is already used where the old one is (another field of the same module, a variable in the same place) is refused, with the reason, and nothing changes. Unlike Lust's rename, it goes by meaning, not by spelling: another <code>hp</code> in another module stays as it is.</li>
+<li>Resting the mouse on a name (or <kbd>Ctrl</kbd>+<kbd>K</kbd> at the cursor) shows what it is and its type, like <code>hp — field, int</code>, and where it's defined. On one of Veer's own tools, like <code>scores.find</code> or <code>Maths.sqrt</code>, it shows how it's written and what it does.</li>
+<li><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd> formats the file the standard Veer way (<code>veer format</code>): 4 spaces a block, spaces after <code>:</code> and <code>,</code>, and so on, without changing what the program does. A file with mistakes is left exactly as it is, and its mistakes show in Problems. <strong>Format Veer files when saving</strong> in Settings › Veer does it on every save; it's off at first, so nothing moves unless you ask.</li>
+</ul>
+All of this asks Veer about the text in the editor, saved or not, a moment after you stop typing, so typing is never held up.</li>
 <li>Veer files have their own <strong>Vr</strong> icon, and the installer makes them open in Ledger.</li>
 <li><strong>New project › Veer program</strong> makes a folder with a small <code>main.vr</code>.</li>
 <li><strong>Run</strong> (<kbd>F5</kbd>) runs the project's <code>main.vr</code> with <code>veer run</code>, or the open file when the project has no <code>main.vr</code>. Its output shows in the panel, and a place Veer names (<code>hero.vr, line 14</code>) opens when you click it. A problem while the game runs shows there as it happens, with its place as a link; unless <code>main.vr</code> starts with <code>strict;</code>, the game carries on after it. A Veer game runs frame after frame until nothing is left to happen, so one whose <code>update</code> always runs goes on until you press <strong>Stop</strong> (<kbd>Shift</kbd>+<kbd>F5</kbd>).</li>
@@ -1132,6 +1141,7 @@ td pre.code { margin: 0.2em 0; }
 <li><strong>A debugged program waits for input:</strong> it can't be typed to; set its input under <a href="#run-options">Arguments and input</a>, or use Run.</li>
 <li><strong>The browser doesn't open for Go Live:</strong> check Settings › Web's browser, or pick Windows default.</li>
 <li><strong>Lust isn't found:</strong> Settings › Lust › Install Lust, or set the path to your <code>lust.exe</code>. Building Lust programs needs Rust too.</li>
+<li><strong>Going to a definition, renaming or Format in a Veer file says to update Veer:</strong> they need Veer 0.14 or newer. Press <strong>Update Veer</strong> in Settings › Veer.</li>
 <li><strong>Veer isn't found:</strong> Settings › Veer › Install Veer. If it says Veer hasn't been released yet, there's nothing to download until its first release is out; if it can't reach GitHub, check you're online and press <strong>Look again</strong>.</li>
 <li><strong>Deleting from the explorer</strong> moves files to the Recycle Bin, so they can come back.</li>
 <li><strong>Lost a change?</strong> <a href="#history">Local history</a> keeps the last 50 saves of every file.</li>

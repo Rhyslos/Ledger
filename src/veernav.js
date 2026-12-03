@@ -1,0 +1,365 @@
+// Smart editing for Veer files (.vr), from Veer 0.14's `veer info` and `veer format`: go to
+// definition (F12, Ctrl+click), find all references (Shift F12), rename everywhere (F2), a name's
+// kind and type on hover and on Ctrl K, suggestions after a dot that know the value's type, and
+// Format (Shift Alt F, and on save when Settings › Veer says so). The same keys, menus and hover as
+// the languages with a language server; Veer has none, so Ledger asks `veer info` instead.
+//
+// `veer info --stdin` is given the text in the editor, saved or not. It runs a moment after typing
+// pauses, never while you type, and its last answer is kept per file; hovering or a command asks
+// again only when the text has changed since. An older Veer without these commands gets a plain
+// message once you ask for one of them, and is otherwise left alone.
+import { hoverTooltip, EditorView } from "@codemirror/view";
+import { veerRel, veerVersion, compareVersions, setVeerSmart } from "./veer.js";
+import {
+  VEER_SMART_FROM, VEER_UPDATE, parseVeerInfo, isOldVeerAnswer, unitCol, letterCol, nameAt, placesOf, usedElsewhere,
+  definitionMarkdown, toolMarkdown, resolveChain, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
+  describe, parseFormatMistakes,
+} from "./veerinfo.js";
+
+const PAUSE = 400; // after typing stops, ms
+const FORMAT_SOURCE = "veer format";
+
+export function initVeerNav(app, formatters) {
+  const { S, invoke, norm, join, base } = app;
+  const isVeer = (b) => !!b && !b.virtual && b.lang === "veer";
+
+  // ---------- which Veer, and whether it has info and format ----------
+  const support = new Map(); // veer program -> Promise<"ok" | "old" | "missing">
+  function veerSupport() {
+    const prog = app.veerProgram();
+    if (!support.has(prog)) {
+      const p = (async () => {
+        if (!(await invoke("tool_info", { name: prog }).catch(() => null))) return "missing";
+        const r = await invoke("run_capture", { cwd: ".", program: prog, args: ["--version"], timeoutMs: 10000 }).catch(() => null);
+        const v = veerVersion(r?.out || "");
+        return !v || compareVersions(v, VEER_SMART_FROM) >= 0 ? "ok" : "old";
+      })();
+      support.set(prog, p);
+      // A missing or old Veer can be installed or updated in place: ask again in a minute.
+      p.then((s) => { if (s !== "ok") setTimeout(() => { if (support.get(prog) === p) support.delete(prog); }, 60000).unref?.(); });
+    }
+    return support.get(prog);
+  }
+  // Settings › Veer installing or pointing at another Veer: ask afresh.
+  app.settingHooks?.push?.((key) => { if (key === "veer") support.clear(); });
+  /** For a command the user asked for: true when veer can do it, else says why (and how to fix it). */
+  /** `quiet` (format on save): no dialog for a missing Veer, only a note. */
+  async function canAsk(quiet = false) {
+    let s = await veerSupport();
+    // Veer may have been installed or updated since it was last asked: ask it once more.
+    if (s !== "ok") { support.delete(app.veerProgram()); s = await veerSupport(); }
+    if (s === "ok") return true;
+    if (s === "missing") { if (quiet) app.toast("Veer files aren't formatted on save: Ledger can't find Veer. Install it in Settings › Veer.", 6000); else await app.haveVeer(); return false; }
+    app.toast(VEER_UPDATE, 7000);
+    return false;
+  }
+
+  // ---------- veer info, cached per file ----------
+  // path -> { doc, info, root, main, rel }; the doc is the editor text it was worked out from.
+  const cache = new Map();
+  const running = new Map(); // path -> { doc, promise }
+  const timers = new Map();
+
+  async function runInfo(root, rel, text) {
+    const args = text == null ? ["info", rel] : ["info", "--stdin", rel];
+    const r = await invoke("run_capture", { cwd: root, program: app.veerProgram(), args, input: text ?? undefined, timeoutMs: 15000 }).catch((e) => ({ code: -1, out: "", err: String(e) }));
+    const info = parseVeerInfo(r.out);
+    if (!info && isOldVeerAnswer(r.err + r.out)) support.set(app.veerProgram(), Promise.resolve("old"));
+    return info;
+  }
+
+  /** The info for an open Veer file's text as it is now: from the cache when the text hasn't changed. */
+  async function infoFor(path) {
+    const b = S.bufs.get(path);
+    if (!isVeer(b)) return null;
+    const doc = b.state.doc;
+    const c = cache.get(path);
+    if (c && c.doc === doc) return c;
+    const r = running.get(path);
+    if (r && r.doc === doc) return r.promise;
+    if ((await veerSupport()) !== "ok") return null;
+    const promise = (async () => {
+      const { root, main } = await app.veerProjectOf(path);
+      const rel = veerRel(root, path);
+      const info = await runInfo(root, rel, doc.toString());
+      if (!info) return null;
+      const entry = { doc, info, root, main, rel };
+      // A newer text may have been asked about meanwhile; keep the newest.
+      if (S.bufs.get(path)?.state.doc === doc || !cache.has(path)) cache.set(path, entry);
+      return entry;
+    })().finally(() => { if (running.get(path)?.promise === promise) running.delete(path); });
+    running.set(path, { doc, promise });
+    return promise;
+  }
+  /** The newest info there is, without waiting for veer when there's one already (for suggestions). */
+  async function quickInfo(path) {
+    const c = cache.get(path);
+    if (c) { if (c.doc !== S.bufs.get(path)?.state.doc) schedule(path, 0); return c; }
+    return infoFor(path);
+  }
+  function schedule(path, ms = PAUSE) {
+    clearTimeout(timers.get(path));
+    timers.set(path, setTimeout(() => { timers.delete(path); if (S.bufs.has(path)) infoFor(path).catch(() => {}); }, ms));
+  }
+  app.bufListeners.push((path, b) => { if (isVeer(b)) schedule(path); });
+  app.activeHooks.push((key) => { if (isVeer(S.bufs.get(key)) && !cache.has(key)) schedule(key, 50); });
+  // Other files changed on disk: what imports them may mean something else now.
+  app.saveHooks.push((path, b) => {
+    if (!isVeer(b)) return;
+    app.setProblems(FORMAT_SOURCE, new Map()); // the check on save speaks for the file now
+    for (const p of cache.keys()) if (p !== path) cache.delete(p);
+  });
+
+  /** The project's main.vr as Veer reads it from the disk, for uses in files the open one doesn't import. */
+  async function mainInfo(entry, path) {
+    if (!entry.main || norm(entry.main) === norm(path)) return null;
+    return runInfo(entry.root, veerRel(entry.root, entry.main), null);
+  }
+
+  // ---------- places ----------
+  const where = (doc, pos) => {
+    const line = doc.lineAt(pos);
+    return { line: line.number, col: letterCol(line.text, pos - line.from) };
+  };
+  const abs = (entry, file) => norm(join(entry.root, file));
+  /** A file's lines: the editor's text when it's open, else from the disk. */
+  async function linesOf(path) {
+    const b = S.bufs.get(app.norm(path));
+    if (b) return b.state.doc.toString().split("\n");
+    try { return (await invoke("read_file", { path })).replace(/^﻿/, "").split(/\r?\n/); } catch { return null; }
+  }
+  /** A Veer place ({ line, column, length } counted in letters) as an editor range in that file. */
+  const rangeOf = (lines, p) => {
+    const text = lines?.[p.line - 1] ?? "";
+    const from = unitCol(text, p.column), to = unitCol(text, p.column + p.length);
+    return { start: { line: p.line - 1, character: from }, end: { line: p.line - 1, character: to } };
+  };
+
+  /** What's at the cursor (or `pos`) in an open Veer file: { entry, hit } or null, having said why when `say`. */
+  async function hitAt(path, pos, say) {
+    if (say && !(await canAsk())) return null;
+    const b = S.bufs.get(path);
+    const entry = await infoFor(path);
+    if (!entry) { if (say) app.toast(`Veer couldn't read ${base(path)}. Is veer.exe in Settings › Veer the right one?`, 6000); return null; }
+    const { line, col } = where(entry.doc, pos ?? (app.view.state === b.state ? app.view.state.selection.main.head : b.state.selection.main.head));
+    return { entry, hit: nameAt(entry.info, entry.rel, line, col), line, col };
+  }
+  const notAName = (entry, path, pos) => {
+    const tool = toolHere(entry, path, pos);
+    return tool ? `\`${tool.name}\` is one of Veer's own tools, so there's no definition of it in your files. Hover it (or press Ctrl K) to see what it does.`
+      : "Put the cursor on a name your program defines (a variable, a method, a module, a field…).";
+  };
+
+  // ---------- go to definition (F12, Ctrl+click) ----------
+  async function definition(path, pos) {
+    const r = await hitAt(path, pos, true);
+    if (!r) return;
+    if (!r.hit) { app.toast(notAName(r.entry, path, pos).replace(/`/g, ""), 5000); return; }
+    const d = r.hit.def, file = abs(r.entry, d.file);
+    const lines = await linesOf(file);
+    await app.openFile(file, rangeOf(lines, { line: d.line, column: d.column, length: 0 }).start);
+  }
+
+  // ---------- find all references (Shift F12) ----------
+  /** Every place the definition's name is written: in this file's program, and in main.vr's when it can reach further. */
+  async function everyPlace(entry, path, def) {
+    const infos = [entry.info];
+    if (usedElsewhere(entry.info, def)) { const m = await mainInfo(entry, path); if (m) infos.push(m); }
+    return { infos, places: placesOf(infos, def) };
+  }
+  async function references(path, pos) {
+    const r = await hitAt(path, pos, true);
+    if (!r) return;
+    if (!r.hit) { app.toast(notAName(r.entry, path, pos).replace(/`/g, ""), 5000); return; }
+    const d = r.hit.def;
+    const { places } = await everyPlace(r.entry, path, d);
+    const locs = [];
+    for (const p of places) {
+      const file = abs(r.entry, p.file);
+      locs.push({ path: file, range: rangeOf(await linesOf(file), p), note: p.line === d.line && p.column === d.column && p.file === d.file ? "defined" : "" });
+    }
+    await app.showLocations(`${locs.length} place${locs.length === 1 ? "" : "s"} where <code>${app.esc(d.name)}</code> (${app.esc(d.kind)}) is written`, locs);
+  }
+
+  // ---------- rename everywhere (F2) ----------
+  async function rename(path, pos) {
+    const b = S.bufs.get(path);
+    if (!b || b.ro) return;
+    let r = await hitAt(path, pos, true);
+    if (!r) return;
+    if (!r.hit) { app.toast(notAName(r.entry, path, pos).replace(/`/g, ""), 5000); return; }
+    const old = r.hit.def;
+    const to = (await app.promptText(`Rename ${describe(old)} everywhere`, old.name))?.trim();
+    if (!to || to === old.name) return;
+    // Renaming across files reads the other files from the disk, so unsaved changes in them come first.
+    const wide = usedElsewhere(r.entry.info, old);
+    if (wide) {
+      const unsaved = [...S.bufs].filter(([p, x]) => isVeer(x) && x.dirty && (p !== path || (r.entry.main && norm(r.entry.main) !== norm(path))) && app.isUnder(p, r.entry.root));
+      if (unsaved.length) {
+        const names = unsaved.map(([p]) => base(p)).join(", ");
+        const c = await app.choose(`${old.name} can be used in other files, and Veer reads those from the disk. Save ${names} first?`, ["Save and rename", "Cancel"]);
+        if (c !== "Save and rename") return;
+        for (const [p] of unsaved) if (!(await app.save(p))) return;
+      }
+    }
+    // Ask again, with the text as it is now (it may have been saved or changed while the box was open).
+    const doc = S.bufs.get(path)?.state.doc;
+    r = await hitAt(path, pos ?? null, false);
+    const def = r?.hit && (r.hit.def.name === old.name && r.hit.def.kind === old.kind) ? r.hit.def : null;
+    if (!def) { app.toast("The file changed while you typed the new name. Try again.", 5000); return; }
+    const infos = [r.entry.info];
+    if (wide) { const m = await mainInfo(r.entry, path); if (m) infos.push(m); }
+    const problem = renameProblem(infos, def, to);
+    if (problem) { app.toast(problem.replace(/`/g, ""), 9000); return; }
+    const changes = {};
+    let count = 0;
+    for (const [file, places] of renamePlaces(infos, def)) {
+      const p = abs(r.entry, file), lines = await linesOf(p);
+      const edits = [];
+      for (const x of places) {
+        const range = rangeOf(lines, x);
+        // Make sure each place still says the old name: a file changed on disk since is left alone.
+        if ((lines?.[x.line - 1] ?? "").slice(range.start.character, range.end.character) !== def.name) {
+          app.toast(`Nothing was renamed: ${base(p)} has changed since Veer read it. Save it and try again.`, 7000);
+          return;
+        }
+        edits.push({ range, newText: to });
+      }
+      changes[app.pathToUri(p)] = edits;
+      count += edits.length;
+    }
+    if (S.bufs.get(path)?.state.doc !== doc) { app.toast("The file changed while the rename was worked out. Try again.", 5000); return; }
+    const n = await app.applyWorkspaceEdit({ changes });
+    if (!n) return;
+    cache.clear();
+    app.toast(`Renamed ${def.name} to ${to}: ${count} place${count === 1 ? "" : "s"} in ${n} file${n === 1 ? "" : "s"}. Ctrl Z undoes it in each file; files that weren't open were saved.`, 6000);
+  }
+
+  // ---------- hover and Ctrl K ----------
+  /** The chain of names before the word at `from`: `goblin.pos.` → ["goblin", "pos"], with where the first starts. */
+  function chainBefore(doc, from) {
+    const line = doc.lineAt(from);
+    const m = /([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\.$/.exec(line.text.slice(0, from - line.from));
+    if (!m) return null;
+    const start = from - line.from - m[0].length;
+    return { chain: m[1].split("."), first: { line: line.number, column: letterCol(line.text, start) } };
+  }
+  function toolHere(entry, path, pos) {
+    const doc = entry.doc, p = pos ?? app.view.state.selection.main.head;
+    const w = wordRange(doc, p);
+    if (!w) return null;
+    const c = chainBefore(doc, w.from);
+    if (!c) return null;
+    return toolAfter(entry.info, entry.rel, doc.lineAt(w.from).number, c.chain, doc.sliceString(w.from, w.to), c.first);
+  }
+  function wordRange(doc, pos) {
+    const line = doc.lineAt(pos), t = line.text, i = pos - line.from;
+    let s = i, e = i;
+    while (s > 0 && /\w/.test(t[s - 1])) s--;
+    while (e < t.length && /\w/.test(t[e])) e++;
+    return s === e ? null : { from: line.from + s, to: line.from + e };
+  }
+  /** Markdown for the name at `pos`: what it is and its type, or a ready-made tool's signature and help. */
+  async function markdownAt(path, pos) {
+    const b = S.bufs.get(path);
+    if (!isVeer(b) || !wordRange(b.state.doc, pos)) return "";
+    const entry = await infoFor(path);
+    if (!entry || entry.doc !== S.bufs.get(path)?.state.doc) return "";
+    const { line, col } = where(entry.doc, pos);
+    const hit = nameAt(entry.info, entry.rel, line, col);
+    if (hit) return definitionMarkdown(entry.info, hit.def);
+    const tool = toolHere(entry, path, pos);
+    return tool ? toolMarkdown(tool) : "";
+  }
+  const hover = (path) => hoverTooltip(async (v, pos) => {
+    if ((await veerSupport()) !== "ok") return null;
+    const md = await markdownAt(path, pos);
+    const w = md && wordRange(v.state.doc, pos);
+    if (!w) return null;
+    return { pos: w.from, end: w.to, above: true, create: () => ({ dom: app.renderMd(md, "veer") }) };
+  }, { hoverTime: 350 });
+  /** Ctrl K: the Markdown, "" when there's nothing to say, or null when it said why it can't. */
+  async function info(path, pos) {
+    if (!(await canAsk())) return null;
+    return markdownAt(path, pos);
+  }
+
+  // ---------- suggestions ----------
+  setVeerSmart({
+    async dot(ctx, match) {
+      const path = pathOfState(ctx.state);
+      if (!path || (await veerSupport()) !== "ok") return null;
+      const entry = await quickInfo(path);
+      if (!entry) return null;
+      const typed = /\w*$/.exec(match.text)[0];
+      const chainText = match.text.slice(0, match.text.length - typed.length - 1);
+      const line = ctx.state.doc.lineAt(match.from);
+      const first = { line: line.number, column: letterCol(line.text, match.from - line.from) };
+      // The info may be from a moment ago: the chain's first name is followed only when it's still where it was.
+      const fresh = entry.doc === ctx.state.doc ? first : null;
+      return dotSuggestions(resolveChain(entry.info, entry.rel, line.number, chainText.split("."), fresh));
+    },
+    async names(ctx) {
+      const path = pathOfState(ctx.state);
+      if (!path || (await veerSupport()) !== "ok") return null;
+      const entry = await quickInfo(path);
+      if (!entry) return null;
+      return namesHere(entry.info, entry.rel, ctx.state.doc.lineAt(ctx.pos).number).map((d) => ({ label: d.name, detail: d.type, kind: d.kind }));
+    },
+  });
+  /** The open file an editor state belongs to (either pane). */
+  function pathOfState(state) {
+    for (const [p, b] of S.bufs) if (isVeer(b) && (b.state === state || b.mirror === state)) return p;
+    return null;
+  }
+
+  // ---------- Format (Shift Alt F, and on save) ----------
+  formatters.unshift((path, b) => {
+    if (!isVeer(b)) return null;
+    return async (text, how = {}) => {
+      if (!(await canAsk(!!how.onSave))) return null;
+      const { root } = await app.veerProjectOf(path);
+      const r = await invoke("run_capture", { cwd: root, program: app.veerProgram(), args: ["format", "--stdin"], input: text, timeoutMs: 20000 }).catch((e) => ({ code: -1, out: "", err: String(e) }));
+      if (r.code === 0 && r.out) { app.setProblems(FORMAT_SOURCE, new Map()); return r.out; }
+      const said = (r.err || "") + (r.out || "");
+      if (isOldVeerAnswer(said)) { support.set(app.veerProgram(), Promise.resolve("old")); app.toast(VEER_UPDATE, 7000); return null; }
+      const mistakes = parseFormatMistakes(r.err);
+      if (mistakes.length) {
+        // The text stays exactly as it is; the mistakes go to Problems, where Veer's checks go.
+        const doc = S.bufs.get(path)?.state.doc;
+        const list = mistakes.map((m) => {
+          const t = doc && m.line <= doc.lines ? doc.line(m.line).text : "";
+          const from = m.column ? unitCol(t, m.column) : t.length - t.trimStart().length;
+          return { range: { start: { line: m.line - 1, character: from }, end: { line: m.line - 1, character: Math.max(from + 1, t.length) } }, severity: 1, message: m.message };
+        });
+        app.setProblems(FORMAT_SOURCE, new Map([[path, list]]));
+        const n = mistakes.length;
+        app.toast(`Veer left ${base(path)} as it is: it has ${n} mistake${n === 1 ? "" : "s"} (in Problems). Put ${n === 1 ? "it" : "them"} right, then format again.`, 6000);
+        return null;
+      }
+      app.toast("Veer couldn't format it: " + (said.trim().split("\n")[0] || "it stopped without saying why."), 6000);
+      return null;
+    };
+  });
+
+  // ---------- the editor: hover and Ctrl+click on .vr files ----------
+  app.extraExt.push((path, b) => (isVeer(b) ? [
+    hover(path),
+    EditorView.domEventHandlers({
+      mousedown(e, v) {
+        if (!(e.ctrlKey || e.metaKey) || e.button !== 0) return false;
+        const pos = v.posAtCoords({ x: e.clientX, y: e.clientY });
+        if (pos == null) return false;
+        e.preventDefault();
+        definition(path, pos);
+        return true;
+      },
+    }),
+  ] : []));
+
+  app.veerNav = {
+    handles: isVeer,
+    definition, references, rename, info,
+  };
+  return app.veerNav;
+}

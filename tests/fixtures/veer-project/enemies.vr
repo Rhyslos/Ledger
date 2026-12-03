@@ -1,0 +1,19 @@
+export state Mood = [Calm, Awake [Alert, Angry]];
+
+export module Goblin {
+    has {
+        int hp: 5;
+        Vector3 at: [0, 0, 0];
+        state: Mood.Calm;
+    }
+    method hit(int damage) {
+        hp -: damage;
+    }
+}
+
+module Boss like Goblin {
+    method roar() {
+        hit(1);
+    }
+}
+end

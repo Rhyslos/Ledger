@@ -538,7 +538,7 @@ td pre.code { margin: 0.2em 0; }
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.12. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.12, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.12, with 0.13's way of printing modules and data blocks and 0.14's tools for editors (what's new in 0.13's language comes in a later update). The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.14, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -1129,7 +1129,7 @@ The forest</code></pre>
 <li><strong>A <code>float</code> always shows its point,</strong> so <code>3.0</code> shows as <code>3.0</code> and is never mistaken for an <code>int</code>.</li>
 <li>Long ones show as many digits as needed, up to 15: <code>1 / 3</code> shows as <code>0.333333333333333</code>. Very large or very small ones show with an exponent: <code>1.0e+20</code>.</li>
 <li><strong>For what players see, <code>.decimals(n)</code> sets it exactly:</strong> <code>speed.decimals(2)</code>.</li>
-<li><code>nothing</code> printed on its own shows as the word <code>nothing</code>, but joined into text it's empty (see <a href="#nothing">nothing</a>); an option by its path (<code>ActiveGame.Combat</code>); a module by its name; arrays and data blocks as they'd be written.</li>
+<li><code>nothing</code> printed on its own shows as the word <code>nothing</code>, but joined into text it's empty (see <a href="#nothing">nothing</a>); an option by its path (<code>ActiveGame.Combat</code>); a module by its name with what's inside (<code>Goblin { hp: 10, name: "Grub" }</code>); a data block the same way, by its name (<code>Move { speed: 9.0, clip: "sprint" }</code>); arrays as they'd be written.</li>
 </ul>
 <pre class="code" data-lang="veer"><code><span class="vr-type">float</span> speed<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
 print<span class="vr-punct">(</span>speed<span class="vr-punct">,</span> <span class="vr-value">1</span> <span class="vr-punct">/</span> <span class="vr-value">3</span><span class="vr-punct">,</span> speed<span class="vr-punct">.</span>decimals<span class="vr-punct">(</span><span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
@@ -1799,7 +1799,7 @@ print<span class="vr-punct">(</span>sprint<span class="vr-punct">)</span><span c
 print<span class="vr-punct">(</span>sprint <span class="vr-punct">==</span> <span class="vr-punct">{</span> speed<span class="vr-punct">:</span> <span class="vr-value">9</span><span class="vr-punct">,</span> clip<span class="vr-punct">:</span> <span class="vr-value">"sprint"</span> <span class="vr-punct">}</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>9.0 3.0
-{ speed: 9.0, clip: "sprint" }
+Move { speed: 9.0, clip: "sprint" }
 true</code></pre>
 <ul>
 <li><strong>Values are written in braces,</strong> every one of them (<code>clip: nothing</code> for none yet), and take their shape from where they go.</li>
@@ -1821,8 +1821,8 @@ yours<span class="vr-punct">.</span>items<span class="vr-punct">.</span>add<span
 print<span class="vr-punct">(</span>mine<span class="vr-punct">)</span><span class="vr-punct">;</span>
 print<span class="vr-punct">(</span>yours<span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
-<pre class="code" data-lang="text" data-output data-file="Output"><code>{ owner: "Ada", items: ["sword"] }
-{ owner: "Bo", items: ["sword", "apple"] }</code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>Bag { owner: "Ada", items: ["sword"] }
+Bag { owner: "Bo", items: ["sword", "apple"] }</code></pre>
 <ul>
 <li>The array's type is written out (<code>Array(string)</code>, <code>Grid(int)</code>, <code>Array(Item)</code>); a plain <code>Array</code> is a mistake here, since it could hold modules.</li>
 <li><code>==</code> compares the arrays inside item by item.</li>
@@ -1847,7 +1847,7 @@ bag<span class="vr-punct">[</span><span class="vr-value">"apple"</span><span cla
 <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Item</span><span class="vr-punct">)</span> food<span class="vr-punct">:</span> bag<span class="vr-punct">.</span>find<span class="vr-punct">(</span><span class="vr-class">Item</span> i <span class="vr-flow">=&gt;</span> i<span class="vr-punct">.</span>amount <span class="vr-punct">&gt;</span> <span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 print<span class="vr-punct">(</span>food<span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
-<pre class="code" data-lang="text" data-output data-file="Output"><code>[{ name: "Apple", amount: 4 }]</code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>[Item { name: "Apple", amount: 4 }]</code></pre>
 </section>
 
 <section id="attach">
@@ -2568,7 +2568,7 @@ print<span class="vr-punct">(</span>progress<span class="vr-punct">)</span><span
 <span class="vr-punct">}</span>
 <span class="vr-class">Save</span><span class="vr-punct">.</span>delete<span class="vr-punct">(</span><span class="vr-value">"slot1"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
-<pre class="code" data-lang="text" data-output data-file="Output"><code>{ level: 1, coins: 10 }
+<pre class="code" data-lang="text" data-output data-file="Output"><code>Progress { level: 1, coins: 10 }
 There's a save</code></pre>
 <ul>
 <li><strong><code>Save.read</code> gives <code>nothing</code> if there's no such save,</strong> so <code>??</code> is a handy way to start a new game.</li>
@@ -2780,6 +2780,9 @@ Run!</code></pre>
 <tr><td><code>veer check --json main.vr</code></td><td>The same, written for editors such as Ledger (each entry says whether it's a mistake or a hint)</td></tr>
 <tr><td><code>veer test hero.vr</code></td><td>Runs the tests in a file</td></tr>
 <tr><td><code>veer test tests</code></td><td>Runs the tests in every file in a folder, and the folders in it</td></tr>
+<tr><td><code>veer format hero.vr</code></td><td>Lays the file (or every file in a folder) out the standard way, without changing what it does; a file with mistakes is left as it is (Veer 0.14)</td></tr>
+<tr><td><code>veer format --check tests</code></td><td>Lists the files that would change, changing nothing</td></tr>
+<tr><td><code>veer info main.vr</code></td><td>What every name in the program is, as JSON for editors such as Ledger: where it's defined, its type, and every use (Veer 0.14)</td></tr>
 <tr><td><code>veer --version</code></td><td>Which Veer this is</td></tr>
 </tbody>
 </table>
@@ -2796,10 +2799,15 @@ Run!</code></pre>
 <tr><td>See hints</td><td>In <strong>Problems</strong> too, in the lighter info style, and not counted as mistakes</td></tr>
 <tr><td>See problems while the game runs</td><td>In the output as they happen; click the place named to go to its line</td></tr>
 <tr><td>Run tests</td><td>The <strong>Tests</strong> panel</td></tr>
+<tr><td>Go to where a name is defined</td><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+click it; <kbd>Shift</kbd>+<kbd>F12</kbd> lists every place it's used</td></tr>
+<tr><td>Rename a name everywhere</td><td><kbd>F2</kbd>: in every file that uses it, and only that name, not others spelled the same</td></tr>
+<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>; on Veer's own tools, how they're written and what they do</td></tr>
+<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has, after <code>scores.</code> the array tools</td></tr>
+<tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving)</td></tr>
 <tr><td>Install or update Veer</td><td>Settings › Veer</td></tr>
 </tbody>
 </table>
-<p>More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
+<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
 </section>
 </section>
 

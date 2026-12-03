@@ -1,0 +1,714 @@
+{
+ "format": 1,
+ "veer": "0.14.0",
+ "file": "main.vr",
+ "files": [
+  "main.vr",
+  "enemies.vr"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Mood",
+   "kind": "state",
+   "type": "state",
+   "file": "enemies.vr",
+   "line": 1,
+   "column": 14,
+   "endColumn": 18,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 1,
+    "to": 19
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false,
+   "members": [
+    {
+     "name": "Calm",
+     "kind": "option",
+     "type": "Mood",
+     "definition": 1,
+     "from": "Mood"
+    },
+    {
+     "name": "Awake",
+     "kind": "option",
+     "type": "Mood",
+     "definition": 2,
+     "from": "Mood"
+    },
+    {
+     "name": "Awake.Alert",
+     "kind": "option",
+     "type": "Mood",
+     "definition": 3,
+     "from": "Mood"
+    },
+    {
+     "name": "Awake.Angry",
+     "kind": "option",
+     "type": "Mood",
+     "definition": 4,
+     "from": "Mood"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "name": "Calm",
+   "kind": "option",
+   "type": "Mood",
+   "file": "enemies.vr",
+   "line": 1,
+   "column": 22,
+   "endColumn": 26,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 1,
+    "to": 19
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Calm"
+  },
+  {
+   "id": 2,
+   "name": "Awake",
+   "kind": "option",
+   "type": "Mood",
+   "file": "enemies.vr",
+   "line": 1,
+   "column": 28,
+   "endColumn": 33,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 1,
+    "to": 19
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Awake"
+  },
+  {
+   "id": 3,
+   "name": "Alert",
+   "kind": "option",
+   "type": "Mood",
+   "file": "enemies.vr",
+   "line": 1,
+   "column": 35,
+   "endColumn": 40,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 1,
+    "to": 19
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Awake.Alert"
+  },
+  {
+   "id": 4,
+   "name": "Angry",
+   "kind": "option",
+   "type": "Mood",
+   "file": "enemies.vr",
+   "line": 1,
+   "column": 42,
+   "endColumn": 47,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 1,
+    "to": 19
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Awake.Angry"
+  },
+  {
+   "id": 5,
+   "name": "Goblin",
+   "kind": "module",
+   "type": "module",
+   "file": "enemies.vr",
+   "line": 3,
+   "column": 15,
+   "endColumn": 21,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 1,
+    "to": 19
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false,
+   "members": [
+    {
+     "name": "hp",
+     "kind": "field",
+     "type": "int",
+     "definition": 6,
+     "from": "Goblin"
+    },
+    {
+     "name": "at",
+     "kind": "field",
+     "type": "Vector3",
+     "definition": 7,
+     "from": "Goblin"
+    },
+    {
+     "name": "hit",
+     "kind": "method",
+     "type": "method(int damage)",
+     "definition": 8,
+     "from": "Goblin"
+    },
+    {
+     "name": "state",
+     "kind": "kept",
+     "type": "Mood",
+     "definition": null,
+     "from": "Goblin"
+    },
+    {
+     "name": "stateTime",
+     "kind": "kept",
+     "type": "float",
+     "definition": null,
+     "from": "Goblin"
+    },
+    {
+     "name": "stateOrigin",
+     "kind": "kept",
+     "type": "Mood",
+     "definition": null,
+     "from": "Goblin"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "hp",
+   "kind": "field",
+   "type": "int",
+   "file": "enemies.vr",
+   "line": 5,
+   "column": 13,
+   "endColumn": 15,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 3,
+    "to": 12
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 7,
+   "name": "at",
+   "kind": "field",
+   "type": "Vector3",
+   "file": "enemies.vr",
+   "line": 6,
+   "column": 17,
+   "endColumn": 19,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 3,
+    "to": 12
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 8,
+   "name": "hit",
+   "kind": "method",
+   "type": "method(int damage)",
+   "file": "enemies.vr",
+   "line": 9,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 3,
+    "to": 12
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 9,
+   "name": "damage",
+   "kind": "parameter",
+   "type": "int",
+   "file": "enemies.vr",
+   "line": 9,
+   "column": 20,
+   "endColumn": 26,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 9,
+    "to": 11
+   },
+   "inside": 8,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 10,
+   "name": "Boss",
+   "kind": "module",
+   "type": "module",
+   "file": "enemies.vr",
+   "line": 14,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 1,
+    "to": 19
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "roar",
+     "kind": "method",
+     "type": "method()",
+     "definition": 11,
+     "from": "Boss"
+    },
+    {
+     "name": "hp",
+     "kind": "field",
+     "type": "int",
+     "definition": 6,
+     "from": "Goblin"
+    },
+    {
+     "name": "at",
+     "kind": "field",
+     "type": "Vector3",
+     "definition": 7,
+     "from": "Goblin"
+    },
+    {
+     "name": "hit",
+     "kind": "method",
+     "type": "method(int damage)",
+     "definition": 8,
+     "from": "Goblin"
+    },
+    {
+     "name": "state",
+     "kind": "kept",
+     "type": "Mood",
+     "definition": null,
+     "from": "Boss"
+    },
+    {
+     "name": "stateTime",
+     "kind": "kept",
+     "type": "float",
+     "definition": null,
+     "from": "Boss"
+    },
+    {
+     "name": "stateOrigin",
+     "kind": "kept",
+     "type": "Mood",
+     "definition": null,
+     "from": "Boss"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "name": "roar",
+   "kind": "method",
+   "type": "method()",
+   "file": "enemies.vr",
+   "line": 15,
+   "column": 12,
+   "endColumn": 16,
+   "visible": {
+    "file": "enemies.vr",
+    "from": 14,
+    "to": 18
+   },
+   "inside": 10,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 12,
+   "name": "score",
+   "kind": "variable",
+   "type": "int",
+   "file": "main.vr",
+   "line": 3,
+   "column": 5,
+   "endColumn": 10,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 15
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 13,
+   "name": "scores",
+   "kind": "variable",
+   "type": "Array(int)",
+   "file": "main.vr",
+   "line": 4,
+   "column": 12,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 15
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 14,
+   "name": "add",
+   "kind": "method",
+   "type": "method int(int a, int b)",
+   "file": "main.vr",
+   "line": 6,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 15
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 15,
+   "name": "a",
+   "kind": "parameter",
+   "type": "int",
+   "file": "main.vr",
+   "line": 6,
+   "column": 20,
+   "endColumn": 21,
+   "visible": {
+    "file": "main.vr",
+    "from": 6,
+    "to": 8
+   },
+   "inside": 14,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 16,
+   "name": "b",
+   "kind": "parameter",
+   "type": "int",
+   "file": "main.vr",
+   "line": 6,
+   "column": 27,
+   "endColumn": 28,
+   "visible": {
+    "file": "main.vr",
+    "from": 6,
+    "to": 8
+   },
+   "inside": 14,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 17,
+   "name": "goblin",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.vr",
+   "line": 10,
+   "column": 8,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 15
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  }
+ ],
+ "uses": [
+  {
+   "file": "main.vr",
+   "line": 1,
+   "column": 8,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.vr",
+   "line": 1,
+   "column": 16,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 7,
+   "column": 12,
+   "length": 1,
+   "definition": 15
+  },
+  {
+   "file": "main.vr",
+   "line": 7,
+   "column": 16,
+   "length": 1,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 10,
+   "column": 1,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.vr",
+   "line": 10,
+   "column": 20,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.vr",
+   "line": 10,
+   "column": 29,
+   "length": 2,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 11,
+   "column": 1,
+   "length": 6,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 11,
+   "column": 8,
+   "length": 3,
+   "definition": 8
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 1,
+   "length": 5,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 8,
+   "length": 3,
+   "definition": 14
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 12,
+   "length": 5,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 19,
+   "length": 6,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 26,
+   "length": 2,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 13,
+   "column": 7,
+   "length": 5,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 13,
+   "column": 30,
+   "length": 6,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 14,
+   "column": 7,
+   "length": 6,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 14,
+   "column": 23,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 14,
+   "column": 28,
+   "length": 5,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 14,
+   "column": 34,
+   "length": 5,
+   "definition": 3
+  },
+  {
+   "file": "enemies.vr",
+   "line": 7,
+   "column": 16,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "enemies.vr",
+   "line": 7,
+   "column": 21,
+   "length": 4,
+   "definition": 1
+  },
+  {
+   "file": "enemies.vr",
+   "line": 10,
+   "column": 9,
+   "length": 2,
+   "definition": 6
+  },
+  {
+   "file": "enemies.vr",
+   "line": 10,
+   "column": 15,
+   "length": 6,
+   "definition": 9
+  },
+  {
+   "file": "enemies.vr",
+   "line": 14,
+   "column": 18,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "enemies.vr",
+   "line": 16,
+   "column": 9,
+   "length": 3,
+   "definition": 8
+  }
+ ],
+ "mistakes": [],
+ "tools": [
+  {
+   "type": "int",
+   "name": "padded",
+   "signature": "method string padded(int width)",
+   "help": "the number as text, filled with zeros in front: \"007\"",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "remove",
+   "signature": "method remove(key k) or remove(T value)",
+   "help": "removes the item with that key (key:) or the first that is that value (value:)",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "count",
+   "signature": "method int count(method bool(T item) rule)",
+   "help": "how many items (with a rule: how many it says yes to)",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "find",
+   "signature": "method Array(T) find(method bool(T item) rule)",
+   "help": "a new list of the items the rule says yes to",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "x",
+   "signature": "float x",
+   "help": "the first part",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "length",
+   "signature": "method float length()",
+   "help": "how long it is",
+   "box": false
+  },
+  {
+   "type": "Maths",
+   "name": "sqrt",
+   "signature": "method float sqrt(float x)",
+   "help": "the square root",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "pi",
+   "signature": "float pi",
+   "help": "3.14159\u2026",
+   "box": true
+  },
+  {
+   "type": "Vector3",
+   "name": "up",
+   "signature": "Vector3 up",
+   "help": "the direction up, length 1",
+   "box": true
+  }
+ ]
+}

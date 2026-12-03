@@ -62,6 +62,7 @@ import { followBottom } from "./follow.js";
 import { smoothScrolling } from "./smooth.js";
 import { initTerminal } from "./terminal.js";
 import { initNav } from "./nav.js";
+import { initVeerNav } from "./veernav.js";
 import { initDeps } from "./deps.js";
 import { initSnippets } from "./snippets.js";
 import { initGit } from "./git.js";
@@ -683,6 +684,7 @@ function openServerSettings(id) {
 async function goToDefinition(path = S.active, pos) {
   const b = S.bufs.get(path);
   if (!b) return;
+  if (app.veerNav?.handles(b)) return app.veerNav.definition(path, pos);
   if (app.textNav?.handles(b)) return app.textNav.definition();
   const srv = needServer(b, "Go to definition");
   if (!srv) return;
@@ -746,7 +748,7 @@ async function formatBuffer(path, late = {}) {
   const fmt = formatterFor(path, b);
   if (fmt) {
     const before = b.state.doc.toString();
-    const out = await fmt(before);
+    const out = await fmt(before, late);
     if (out == null) return false;
     const now = S.bufs.get(path);
     if (late.off || !now || now.state.doc.toString() !== before) return true; // edited meanwhile: leave it
@@ -773,6 +775,7 @@ async function formatActive() {
 async function renameSymbol() {
   const path = S.active, b = S.bufs.get(path);
   if (!b || b.ro) return;
+  if (app.veerNav?.handles(b)) return app.veerNav.rename(path);
   if (app.textNav?.handles(b)) return app.textNav.rename();
   const srv = needServer(b, "Rename");
   if (!srv) return;
@@ -855,6 +858,11 @@ async function showInfo() {
     syncDoc(path, doc);
     const md = hoverMarkdown(await srv.request("textDocument/hover", srv.at(path, doc, pos)));
     if (md.trim()) parts.push(md);
+  } else if (app.veerNav?.handles(b)) {
+    // Veer: what the name is and its type, or a ready-made tool's signature and help (veer info).
+    const md = await app.veerNav.info(path, pos);
+    if (md == null) return; // it said why (Veer missing or too old)
+    if (md) parts.push(md);
   } else if (app.textNav?.handles(b)) {
     // Lust: the same as the mouse hover (a style word or piece), else where the name is declared.
     const md = (await app.lustHoverAt?.(view, pos)) || (await app.textNav.info());
@@ -1538,9 +1546,11 @@ async function saveNow(path) {
   const b = S.bufs.get(path);
   if (!b || b.ro) return true;
   // A formatter that hangs (a busy server, a looping Prettier plugin) mustn't stop the save.
-  if (settings.formatOnSave && (formatterFor(path, b) || serverOf(b)?.alive) && b.dirty) {
+  // Veer files follow Settings › Veer's own switch; the rest, Settings › Editing's.
+  const fmtOnSave = b.lang === "veer" ? settings.veerFormatOnSave : settings.formatOnSave;
+  if (fmtOnSave && (formatterFor(path, b) || serverOf(b)?.alive) && b.dirty) {
     let slow = false;
-    const late = {};
+    const late = { onSave: true };
     await Promise.race([formatBuffer(path, late).catch(() => {}), new Promise((r) => setTimeout(() => { slow = late.off = true; r(); }, 5000))]);
     if (slow) toast(`Formatting ${base(path)} took too long, so it was saved as it was.`, 5000);
   }
@@ -4317,7 +4327,7 @@ const app = {
   ensureTrusted, isUntrustedError, askTrust, trustHooks,
   indentOf,
   updateCtx, taskKind, projectFor, projectDirs, invoke, keyString, openFolder, closeFolder,
-  veerProjectOf, veerProgram, haveVeer,
+  veerProjectOf, veerProgram, haveVeer, pathToUri,
   run: (id) => keymap.cmds.get(id)?.run(),
   openPaletteWith: (prefix) => openPalette("files", prefix),
   get fp() { return fp; },
@@ -4446,6 +4456,7 @@ async function boot() {
   showSideView(sideViews[sideView] ? sideView : "files");
   term = initTerminal(app);
   navx = initNav(app);
+  initVeerNav(app, formatters);
   initDeps(app);
   snippets = initSnippets(app, () => settingsFile);
   initGitMore(app, initGit(app));
