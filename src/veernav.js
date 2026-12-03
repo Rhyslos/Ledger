@@ -126,7 +126,7 @@ export function initVeerNav(app, formatters) {
   async function linesOf(path) {
     const b = S.bufs.get(app.norm(path));
     if (b) return b.state.doc.toString().split("\n");
-    try { return (await invoke("read_file", { path })).replace(/^﻿/, "").split(/\r?\n/); } catch { return null; }
+    try { return (await invoke("read_file", { path })).replace(/^\uFEFF/, "").split(/\r?\n/); } catch { return null; }
   }
   /** A Veer place ({ line, column, length } counted in letters) as an editor range in that file. */
   const rangeOf = (lines, p) => {
