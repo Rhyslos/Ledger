@@ -1,0 +1,5 @@
+int hp: 3;
+loop (int i in hp..0) { print(i); }
+int x: "a";
+print(y);
+end

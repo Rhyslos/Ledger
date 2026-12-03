@@ -24,6 +24,8 @@ Veer (`.vr`), the language after Lust, is coming to Ledger in steps. Built so fa
 
 - Veer 0.15 (done): **debugging Veer files** with `veer run --debug`, in Ledger's own debugger (breakpoints, stepping, the call stack, values in Veer's three groups, big arrays a range at a time, pausing on problems). The guide brought up to 0.13's language (`stateTime`, `stateOrigin`, readable printing, `*:` and `/:`, `Maths.noise`, `Random.weighted`, `Maths.inverseLerp` and `Maths.remap`), with a Debugging section.
 
+- Veer 0.16 (done): **changing a running game's code**: saving a `.vr` file puts the new code into the game running from Ledger (Run, now `veer run --reload`, or the debugger), keeping its values; what changed, was reset, taken out or kept in the output, mistakes turned down while the game runs on, breakpoints placed again. Settings › Veer › Change the running game when you save, and Veer: apply changes to the running game. The guide's "Changing code while the game runs".
+
 Still to come:
 
 - Keeping the Veer guide up to date as Veer grows: after each new Veer, run `npm run veer-examples` with it and add what's new.

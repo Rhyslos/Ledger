@@ -55,7 +55,8 @@ import { ansiToHtml, esc } from "./ansi.js";
 import { LANGS, langOf, dotOf, fenceLanguage } from "./langs.js";
 import { Keymap, keyString } from "./keys.js";
 import { settings, DEFAULTS, loadSettings, setSetting, initSettings, settingsHtml, applySettingsFind, wireSettings, isRecording, refreshSettingsTools, openInBrowser, browserApp, INSTALLS, INSTALL_FOR, installTool, findVeer, veerProgram } from "./settings.js";
-import { veerFolders, veerRoot, veerRel, parseVeerCheck, veerSeverity, veerCheckSummary, VEER_MISSING } from "./veer.js";
+import { veerFolders, veerRoot, veerRel, parseVeerCheck, veerSeverity, veerCheckSummary, VEER_MISSING, veerVersion, compareVersions } from "./veer.js";
+import { VeerRun, veerStrict, reloadNotice, reloadReport, reloadFiles, VEER_RELOAD_FROM, VEER_RELOAD_UPDATE, VEER_NOTHING_RUNNING } from "./veerreload.js";
 import { APP_NAME } from "./app.js";
 import { bracketColors, indentGuides, stickyScroll } from "./editorx.js";
 import { followBottom } from "./follow.js";
@@ -1680,6 +1681,11 @@ async function veerCheckOne(target, root) {
   if (seq !== veerSeqs.get(target)) return null; // a newer check of this file is on its way
   const list = parseVeerCheck(r.out);
   if (!list) return null;
+  veerShowFound(target, root, list);
+  return list;
+}
+/** Shows what a check (or a reload turned down) found: `target` speaks for itself and every file in `list`. */
+function veerShowFound(target, root, list) {
   const found = new Map([[target, []]]);
   for (const m of list) {
     const file = norm(isAbs(m.file) ? m.file : join(root, m.file));
@@ -1704,7 +1710,6 @@ async function veerCheckOne(target, root) {
   }
   for (const f of [...veerShown]) if (!all.get(f)?.size) { lspHandlers.diagnostics(f, []); veerShown.delete(f); }
   for (const [f, l] of all) if (l.size) { veerShown.add(f); lspHandlers.diagnostics(f, [...l.values()]); }
-  return list;
 }
 function openVeerSettings() { openSettings(); requestAnimationFrame(() => { const f = $("sVeerPath"); f?.focus(); f?.scrollIntoView({ block: "center" }); }); }
 /** Whether veer can be found; if not, says how to get it (with a way to Settings › Veer). */
@@ -1725,6 +1730,95 @@ async function veerCheckNow() {
   const said = veerCheckSummary(list, base(path));
   if (said.panel) showPanel("problems", true);
   if (!said.panel || !list.some((m) => m.kind === "mistake")) toast(said.text);
+}
+
+// ---------- Veer: changing the running game ----------
+// With Veer 0.16 or newer, a game started with Run (veer run --reload) or Debug (veer run --debug)
+// takes new code while it runs, keeping its values (Veer's docs/reload-json.md). Saving a .vr file
+// of the game's project sends it (Settings › Veer can turn that off), and "Veer: apply changes to
+// the running game" sends the open files' texts, saved or not. Veer turns down new code with
+// mistakes, and the game goes on with the code it had.
+let veerRunReloads = false; // whether the next Run starts the game with --reload (Veer 0.16+)
+async function veerVersionNow() {
+  const r = await invoke("run_capture", { cwd: ".", program: veerProgram(), args: ["--version"] }).catch(() => null);
+  return veerVersion(r?.out || "");
+}
+async function veerCanReload() {
+  const v = await veerVersionNow();
+  return !!v && compareVersions(v, VEER_RELOAD_FROM) >= 0;
+}
+/** The VeerRun for a Run step started with --reload: its output shown as plain veer run shows it. */
+async function veerRunFor(step, run, cwd) {
+  const main = join(cwd, step.args.at(-1));
+  const text = S.bufs.get(norm(main))?.state.doc.toString() ?? (await invoke("read_file", { path: main }).catch(() => ""));
+  const game = new VeerRun({
+    send: (o) => { if (S.run === run) invoke("task_input", { text: JSON.stringify(o) }).catch(() => {}); },
+    show: (text, partial) => showLine({ run, stream: "stdout", text, partial }),
+    onReload: (m) => veerReloadShow(m),
+    strict: veerStrict(text),
+  });
+  game.run = run;
+  game.root = norm(cwd);
+  return game;
+}
+/** The Veer game running now that can take new code, with its project folder; null when none. */
+function veerGame() {
+  if (debug?.veerActive) return debug.veerReloadable ? { root: debug.veerRoot, reload: (files) => debug.veerReload(files) } : null;
+  if (S.veerRun?.running) return { root: S.veerRun.root, reload: (files) => S.veerRun.reload(files) };
+  return null;
+}
+/** A Veer game is running but its Veer is too old to take new code (Run fell back to plain veer run). */
+const veerGameTooOld = () => (debug?.veerActive ? !!debug.veerTooOld : S.running && S.runLabel === "veer run" && !S.veerRun);
+let veerReloadWhy = "", veerReloadRoot = null;
+async function veerApply(files, why) {
+  const g = veerGame();
+  if (!g) return false;
+  veerReloadWhy = why;
+  veerReloadRoot = g.root;
+  try { await g.reload(files); }
+  catch (e) { toast(String(e.message || e), 6000); }
+  return true;
+}
+/** What a reload did: a short notice, the details in the Output panel, and mistakes in Problems. */
+function veerReloadShow(m) {
+  const why = veerReloadWhy;
+  if (m.event !== "reloadWaiting") veerReloadWhy = "";
+  const cls = m.event === "reloadMistakes" ? "bad" : m.event === "reloadWaiting" ? "warn" : "ok";
+  for (const l of reloadReport(m, why)) appendOut(l.kind === "head" ? `<span class="done ${cls}">${ansiToHtml(l.text)}</span>` : ansiToHtml(l.text));
+  toast(reloadNotice(m), m.event === "reloadMistakes" ? 7000 : 4000);
+  if (veerReloadRoot && m.event !== "reloadWaiting") {
+    const mistakes = m.event === "reloadMistakes" && Array.isArray(m.mistakes) ? m.mistakes.filter((x) => x && x.file && x.line) : [];
+    veerShowFound("@reload", veerReloadRoot, mistakes.map((x) => ({ kind: x.kind === "hint" ? "hint" : "mistake", file: x.file, line: x.line, column: x.column || 1, message: x.message })));
+  }
+}
+// Saving sends the saved files (several saved at once go together).
+const veerSaved = new Map();
+let veerSaveTimer = null;
+saveHooks.push((path, b) => {
+  if (b.lang !== "veer" || b.virtual || !settings.veerReloadOnSave || startSteps.busy) return;
+  const g = veerGame();
+  if (!g || !isUnder(norm(path), g.root)) return;
+  if (debug?.veerActive) debug.veerReloadSoon(); // before the debugger sends this file's breakpoints (its save hook comes after this one)
+  veerSaved.set(norm(path), b.saved.toString());
+  clearTimeout(veerSaveTimer);
+  veerSaveTimer = setTimeout(() => {
+    const files = Object.fromEntries(veerSaved);
+    veerSaved.clear();
+    const names = Object.keys(files).map(base);
+    veerApply(files, `${names.length === 1 ? names[0] : names.length + " files"} saved`);
+  }, 150);
+});
+async function veerApplyNow() {
+  const g = veerGame();
+  if (!g) {
+    if (veerGameTooOld()) {
+      const c = await choose(VEER_RELOAD_UPDATE, ["Open Settings › Veer", "Cancel"]);
+      if (c === "Open Settings › Veer") openVeerSettings();
+    } else toast(VEER_NOTHING_RUNNING, 6000);
+    return;
+  }
+  const paths = [...S.bufs.keys()].filter((p) => { const b = S.bufs.get(p); return b.lang === "veer" && !b.virtual && isUnder(norm(p), g.root); });
+  veerApply(reloadFiles(paths, (p) => S.bufs.get(p)?.state.doc.toString()), "applied from the command list");
 }
 
 // ---------- Live Server ----------
@@ -2865,6 +2959,7 @@ async function runAction(action) {
     if (action === "run") {
       await veerProjectOf(S.active);
       if (!(await haveVeer())) return;
+      veerRunReloads = await veerCanReload();
     }
   }
   // Test (status bar, Ctrl+Alt+T) in Rust and C# runs through the Tests panel, so the panel and
@@ -2887,7 +2982,10 @@ async function runAction(action) {
     else startLive();
     return;
   }
-  const steps = taskSteps(action, P);
+  let steps = taskSteps(action, P);
+  // Veer 0.16 and newer: Run starts the game so its code can be changed while it runs (saving a
+  // .vr file sends the new code). It looks just as plain veer run did; VeerRun reads its messages.
+  if (steps && action === "run" && taskKind(P) === "veer" && veerRunReloads) steps = steps.map((s) => ({ ...s, args: [s.args[0], "--reload", ...s.args.slice(1)], veerReload: true }));
   if (!steps) {
     if (!P) toast(projectDirs().length > 1 ? "Open a file from the project you want. This folder holds several projects." : "No Cargo.toml, .csproj, .sln, project.godot or package.json here.", 5000);
     else if (taskKind(P) === "dotnet" && action === "run" && P.sln) { toast("This solution has several projects: pick the one Run starts.", 4000); dotnetHooks.pickStartup?.().then((ok) => ok && runAction("run")); }
@@ -2987,13 +3085,16 @@ async function startStep(step) {
   renderStatus();
   const run = ++S.runSeq;
   S.run = run; // set before starting, so events from an older run are ignored
+  S.veerRun?.exited(); // the game started before this is stopped as this starts
+  S.veerRun = step.veerReload ? await veerRunFor(step, run, cwd) : null;
   // lust run sends the States panel its things' states, once the panel has been opened (states.js).
   const isLustRun = !!step.lust && step.args[0] === "run";
   const states = isLustRun && !!statesPanel?.wants();
   if (isLustRun) statesPanel?.started(run, states);
-  try { await invoke("run_task", { run, root: cwd, program: step.program, args: step.args, install: !!step.install, env: step.env ? Object.entries(step.env).map(([k, v]) => [k, String(v)]) : null, states }); }
+  try { await invoke("run_task", { run, root: cwd, program: step.program, args: step.args, install: !!step.install, env: step.env ? Object.entries(step.env).map(([k, v]) => [k, String(v)]) : null, states, messages: !!step.veerReload }); }
   catch (e) {
     S.running = false; S.runInput = false;
+    if (S.veerRun?.run === run) { S.veerRun.exited(); S.veerRun = null; }
     // A restricted folder: ask, and go on from this step if the answer is yes.
     if (isUntrustedError(e)) {
       renderStatus();
@@ -3025,6 +3126,12 @@ listen("task-lines", (e) => {
   outFollow().changed();
 });
 function onLine(line) {
+  // A Veer game started to be changed while it runs: its lines are Veer's messages, which VeerRun
+  // turns into what plain veer run prints (and gives back through showLine).
+  if (S.veerRun && S.veerRun.run === line.run) { if (!line.partial) S.veerRun.receive(line.text); return; }
+  showLine(line);
+}
+function showLine(line) {
   const { run, stream, partial } = line;
   let text = line.text;
   if (run !== S.run) return;
@@ -3079,6 +3186,7 @@ listen("task-done", (e) => {
   const code = e.payload.run === S.stopped ? null : e.payload.code, secs = ((performance.now() - S.runStart) / 1000).toFixed(1);
   const stepWarn = code === 0 ? S.stepWarn : null;
   S.stepWarn = null;
+  if (S.veerRun?.run === e.payload.run) { S.veerRun.exited(); S.veerRun = null; } // its last unfinished line, then the exit code
   if (stepWarn) S.runWarned = { label: S.runLabel, say: stepWarn };
   appendOut(`<span class="done ${stepWarn ? "warn" : code === 0 ? "ok" : "bad"}">${stepWarn ? "Finished, but " + esc(stepWarn) : code === 0 ? "Finished" : code == null ? "Stopped" : "Exited with code " + code} · ${secs}s</span>\n`);
   if (code === 0 && S.queue.length) { startStep(S.queue.shift()); return; }
@@ -3789,6 +3897,7 @@ async function openGuide(name) {
   catch (e) { toast(`Couldn't open the ${GUIDE_NAMES[name]}: ${e}`, 6000); }
 }
 C("docs.lust", "Docs: Lust language guide (in your browser)", [], () => openGuide("lust"), { alias: "help manual reference syntax documentation guide rulebook how lust" });
+C("veer.reload", "Veer: apply changes to the running game", [], veerApplyNow, { alias: "hot reload live code change update running game play veer vr apply" });
 C("docs.veer", "Docs: Veer language guide (in your browser)", [], () => openGuide("veer"), { alias: "help manual reference syntax documentation guide rulebook how veer vr learn" });
 C("docs.ledger", "Docs: Ledger user guide (in your browser)", [], () => openGuide("ledger"), { alias: "help manual documentation guide shortcuts keys how" });
 C("view.zen", "Toggle zen mode (just the editor, full screen)", "Ctrl+Alt+Z", toggleZen);
@@ -4328,7 +4437,7 @@ const app = {
   ensureTrusted, isUntrustedError, askTrust, trustHooks,
   indentOf,
   updateCtx, taskKind, projectFor, projectDirs, invoke, keyString, openFolder, closeFolder,
-  veerProjectOf, veerProgram, haveVeer, veerRel, openVeerSettings, pathToUri,
+  veerProjectOf, veerProgram, haveVeer, veerRel, openVeerSettings, veerReloadShow, pathToUri,
   run: (id) => keymap.cmds.get(id)?.run(),
   openPaletteWith: (prefix) => openPalette("files", prefix),
   get fp() { return fp; },

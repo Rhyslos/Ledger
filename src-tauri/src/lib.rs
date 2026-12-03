@@ -1488,7 +1488,9 @@ fn char_cut(b: &[u8], max: usize) -> usize {
     if i == 0 { max.min(b.len()) } else { i }
 }
 
-fn pump(app: AppHandle, label: String, run: u64, stream: impl Read + Send + 'static, name: &'static str, cargo: bool) -> thread::JoinHandle<()> {
+/// `cargo`: cargo's JSON, turned into its readable messages. `whole`: every line is a message that
+/// only makes sense whole (cargo's JSON, `veer run --reload`'s), so it's never cut or shown half-way.
+fn pump(app: AppHandle, label: String, run: u64, stream: impl Read + Send + 'static, name: &'static str, cargo: bool, whole: bool) -> thread::JoinHandle<()> {
     let (tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
     thread::spawn(move || {
         let mut r = stream;
@@ -1502,7 +1504,7 @@ fn pump(app: AppHandle, label: String, run: u64, stream: impl Read + Send + 'sta
     thread::spawn(move || {
         use std::sync::mpsc::RecvTimeoutError;
         use std::time::{Duration, Instant};
-        let limit = if cargo { LONG_JSON } else { LONG_LINE };
+        let limit = if whole { LONG_JSON } else { LONG_LINE };
         // Bytes of the line being read, until its line ending arrives.
         let mut pending: Vec<u8> = Vec::new();
         let mut batch: Vec<Line> = Vec::new();
@@ -1538,9 +1540,9 @@ fn pump(app: AppHandle, label: String, run: u64, stream: impl Read + Send + 'sta
                 continue;
             }
             // What's left has no line ending yet. Show it anyway (a program asking a question
-            // waits right here), except for cargo's JSON, which only makes sense whole. Only when
+            // waits right here), except for JSON messages, which only make sense whole. Only when
             // it changed, so a long line isn't sent again and again.
-            if quiet && !done && !pending.is_empty() && !cargo && pending != last_partial {
+            if quiet && !done && !pending.is_empty() && !whole && pending != last_partial {
                 let valid = match std::str::from_utf8(&pending) {
                     Ok(_) => pending.len(),
                     Err(e) => e.valid_up_to(),
@@ -1629,8 +1631,10 @@ fn push_line(app: &AppHandle, label: &str, run: u64, name: &'static str, cargo: 
 /// finishing with `task-done`. `program` is "cargo", "dotnet" or a path (Godot).
 /// Anything already running in this window is stopped first.
 /// `run` is chosen by the frontend, so it knows the id before any event arrives.
+/// `messages`: the program writes one JSON message to a line (`veer run --reload`), which the
+/// frontend reads and shows; such lines are never cut or sent half-way.
 #[tauri::command]
-async fn run_task(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_, Procs>, run: u64, root: String, program: String, args: Vec<String>, install: Option<bool>, env: Option<Vec<(String, String)>>, states: Option<bool>) -> Res<u64> {
+async fn run_task(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_, Procs>, run: u64, root: String, program: String, args: Vec<String>, install: Option<bool>, env: Option<Vec<(String, String)>>, states: Option<bool>, messages: Option<bool>) -> Res<u64> {
     let label = window.label().to_string();
     // Extra variables for the program (a launch profile's, or VSTEST_HOST_DEBUG to debug a test).
     // Never for installs, and never ones that change what gets loaded into a process.
@@ -1688,7 +1692,7 @@ async fn run_task(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_,
     })?;
     job::adopt(child.id());
     let stdin = child.stdin.take();
-    let out = pump(app.clone(), label.clone(), run, reader, "stdout", is_cargo);
+    let out = pump(app.clone(), label.clone(), run, reader, "stdout", is_cargo, is_cargo || messages.unwrap_or(false));
     let tail = states_file.map(|f| states::start(app.clone(), label.clone(), run, f));
     let child = Arc::new(Mutex::new(child));
     // Two Run presses close together both get here: whatever the other one started is stopped

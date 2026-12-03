@@ -538,7 +538,7 @@ td pre.code { margin: 0.2em 0; }
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.13, with 0.14's tools for editors and 0.15's debugger. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.15, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.13, with 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.16, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -596,7 +596,7 @@ ada<span class="vr-punct">.</span>hurt<span class="vr-punct">(</span><span class
 <a href="#saving"><strong>Saving</strong><code>Save.write</code>, <code>Save.read</code></a>
 <a href="#problems"><strong>Finding problems</strong><code>strict</code>, <code>try</code>, <code>assert</code>, <code>test</code></a>
 <a href="#sharing"><strong>Sharing between files</strong><code>export</code>, <code>import</code></a>
-<a href="#commands"><strong>Commands</strong><code>veer run</code>, <code>check</code>, <code>test</code>, debugging</a>
+<a href="#commands"><strong>Commands</strong><code>veer run</code>, <code>check</code>, <code>test</code>, debugging, changing code while the game runs</a>
 <a href="#from-lust"><strong>Coming from Lust</strong>what changed, and words from other languages</a>
 </div>
 </section>
@@ -2921,6 +2921,7 @@ Run!</code></pre>
 <tr><td><code>veer run --step 0.016 main.vr</code></td><td>Every frame lasts exactly 0.016 seconds, without waiting, so a run repeats exactly</td></tr>
 <tr><td><code>veer run --frames 600 main.vr</code></td><td>Stops after 600 frames at most</td></tr>
 <tr><td><code>veer run --debug main.vr</code></td><td>Runs it for a debugger, such as Ledger's, which can pause it and look at its values (Veer 0.15; see <a href="#debugging">Debugging</a>)</td></tr>
+<tr><td><code>veer run --reload main.vr</code></td><td>Runs it so an editor, such as Ledger, can put new code into it while it runs (Veer 0.16; see <a href="#reload">Changing code while the game runs</a>)</td></tr>
 <tr><td><code>veer check main.vr</code></td><td>Only looks for mistakes, without running; hints come after them</td></tr>
 <tr><td><code>veer check --json main.vr</code></td><td>The same, written for editors such as Ledger (each entry says whether it's a mistake or a hint)</td></tr>
 <tr><td><code>veer test hero.vr</code></td><td>Runs the tests in a file</td></tr>
@@ -2950,10 +2951,11 @@ Run!</code></pre>
 <tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has, after <code>scores.</code> the array tools</td></tr>
 <tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving)</td></tr>
 <tr><td>Debug: pause at a line and look at the values</td><td><kbd>F9</kbd> sets a breakpoint, <kbd>Shift</kbd>+<kbd>F9</kbd> starts (see <a href="#debugging">Debugging</a>)</td></tr>
+<tr><td>Change the game while it runs</td><td>Save a <code>.vr</code> file of the game (see <a href="#reload">Changing code while the game runs</a>)</td></tr>
 <tr><td>Install or update Veer</td><td>Settings › Veer</td></tr>
 </tbody>
 </table>
-<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer, and debugging Veer 0.15 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
+<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer, debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
 </section>
 
 <section id="debugging">
@@ -2969,6 +2971,42 @@ Run!</code></pre>
 <li><strong>Problems pause it too.</strong> When a problem is about to stop a piece of code (a value is <code>nothing</code> where it can't be, say), the program pauses on that line first, with the message, so you can see what led to it. Settings › Debugging › Pause on exceptions set to Never turns that off.</li>
 <li><strong>Waiting code:</strong> stepping over a <code>wait</code> or an <code>await</code> lets the game go on until that code goes on; meanwhile Ledger says it's waiting for the code to continue.</li>
 <li>What the program prints goes to the output, as when it's run with <kbd>F5</kbd>. Veer can't work out sums or calls while paused yet: point at a name to see its value.</li>
+</ul>
+</section>
+
+<section id="reload">
+<h3>Changing code while the game runs</h3>
+<p>Making a game is mostly trying something, looking, and changing it. Starting the game again after every change means playing back to where you were each time. With Veer 0.16 or newer, you don't have to: while a game runs from Ledger (with <kbd>F5</kbd> or <kbd>Shift</kbd>+<kbd>F9</kbd>), <strong>saving a <code>.vr</code> file puts the new code into the running game</strong>. The game carries on from where it was, with every value it had, and only what you changed runs differently, from the next frame.</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Counter</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span> <span class="vr-type">int</span> n<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+    <span class="vr-struct">method</span> <span class="vr-name">tick</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        n <span class="vr-punct">+:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"tick"</span><span class="vr-punct">,</span> n<span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Counter</span> c<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Counter</span><span class="vr-punct">;</span>
+<span class="vr-flow">every</span> <span class="vr-value">1</span> <span class="vr-punct">{</span> c<span class="vr-punct">.</span>tick<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<p>Run this, let it print <code>tick 1</code>, <code>tick 2</code>, then change <code>n +: 1;</code> to <code>n +: 10;</code> and save. The next line is <code>tick 12</code>: the counter kept its 2, and the new code adds 10 from now on. Ledger shows a short notice (<strong>Game updated: 1 changed</strong>) and, in the output, what happened to each thing, with its place to click.</p>
+<p>What's <strong>kept</strong> and what's <strong>new</strong>:</p>
+<ul>
+<li><strong>Values stay.</strong> Variables at the top of a file, every module made so far with its fields, its state, <code>stateTime</code> and <code>stateOrigin</code>, and saves all keep what they hold.</li>
+<li><strong>Code is new.</strong> Methods, <code>update</code>, <code>enter</code> and <code>exit</code> blocks use the new code from the next frame, for every module already made too.</li>
+<li><strong>New things start fresh:</strong> a new variable or field gets its starting value, and a module given an <code>update</code> joins the frame loop.</li>
+<li><strong>The top of the file doesn't run again,</strong> so nothing prints twice and no module is made twice. That means a new <code>link</code>, timer or <code>new</code> written at the top only starts when the game starts again; and changing only a starting value (<code>int hp: 5;</code> to <code>int hp: 8;</code>) changes nothing now, since the value is kept: it's for the next start, or for modules made from now on.</li>
+</ul>
+<p>What's <strong>reset</strong>, or <strong>taken out</strong>:</p>
+<ul>
+<li>A variable or field whose <strong>type changed</strong> (<code>int</code> to <code>float</code>) goes back to its starting value, since its old value doesn't fit.</li>
+<li>A <strong>state's option taken out</strong>: a module in it goes back to the state's first option (its <code>exit</code> and <code>enter</code> run), and anything else holding it holds the first option too.</li>
+<li>A <strong>module taken out</strong>: every one made from it is destroyed, as <code>destroy</code> does. A variable or method taken out is gone.</li>
+</ul>
+<p><strong>The one to know: code already under way finishes with the code it started with.</strong> A timer's block, a tween, a <code>wait</code> or <code>await</code> part way through, an <code>enter</code> block running: each goes on with its old code until it ends. An <code>every</code> timer started before the change keeps its old block for good, but whatever it calls is found anew. That's why the example's timer only calls <code>c.tick()</code>: the work is in a method, so changing the method changes what the timer does. Put the work of a long-running timer in a method, and it stays changeable.</p>
+<ul>
+<li><strong>Mistakes never break the game.</strong> If the saved code has a mistake, nothing is put in: Ledger says <strong>Not applied — the game keeps running the old code</strong>, and the mistakes show in Problems. Fix them and save again.</li>
+<li><strong>While the debugger is paused,</strong> the new code waits (<strong>Will apply when the game continues</strong>) and goes in once the game goes on. Breakpoints move with their code.</li>
+<li>To change the game only when you ask, turn off <strong>Change the running game when you save</strong> in Settings › Veer, and use <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> › <strong>Veer: apply changes to the running game</strong>, which sends the open files as they are, saved or not.</li>
 </ul>
 </section>
 </section>

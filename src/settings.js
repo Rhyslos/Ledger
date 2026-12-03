@@ -57,6 +57,7 @@ export const DEFAULTS = {
   lust: "lust",
   veer: "", // empty: the veer.exe Ledger installed, else veer on PATH
   veerFormatOnSave: false, // Settings › Veer: lay out .vr files with veer format when saving
+  veerReloadOnSave: true, // Settings › Veer: saving a .vr file puts the new code into the game running from Ledger
   lua: "lua",
   luaVersion: "Lua 5.4",
   luaServer: "",
@@ -438,6 +439,7 @@ export function settingsHtml() {
     <section aria-labelledby="sVeer"><h2 id="sVeer">Veer</h2>
       ${row("veer", text("sVeerPath", "veer", "Find it for me") + `<div class="tool">${tools.veerVersion ? esc(tools.veerVersion) + " · " : ""}${found(tools.veer, "Use <b>Install Veer</b> below, or put the full path to veer.exe here.")}</div>${veerRow()}`, "Runs Veer files, .vr (Run, Check and the Tests panel), and checks them for mistakes when you save. Install and Update download Veer's ready-made release from github.com/Rhyslos/veer, check it against the release's checksums, and keep it in Ledger's own folder; nothing is compiled. Leave the path empty and Ledger finds Veer for you: the copy Ledger installed, or else veer on PATH. Or put the full path to veer.exe here. To learn Veer: Ctrl Shift P › Docs: Veer language guide.", "sVeerPath")}
       ${row("Formatting", check("sVeerFmt", "veerFormatOnSave", "Format Veer files when saving"), "Lays out the file the standard Veer way (veer format) each time you save it. Off at first, so nothing moves without you asking; Shift Alt F formats the open file any time. A file with mistakes is left exactly as it is, and the mistakes show in Problems. Needs Veer 0.14 or newer, as do go to definition, rename, types on hover and suggestions after a dot.")}
+      ${row("Running game", check("sVeerReload", "veerReloadOnSave", "Change the running game when you save"), "While a Veer game runs from Ledger (Run or Debug), saving one of its .vr files puts the new code into the game at once, and the game carries on from where it was: its values, modules, timers and saves are kept, and only what you changed runs differently. Code with mistakes isn't put in; the game keeps the code it had. Turn this off to change the game only when you ask, with Ctrl Shift P › Veer: apply changes to the running game. Needs Veer 0.16 or newer.")}
     </section>
 
     <section aria-labelledby="sLua"><h2 id="sLua">Lua</h2>
