@@ -20,9 +20,12 @@ Veer (`.vr`), the language after Lust, is coming to Ledger in steps. Built so fa
 - Veer 0.10 (done): the guide brought up to 0.10 (setup and `init`, `quit`, `strict`, groups, hints, letters, ranges counting down and the rest), Veer's hints shown in Problems as hints rather than mistakes, and `init`, `quit` and `strict` coloured and completed.
 - Veer 0.12 (done): the guide brought up to 0.12: arrays' `has` and `remove` saying `key:` or `value:` (no `contains` on arrays), methods kept in a list, a `;` after a block, words from other languages, `destroy` leaving arrays, each loop round's own copy, the limits and `%` with negative numbers; `key:` in `has(key: …)` coloured as a name, not a type.
 
+- Veer 0.14 (done): **smart editing** from `veer info` and `veer format`: go to definition (F12, Ctrl+click), find all references (Shift F12), rename everywhere (F2), kind and type on hover and Ctrl K, suggestions after a dot that know the value's type, Format (Shift Alt F) and format on save (Settings › Veer, off at first). The guide's examples checked with Veer 0.14 (0.13's new way of printing modules and data blocks).
+
 Still to come:
 
-- Keeping the Veer guide up to date as Veer grows: after each new Veer, run `npm run veer-examples` with it and add what's new.
+- Keeping the Veer guide up to date as Veer grows: after each new Veer, run `npm run veer-examples` with it and add what's new. Veer 0.13's language (`stateTime`, `stateOrigin`, `*:` and `/:`, `Maths.noise`, `Random.weighted`, `Maths.inverseLerp` and `Maths.remap`) isn't in the guide yet.
+- Veer's mistakes while typing, from `veer info`'s mistakes, rather than only on save.
 
 ## Smaller ideas
 

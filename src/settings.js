@@ -56,6 +56,7 @@ export const DEFAULTS = {
   godot: "",
   lust: "lust",
   veer: "", // empty: the veer.exe Ledger installed, else veer on PATH
+  veerFormatOnSave: false, // Settings › Veer: lay out .vr files with veer format when saving
   lua: "lua",
   luaVersion: "Lua 5.4",
   luaServer: "",
@@ -346,7 +347,7 @@ export function settingsHtml() {
       ${row("Wrapping", check("sWrap", "wordWrap", "Wrap long lines") + check("sMdWrap", "markdownWrap", "Wrap long lines in Markdown files"), "Alt+Z turns it on and off from anywhere (for Markdown files when one is in front).")}
       ${row("Markdown", select("sMdOpen", "markdownOpen", [["editor", "Open Markdown files in the editor"], ["preview", "Open Markdown files as the preview"], ["side", "Open Markdown files with the preview beside them"]]), "Ctrl+Shift+V shows only the preview, Ctrl+Alt+V shows it beside the editor. Double-click the preview to edit there.", "sMdOpen")}
       ${row("Type hints", check("sHints", "inlayHints", "Show the types and parameter names the language server works out, in grey"), "They aren't part of your file. Rust, C#, TypeScript and Lua send them.")}
-      ${row("Formatting", check("sFmt", "formatOnSave", "Format files when saving (Prettier for web files, the language server for the rest)"))}
+      ${row("Formatting", check("sFmt", "formatOnSave", "Format files when saving (Prettier for web files, the language server for the rest)"), "Veer files have their own switch, in Settings › Veer.")}
       ${row("Web formatting", select("sWebFmt", "webFormatter", [["prettier", "Prettier"], ["server", "The language servers"]]), "Prettier formats JavaScript, TypeScript, HTML, CSS, JSON, Markdown and YAML: the project's own Prettier when it has one (in a trusted folder), otherwise the one built into Ledger, with your .prettierrc either way.", "sWebFmt")}
       ${row("Suggestions", check("sTabAccepts", "tabAccepts", "Tab takes the highlighted suggestion"), "Enter takes it too. With this off, Tab always indents.")}
       ${row("Emmet", check("sEmmet", "emmet", "Expand Emmet abbreviations with Tab in HTML, JSX and CSS (ul>li*3, div.card, m10, df…)"))}
@@ -435,6 +436,7 @@ export function settingsHtml() {
 
     <section aria-labelledby="sVeer"><h2 id="sVeer">Veer</h2>
       ${row("veer", text("sVeerPath", "veer", "Find it for me") + `<div class="tool">${tools.veerVersion ? esc(tools.veerVersion) + " · " : ""}${found(tools.veer, "Use <b>Install Veer</b> below, or put the full path to veer.exe here.")}</div>${veerRow()}`, "Runs Veer files, .vr (Run, Check and the Tests panel), and checks them for mistakes when you save. Install and Update download Veer's ready-made release from github.com/Rhyslos/veer, check it against the release's checksums, and keep it in Ledger's own folder; nothing is compiled. Leave the path empty and Ledger finds Veer for you: the copy Ledger installed, or else veer on PATH. Or put the full path to veer.exe here. To learn Veer: Ctrl Shift P › Docs: Veer language guide.", "sVeerPath")}
+      ${row("Formatting", check("sVeerFmt", "veerFormatOnSave", "Format Veer files when saving"), "Lays out the file the standard Veer way (veer format) each time you save it. Off at first, so nothing moves without you asking; Shift Alt F formats the open file any time. A file with mistakes is left exactly as it is, and the mistakes show in Problems. Needs Veer 0.14 or newer, as do go to definition, rename, types on hover and suggestions after a dot.")}
     </section>
 
     <section aria-labelledby="sLua"><h2 id="sLua">Lua</h2>

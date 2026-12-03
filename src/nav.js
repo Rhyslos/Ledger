@@ -117,6 +117,7 @@ export function initNav(app) {
   async function findReferences() {
     const path = S.active, b = S.bufs.get(path);
     if (!b) return;
+    if (app.veerNav?.handles(b)) return app.veerNav.references(path);
     if (app.textNav.handles(b)) return app.textNav.references();
     const srv = app.needServer(b, "Find references");
     if (!srv) return;

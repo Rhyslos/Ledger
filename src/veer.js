@@ -206,14 +206,42 @@ const veerWords = completeFromList([
   { label: "print", type: "function", apply: "print()", detail: "shows a value" },
 ]);
 
-/** After Maths. (and Random., Save., Ease.) what's in it; anywhere else, Veer's words. */
-export function veerComplete(ctx) {
+// Suggestions that know the program (Veer 0.14's `veer info`, wired in by veernav.js): what follows
+// `goblin.` or `scores.`, and the program's own names. Null until wired, or when veer can't say.
+let smart = null;
+/** `hook.dot(ctx, match)` gives suggestions after a dot (or null); `hook.names(ctx)` the names in reach. */
+export const setVeerSmart = (hook) => { smart = hook; };
+const KIND_TYPE = { field: "property", method: "method", event: "event", kept: "property", option: "enum", value: "property", variable: "variable", parameter: "variable", module: "class", assembly: "class", data: "class", state: "enum" };
+/** veerinfo.js's suggestions as the editor's: methods fill in their values to tab through. */
+export function smartOptions(list, boost = 0) {
+  return list.map((s) => {
+    const o = { label: s.label, detail: s.detail, type: KIND_TYPE[s.kind] || "property", boost, info: s.info || undefined };
+    return s.insert && s.insert !== s.label ? snippetCompletion(s.insert, o) : o;
+  });
+}
+
+/**
+ * After `goblin.` what a Goblin has, after `scores.` the array tools, after Maths. (and the other
+ * tool boxes) what's in it; anywhere else, Veer's words and the program's own names. Without
+ * Veer 0.14 to ask, Maths., Random., Save. and Ease. still offer what's in them.
+ */
+export async function veerComplete(ctx) {
+  const dot = ctx.matchBefore(/\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\.\w*$/);
+  if (dot && smart) {
+    const r = await smart.dot(ctx, dot).catch(() => null);
+    if (ctx.aborted) return null;
+    if (r?.length) return { from: dot.to - /\w*$/.exec(dot.text)[0].length, options: smartOptions(r), validFor: /^\w*$/ };
+  }
   const lib = ctx.matchBefore(/\b(Maths|Random|Save|Ease)\.\w*$/);
   if (lib) {
     const dot = lib.text.indexOf(".");
     return { from: lib.from + dot + 1, options: LIB_OPTIONS[lib.text.slice(0, dot)], validFor: /^\w*$/ };
   }
-  return veerWords(ctx);
+  const words = veerWords(ctx);
+  const names = smart && words && !dot ? await smart.names(ctx).catch(() => null) : null;
+  if (!names?.length || ctx.aborted) return words;
+  const have = new Set(words.options.map((o) => o.label));
+  return { ...words, options: [...words.options, ...smartOptions(names.filter((n) => !have.has(n.label)), 5)] };
 }
 
 // ----- running and checking (step L2) -----
