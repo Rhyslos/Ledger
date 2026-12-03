@@ -4,7 +4,9 @@ Ideas that are planned but not built yet.
 
 ## Database viewer: more databases
 
-SQLite is built in (open any `.db` or `.sqlite` file). Still to come:
+SQLite is built in (open any `.db` or `.sqlite` file). - Veer 0.19 and 0.20 (done): hover showing a field's starting value, range, tip and group, and kinds in plain words; suggestions after `hero.get(` offering the modules that fit a kind; `Kind` and `group` coloured and completed; the words 0.20 frees outside their place coloured only in their place, and allowed as new names in rename (from `veer info`'s words). The guide's kinds, hints for a Properties panel, keys that must be there (`get`, with a "Changing your code" note) and freed words, its examples brought up to 0.20 (a missing key now stops).
+
+Still to come:
 
 - **LustQL** (`.lql`): Lust's own query language, still being designed in Lust. `.lql` files already open in Ledger with their own icon; highlighting and checking come once the language exists.
 - DuckDB files, `.sql` dump files, and connections to PostgreSQL and MySQL servers.

@@ -315,6 +315,7 @@ test("with veer: Run's output with --reload is exactly plain veer run's, for sev
   const programs = [
     ["veer-debug", "main.vr"], ["veer-debug", "problem.vr"], ["veer-debug", "tasks.vr"], ["veer-project", "main.vr"],
     ["veer-reload", "strict/main.vr"], ["veer-reload", "mistakes.vr"], ["veer-reload", "lines.vr"],
+    ["veer-reload", "missing.vr"],
   ];
   for (const [dir, file] of programs) {
     const want = plain(at(dir), file);
@@ -328,6 +329,20 @@ test("with veer: Run's output with --reload is exactly plain veer run's, for sev
   const got = reloading(at("veer-reload"), "nofile.vr");
   assert.equal(await got.ended, want.code);
   assert.deepEqual(got.lines, want.lines);
+});
+
+test("with veer: since Veer 0.20, a key that isn't there is a problem in Run's output, linked to its line", { skip: version && compareVersions(version, "0.20.0") >= 0 ? false : "Veer 0.20 or newer isn't installed here", timeout: 60000 }, async () => {
+  const got = reloading(at("veer-reload"), "missing.vr");
+  await got.ended;
+  const key = got.lines.find((l) => l.includes("has no key"));
+  assert.equal(key, 'missing.vr, line 5: `prices` has no key `"pear"`. Use `prices.get("pear")` when it might be missing, or `prices.get("pear", 0)` for a fallback.');
+  const square = got.lines.find((l) => l.includes("has no square"));
+  assert.match(square, /^missing\.vr, line 10: `tiles` has no square at 9, 9/);
+  for (const [line, n] of [[key, 5], [square, 10]]) {
+    const links = [...ansiToHtml(line).matchAll(/data-file="([^"]*)" data-line="(\d+)"/g)].map((m) => `${m[1]}:${m[2]}`);
+    assert.deepEqual(links, [`missing.vr:${n}`], "one link, to the line; the get(…) in the message isn't one");
+  }
+  assert.ok(got.lines.includes("0 0"), "the code after the first problem carried on");
 });
 
 test("with veer: since Veer 0.17, the problem itself says the game stopped, with no guess from strict;", { skip: version && compareVersions(version, "0.17.0") >= 0 ? false : "Veer 0.17 or newer isn't installed here", timeout: 60000 }, async () => {

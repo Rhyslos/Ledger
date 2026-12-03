@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { StringStream } from "@codemirror/language";
-import { veerMode, VEER_STRUCTURE, VEER_FLOW, VEER_TYPES, VEER_VALUES, VEER_MODULES } from "../src/veer.js";
+import { veerMode, VEER_STRUCTURE, VEER_FLOW, VEER_TYPES, VEER_VALUES, VEER_MODULES, VEER_IN_PLACE } from "../src/veer.js";
 import { langOf, dotOf, LANGS, fenceLanguage } from "../src/langs.js";
 
 // Each line's words with their colour. Lines share one state, as in the editor.
@@ -36,9 +36,9 @@ test(".vr files open as Veer, with Veer's dot", () => {
 
 test("Veer's word lists hold the rulebook's words, each in one list", () => {
   const all = [VEER_STRUCTURE, VEER_FLOW, VEER_TYPES, VEER_VALUES, VEER_MODULES].flatMap((s) => s.split(/\s+/).filter(Boolean));
-  for (const w of ["module", "assembly", "data", "attach", "state", "method", "has", "new", "lock", "like", "update", "enter", "exit", "event", "send", "link", "unlink", "async", "await", "wait", "after", "every", "tween", "over", "ease", "destroy", "try", "error", "assert", "test", "export", "import", "from", "all", "either", "is", "then", "or", "check", "when", "loop", "stop", "skip", "return", "not", "in", "by", "end", "init", "quit", "strict", "single", "private", "static", "base", "ability", "can"])
+  for (const w of ["module", "assembly", "data", "attach", "state", "method", "has", "new", "lock", "like", "update", "enter", "exit", "event", "send", "link", "unlink", "async", "await", "wait", "after", "every", "tween", "over", "ease", "destroy", "try", "error", "assert", "test", "export", "import", "from", "all", "either", "is", "then", "or", "check", "when", "loop", "stop", "skip", "return", "not", "in", "by", "end", "init", "quit", "strict", "single", "private", "static", "base", "ability", "can", "group", "first"])
     assert.ok(all.includes(w), w);
-  for (const w of ["int", "bigInt", "float", "bool", "string", "Array", "Vector2", "Vector3", "Rotation", "Colour", "Color", "key", "Grid", "Timer", "Cooldown", "Task"]) assert.ok(VEER_TYPES.split(" ").includes(w), w);
+  for (const w of ["int", "bigInt", "float", "bool", "string", "Array", "Vector2", "Vector3", "Rotation", "Colour", "Color", "key", "Grid", "Timer", "Cooldown", "Task", "Kind"]) assert.ok(VEER_TYPES.split(" ").includes(w), w);
   for (const w of ["true", "false", "nothing", "delta", "dt"]) assert.ok(VEER_VALUES.split(" ").includes(w), w);
   for (const w of ["Maths", "Random", "Save", "Ease"]) assert.ok(VEER_MODULES.split(" ").includes(w), w);
   assert.equal(new Set(all).size, all.length, "no word is in two lists");
@@ -111,6 +111,65 @@ test("Veer 0.18's abilities: ability and can, with abilities' names coloured lik
   assert.equal(of(c, "can", 2), "veerStruct", "is thing can Hittable?");
   assert.equal(of(c, "hit"), "veerName", "an ability's method head");
   assert.equal(of(c, "thing"), "veerPlain");
+});
+
+test("Veer 0.20's freed words are names outside their place, and Veer's words in it", () => {
+  const all = [VEER_STRUCTURE, VEER_FLOW].flatMap((s) => s.split(/\s+/));
+  for (const w of VEER_IN_PLACE.split(" ")) assert.ok(all.includes(w), `${w} is coloured in its place`);
+  const c = colours([
+    "strict;",                                    // 0
+    "import all from \"tools\";",
+    "import from, by from \"tools\";",
+    "export all;",
+    "int first: 1;",
+    "string error: \"none\";",
+    "loop (int i in first..9 by 2) { }",
+    "await first(openA, openB);",
+    "x.all(Health);",
+    "tween x: 5 over 1 ease Ease.Out;",
+    "is a? then { }",
+    "bool then: true;",
+    "module Hero can Component {",
+    "    has {",
+    "        group \"Movement\";",
+    "        int group: 2;",
+    "    }",
+    "    method bool has(Kind(Component) K) { }",
+    "}",
+    "check m { when Calm { } }",
+    "int when: 3;",
+    "try { } error (string message) { }",
+    "bool can: true;",
+    "int over: strict;",
+    "end",
+  ].join("\n"));
+  const nth = (w) => c.filter(([t]) => t === w).map(([, s]) => s);
+  assert.deepEqual(nth("strict"), ["veerStruct", "veerPlain"], "strict; on its own line, then a name");
+  assert.deepEqual(nth("all"), ["veerStruct", "veerStruct", "veerPlain"], "import all from, export all;, then x.all(…)");
+  assert.deepEqual(nth("from"), ["veerStruct", "veerPlain", "veerStruct"], "import from, by from \"tools\": the first from is a name");
+  assert.deepEqual(nth("by"), ["veerPlain", "veerFlow"]);
+  assert.deepEqual(nth("first"), ["veerPlain", "veerPlain", "veerFlow"], "int first, first..9, await first(…)");
+  assert.deepEqual(nth("error"), ["veerPlain", "veerFlow"]);
+  assert.deepEqual(nth("over"), ["veerFlow", "veerPlain"]);
+  assert.deepEqual(nth("ease"), ["veerFlow"]);
+  assert.deepEqual(nth("then"), ["veerFlow", "veerPlain"]);
+  assert.deepEqual(nth("can"), ["veerStruct", "veerPlain"]);
+  assert.deepEqual(nth("group"), ["veerStruct", "veerPlain"]);
+  assert.deepEqual(nth("has"), ["veerStruct", "veerName"], "has { and method bool has(…)");
+  assert.deepEqual(nth("when"), ["veerFlow", "veerPlain"]);
+  assert.equal(of(c, "Calm"), "veerState", "when Calm still names an option");
+  assert.equal(of(c, "Component"), "veerClass", "can Component: the ability's name");
+  assert.equal(of(c, "Kind"), "veerType");
+  assert.equal(of(c, "K"), "veerClass");
+  assert.equal(of(c, "3"), "veerValue", "int when: 3 doesn't think 3 is an option");
+});
+
+test("Veer 0.20's field hints: a range and a tip after the value", () => {
+  const c = colours("has {\n    float speed: 5 (0..10, \"How fast it walks\");\n}");
+  assert.equal(of(c, "speed"), "veerPlain");
+  assert.equal(of(c, "0"), "veerValue");
+  assert.equal(of(c, ".."), "veerFlow");
+  assert.equal(of(c, "\"How fast it walks\""), "veerValue");
 });
 
 test("one when, or one line of a check, naming several options", () => {

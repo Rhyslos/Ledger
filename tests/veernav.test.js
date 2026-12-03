@@ -156,9 +156,10 @@ test("with veer: hover and Ctrl K show the kind and type, or a tool's signature 
   const path = app.open(`${d}/main.vr`);
   app.type(path, "-- typed, not saved\n" + app.S.bufs.get(path).state.doc.toString());
   const doc = app.S.bufs.get(path).state.doc;
-  assert.match(await app.nav.info(path, posOf(doc, 13, 27)), /^`hp — field, int`\n\nGoblin's, in enemies.vr, line 5/);
+  // Veer 0.19 and newer give the starting value too: `hp — field, int = 5`.
+  assert.match(await app.nav.info(path, posOf(doc, 13, 27)), /^`hp — field, int(?: = 5)?`\n\nGoblin's, in enemies.vr, line 5/);
   assert.match(await app.nav.info(path, posOf(doc, 14, 22)), /method float sqrt\(float x\)/);
-  assert.match(await app.nav.info(path, posOf(doc, 4, 6)), /^`score — variable, int`/);
+  assert.match(await app.nav.info(path, posOf(doc, 4, 6)), /^`score — variable, int(?: = \d+)?`/);
 }));
 
 test("with veer: suggestions after goblin., scores. and Maths. know the type", { skip }, withProject(async (d) => {

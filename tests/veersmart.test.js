@@ -16,7 +16,8 @@ import { CompletionContext } from "@codemirror/autocomplete";
 import {
   parseVeerInfo, isOldVeerAnswer, unitCol, letterCol, nameAt, placesOf, usedElsewhere, describe, whereIs, definitionMarkdown,
   toolMarkdown, typeBase, resolveChain, paramNames, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
-  parseFormatMistakes, isVeerName, VEER_WORDS, VEER_UPDATE, VEER_SMART_FROM, moduleAt,
+  parseFormatMistakes, isVeerName, VEER_WORDS, VEER_UPDATE, VEER_SMART_FROM, moduleAt, startText, summary, kindWords,
+  kindFits, kindSuggestions, paramTypes,
 } from "../src/veerinfo.js";
 import { veerComplete, setVeerSmart, veerVersion, compareVersions } from "../src/veer.js";
 
@@ -282,6 +283,112 @@ test("rename: Veer 0.17's and 0.18's words can't be names", () => {
   assert.match(renameProblem([MODS], def2("hp"), "rage"), /Goblin already has a field called `rage`/, "private ones count too");
 });
 
+// ---------- Veer 0.19's starting values, 0.20's hints, kinds and freed words ----------
+// tests/fixtures/veer-info-kinds.json is what Veer 0.20 wrote for tests/fixtures/veer-kinds/main.vr
+// (with its tools cut down to one): an ability, two modules that can it and one that can't, a
+// field's hints under groups, a method taking a kind, and fields named with freed words.
+const RAW3 = readFileSync(new URL("./fixtures/veer-info-kinds.json", import.meta.url), "utf8");
+const KINDS = parseVeerInfo(RAW3);
+const def3 = (name, kind) => KINDS.definitions.find((d) => d.name === name && (!kind || d.kind === kind));
+
+test("veer info 0.20: its words are read, and an older Veer's info has none", () => {
+  assert.ok(KINDS.words.kept.has("Kind") && KINDS.words.kept.has("module"));
+  assert.ok(KINDS.words.inPlace.has("first") && KINDS.words.inPlace.has("has"));
+  assert.ok(!KINDS.words.kept.has("first"));
+  assert.equal(MODS.words, null);
+  assert.equal(parseVeerInfo(RAW3.replace('"kept": [', '"kept": 7, "x": [')).words, null, "words that aren't a list are left out");
+});
+
+test("rename: with Veer 0.20, freed words can be names, kept ones (and Kind) can't", () => {
+  for (const w of ["from", "by", "over", "ease", "then", "when", "error", "all", "first", "strict", "can", "group", "has"])
+    assert.equal(renameProblem([KINDS], def3("regen"), w), "", w);
+  for (const w of ["Kind", "module", "loop", "single"]) assert.match(renameProblem([KINDS], def3("regen"), w), /one of Veer's own words/, w);
+  // Freed words are still names a module may already have.
+  assert.match(renameProblem([KINDS], def3("parts"), "first"), /Entity already has a field called `first`/);
+  // An older Veer kept them all, and knows no Kind.
+  assert.match(renameProblem([MODS], def2("hp"), "first"), /one of Veer's own words/);
+  assert.equal(renameProblem([MODS], def2("hp"), "Kind"), "");
+});
+
+test("hover: a field's starting value, range, tip and group", () => {
+  assert.equal(summary(def3("hp")), 'hp — field, int = 10, 0 to 20, "How much it can take"');
+  assert.equal(summary(def3("regen")), "regen — field, float = 0.5, 0 to 2");
+  assert.equal(summary(def3("tag")), 'tag — field, string = "heart", "Shown over its bar"');
+  assert.equal(summary(def3("parts")), "parts — field, Array(Component)", "a worked-out start isn't shown");
+  assert.equal(summary(def3("mp")), "mp — field, int = 5");
+  const md = definitionMarkdown(KINDS, def3("hp"));
+  assert.match(md, /^`hp — field, int = 10, 0 to 20, "How much it can take"`/);
+  assert.match(md, /Under \*\*Life\*\* in a Properties panel\./);
+  assert.match(md, /slider goes from 0 to 20; Veer never holds the value to it/);
+  assert.match(definitionMarkdown(KINDS, def3("tag")), /Under \*\*Looks\*\*/);
+  assert.doesNotMatch(definitionMarkdown(KINDS, def3("mp")), /Properties panel/);
+});
+
+test("hover: every kind of starting value is written as Veer writes it", () => {
+  assert.equal(startText({ kind: "int", value: -4 }), "-4");
+  assert.equal(startText({ kind: "float", value: 2 }), "2");
+  assert.equal(startText({ kind: "bigInt", value: "12345678901234567890" }), "12345678901234567890");
+  assert.equal(startText({ kind: "bool", value: false }), "false");
+  assert.equal(startText({ kind: "string", value: 'say "hi"' }), '"say \\"hi\\""');
+  assert.equal(startText({ kind: "nothing", value: null }), "nothing");
+  assert.equal(startText({ kind: "Vector3", value: [1, 2.5, -3] }), "[1, 2.5, -3]");
+  assert.equal(startText({ kind: "Colour", value: [0.5294117647, 0.807843, 0.92156, 1] }), "[0.5294, 0.8078, 0.9216, 1]");
+  assert.equal(startText({ kind: "option", state: "Mood", value: "Angry" }), "Mood.Angry");
+  assert.equal(startText(null), "");
+  assert.equal(startText({ kind: "string", value: 3 }), "", "odd values are left out");
+  assert.equal(startText({ kind: "who knows", value: { a: 1 } }), "");
+  // A tip with a backtick can't break the hover's code line.
+  assert.equal(summary({ name: "x", kind: "field", type: "int", tip: "use `x`" }), "x — field, int, \"use 'x'\"");
+});
+
+test("hover: kinds read plainly, with the modules that fit", () => {
+  assert.equal(kindWords(KINDS, "Kind(Component)"), "a module's name: Health, Mana, or any that can Component");
+  assert.equal(kindWords(KINDS, "Kind"), "a module's name: any module");
+  assert.equal(kindWords(KINDS, "Kind(Health)"), "a module's name: Health, or any built on Health with like");
+  assert.equal(kindWords(null, "Kind(Component)"), "a module's name: any that can Component");
+  assert.deepEqual(kindFits(KINDS, "Component").map((d) => d.name), ["Health", "Mana"], "Rock can't Component");
+  assert.deepEqual(kindFits(KINDS, null).map((d) => d.name), ["Health", "Mana", "Rock", "Entity"]);
+  assert.deepEqual(kindFits(KINDS, "Nope"), []);
+  const get = definitionMarkdown(KINDS, def3("get"));
+  assert.match(get, /`get — method, method K\(Kind\(Component\) K\)`/);
+  assert.match(get, /`Kind\(Component\)` is a module's name: Health, Mana, or any that can Component/);
+  assert.match(get, /gives back that very module/);
+  assert.doesNotMatch(definitionMarkdown(KINDS, def3("has", "method")), /gives back that very module/, "has gives a bool");
+  assert.match(definitionMarkdown(KINDS, def3("K")), /Inside its method, `K` also stands for the module named/);
+  assert.match(definitionMarkdown(KINDS, def3("k")), /`k — variable, Kind\(Component\)`/);
+});
+
+test("suggestions: after other.get( the modules that fit, and nothing for a method without a kind", () => {
+  assert.deepEqual(paramTypes("method K(Kind(Component) K, int n: 2)"), ["Kind(Component)", "int"]);
+  assert.deepEqual(paramTypes("method()"), []);
+  assert.equal(paramTypes("int"), null);
+  const line = def3("h").line;
+  assert.deepEqual(kindSuggestions(KINDS, "main.vr", line, ["other"], "get").map((s) => s.label), ["Health", "Mana"]);
+  assert.deepEqual(kindSuggestions(KINDS, "main.vr", line, ["other"], "has").map((s) => s.label), ["Health", "Mana"]);
+  assert.deepEqual(kindSuggestions(KINDS, "main.vr", def3("has", "method").line + 1, [], "get").map((s) => s.label), ["Health", "Mana"], "inside Entity, get( by its name");
+  assert.deepEqual(kindSuggestions(KINDS, "main.vr", line, ["other", "parts"], "add"), []);
+  assert.deepEqual(kindSuggestions(KINDS, "main.vr", line, ["nobody"], "get"), []);
+  assert.deepEqual(kindSuggestions(null, "main.vr", line, ["other"], "get"), []);
+});
+
+test("suggestions: the kinds come first after other.get(, beside the rest", async () => {
+  const text = "Health h: other.get(";
+  const ctx = (t) => new CompletionContext(EditorState.create({ doc: t }), t.length, false);
+  setVeerSmart({ dot: async () => null, names: async () => [{ label: "other", kind: "variable" }], kinds: async (c, m) => (m.text.startsWith("other.get(") ? kindSuggestions(KINDS, "main.vr", def3("h").line, ["other"], "get") : []) });
+  try {
+    const r = await veerComplete(ctx(text));
+    assert.equal(r.from, text.length);
+    assert.deepEqual(r.options.slice(0, 2).map((o) => o.label), ["Health", "Mana"]);
+    assert.ok(r.options[0].boost > 0);
+    const typed = await veerComplete(ctx(text + "He"));
+    assert.equal(typed.from, text.length);
+    assert.ok(typed.options.some((o) => o.label === "Health"));
+    // Not a kind's place: as before.
+    const plain = await veerComplete(ctx("print(oth"));
+    assert.ok(!plain.options.some((o) => o.label === "Health"));
+  } finally { setVeerSmart(null); }
+});
+
 // ---------- renaming ----------
 test("rename: every place in every file, once each", () => {
   const byFile = renamePlaces([INFO], def("hp"));
@@ -389,6 +496,41 @@ test("with veer: format --stdin lays code out, and leaves code with mistakes alo
   assert.equal(bad.status, 1);
   assert.equal(bad.stdout, "", "nothing to put in place of the text");
   assert.equal(parseFormatMistakes(bad.stderr)[0].line, 1);
+});
+
+test("with veer: the kinds fixture is what veer info writes for it today", { skip: version && compareVersions(version, "0.20.0") >= 0 ? false : "Veer 0.20 or newer isn't installed here" }, () => {
+  const info = parseVeerInfo(veer(fileURLToPath(new URL("./fixtures/veer-kinds/", import.meta.url)), ["info", "main.vr"]).stdout);
+  const shape = (i) => i.definitions.map((x) => JSON.stringify([x.name, x.kind, x.type, x.line, x.column, x.start, x.range, x.tip, x.group, x.can]));
+  assert.deepEqual(shape(info), shape(KINDS));
+  assert.equal(info.uses.length, KINDS.uses.length);
+  assert.deepEqual([...info.words.kept], [...KINDS.words.kept]);
+  assert.deepEqual([...info.words.inPlace], [...KINDS.words.inPlace]);
+});
+
+test("with veer: renaming to a freed word (and renaming K) keeps what the program prints", { skip: version && compareVersions(version, "0.20.0") >= 0 ? false : "Veer 0.20 or newer isn't installed here" }, () => {
+  const d = mkdtempSync(join(tmpdir(), "ledger-veer-kinds-"));
+  cpSync(new URL("./fixtures/veer-kinds/", import.meta.url), d, { recursive: true });
+  try {
+    const before = veer(d, ["run", "main.vr"]).stdout;
+    const renameAt = (pick, to) => {
+      const info = parseVeerInfo(veer(d, ["info", "main.vr"]).stdout);
+      const target = info.definitions.find(pick);
+      assert.equal(renameProblem([info], target, to), "", to);
+      const lines = readFileSync(join(d, "main.vr"), "utf8").split("\n");
+      for (const p of renamePlaces([info], target).get("main.vr").sort((a, b) => b.column - a.column)) {
+        const t = lines[p.line - 1], from = unitCol(t, p.column), to2 = unitCol(t, p.column + p.length);
+        assert.equal(t.slice(from, to2), target.name);
+        lines[p.line - 1] = t.slice(0, from) + to + t.slice(to2);
+      }
+      writeFileSync(join(d, "main.vr"), lines.join("\n"));
+      assert.equal(veer(d, ["check", "main.vr"]).status, 0, readFileSync(join(d, "main.vr"), "utf8"));
+      assert.equal(veer(d, ["run", "main.vr"]).stdout, before);
+    };
+    renameAt((x) => x.name === "other", "from");
+    renameAt((x) => x.name === "h", "then");
+    renameAt((x) => x.name === "K" && x.line === def3("get").line, "Part");
+    assert.match(readFileSync(join(d, "main.vr"), "utf8"), /method Part get\(Kind\(Component\) Part\)/);
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });
 
 test("with veer: info and format answer an unknown command the way Ledger recognises as an older Veer", { skip }, () => {

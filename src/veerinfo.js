@@ -13,9 +13,11 @@ export const VEER_SMART_FROM = "0.14.0";
 /** What an older Veer gets when asked for one of these. */
 export const VEER_UPDATE = "Update Veer in Settings › Veer to use this: going to a definition, renaming, types on hover, suggestions after a dot and Format need Veer 0.14 or newer.";
 
-// Veer's own words, which can't be names (Veer's src/words.rs), and the names Veer keeps for a
-// module with a state of its own. single, private, static and base came in Veer 0.17, which also
-// kept can and ability for 0.18's abilities.
+// Veer's own words, which couldn't be names before Veer 0.20 (Veer's src/words.rs), and the names
+// Veer keeps for a module with a state of its own. single, private, static and base came in Veer
+// 0.17, which also kept can and ability for 0.18's abilities. Since 0.20, `veer info` lists its
+// words itself (words.kept, never names, and words.inPlace, names outside their place), and those
+// are used instead: this list is only for an older Veer, which kept all of these.
 export const VEER_WORDS = new Set(`int bigInt float bool string Array key Timer Cooldown Task Grid Vector2 Vector3 Rotation
   Colour Color true false nothing delta dt print end lock is then or not check when state loop stop skip return in by
   either module assembly has method new like destroy data attach update enter exit event send link unlink async await
@@ -46,7 +48,11 @@ export function parseVeerInfo(text) {
   const uses = j.uses.filter((u) => u && typeof u.file === "string" && byId.has(u.definition)).map((u) => ({ ...u, file: slash(u.file) }));
   const tools = (Array.isArray(j.tools) ? j.tools : []).filter((t) => t && typeof t.name === "string" && typeof t.type === "string");
   const mistakes = (Array.isArray(j.mistakes) ? j.mistakes : []).filter((m) => m && typeof m.message === "string").map((m) => ({ ...m, file: slash(m.file) }));
-  return { format: 1, veer: String(j.veer ?? ""), file: slash(j.file), files: (Array.isArray(j.files) ? j.files : []).map(slash), definitions, byId, uses, mistakes, tools };
+  // Veer 0.20's words: null from an older Veer, which doesn't list them.
+  const strings = (x) => (Array.isArray(x) ? new Set(x.filter((w) => typeof w === "string")) : null);
+  const kept = strings(j.words?.kept), inPlace = strings(j.words?.inPlace);
+  const words = kept ? { kept, inPlace: inPlace ?? new Set() } : null;
+  return { format: 1, veer: String(j.veer ?? ""), file: slash(j.file), files: (Array.isArray(j.files) ? j.files : []).map(slash), definitions, byId, uses, mistakes, tools, words };
 }
 
 /** Whether the veer command's words say it doesn't have this command (an older Veer). */
@@ -127,6 +133,55 @@ export function describe(def) {
   return `${def.kind === "option" && def.path ? def.path : def.name} — ${[...marks, def.kind].join(" ")}${shown}`;
 }
 
+/** A starting value as Veer would write it (`veer info`'s "start", Veer 0.19), or "" when it's worked out. */
+export function startText(start) {
+  if (!start || typeof start !== "object") return "";
+  const v = start.value;
+  const list = (x) => `[${x.map((n) => (typeof n === "number" ? String(Math.round(n * 1e4) / 1e4) : String(n))).join(", ")}]`;
+  switch (start.kind) {
+    case "nothing": return "nothing";
+    case "string": return typeof v === "string" ? JSON.stringify(v) : "";
+    case "option": return typeof v === "string" ? (start.state ? `${start.state}.${v}` : v) : "";
+  }
+  if (Array.isArray(v)) return list(v);
+  return typeof v === "number" || typeof v === "string" || typeof v === "boolean" ? String(v) : "";
+}
+
+/**
+ * A field's hover line with its starting value and its hints for a Properties panel (Veer 0.19's
+ * "start" and 0.20's "range" and "tip"): `speed — field, float = 5, 0 to 10, "How fast it walks"`.
+ */
+export function summary(def) {
+  let out = describe(def);
+  const start = startText(def.start);
+  if (start) out += ` = ${start}`;
+  if (Array.isArray(def.range) && def.range.length === 2) out += `, ${def.range[0]} to ${def.range[1]}`;
+  if (typeof def.tip === "string" && def.tip) out += `, "${def.tip}"`;
+  return out.replace(/`/g, "'");
+}
+
+/** The modules a kind can name (Veer 0.20): `Kind` any module, `Kind(Component)` those that fit Component. */
+export function kindFits(info, of) {
+  const templates = info.definitions.filter((d) => (d.kind === "module" || d.kind === "assembly") && d.single !== true && d.inside == null);
+  if (!of) return templates;
+  const target = info.definitions.find((d) => d.name === of && (d.kind === "ability" || d.kind === "module" || d.kind === "assembly") && d.inside == null);
+  if (!target) return [];
+  if (target.kind === "ability") return templates.filter((d) => abilitiesOf(d).includes(of));
+  // A module: itself, and those built on it with like (which get its parts, marked as from it).
+  return templates.filter((d) => d === target || d.members?.some((m) => m.from === of));
+}
+
+/** A kind's type in plain words: "a module's name: Health, or any that can Component". */
+export function kindWords(info, type) {
+  const of = /^Kind(?:\((\w+)\))?$/.exec(String(type ?? "").trim())?.[1] ?? null;
+  if (!of) return "a module's name: any module";
+  const target = info?.definitions.find((d) => d.name === of && d.inside == null && ["ability", "module", "assembly"].includes(d.kind));
+  const fits = info ? kindFits(info, of).map((d) => d.name).filter((n) => n !== of) : [];
+  const some = fits.slice(0, 6).join(", ") + (fits.length > 6 ? ", …" : "");
+  if (target?.kind === "module" || target?.kind === "assembly") return `a module's name: ${of}${some ? `, ${some}` : ""}, or any built on ${of} with like`;
+  return `a module's name: ${some ? `${some}, or ` : ""}any that can ${of}`;
+}
+
 /** The abilities a module has, or an ability builds on, in words: "Hittable", "Burnable and Hittable". */
 const andList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const abilitiesOf = (def) => (Array.isArray(def.can) ? def.can.filter((x) => typeof x === "string") : []);
@@ -152,7 +207,16 @@ export function definitionMarkdown(info, def) {
     const owner = info.byId.get(def.inside);
     what.push(`Only ${owner?.name ?? "its module"}'s own code (and modules built on it with \`like\`) can use it.`);
   }
-  return `\`${describe(def)}\`\n\n${whereIs(info, def)}${def.exported ? " (exported)" : ""}${def.locked ? " (locked: can't be given a new value)" : ""}` +
+  if (typeof def.group === "string" && def.group) what.push(`Under **${def.group}** in a Properties panel.`);
+  if (Array.isArray(def.range) && def.range.length === 2) what.push(`A Properties panel's slider goes from ${def.range[0]} to ${def.range[1]}; Veer never holds the value to it.`);
+  // Kinds (Veer 0.20), each read plainly.
+  const kinds = [...new Set(String(def.type ?? "").match(/\bKind(?:\(\w+\))?/g) ?? [])];
+  for (const k of kinds) what.push(`\`${k}\` is ${kindWords(info, k)}, written as it is (no quotes).`);
+  if (def.kind === "parameter" && kinds.length) what.push(`Inside its method, \`${def.name}\` also stands for the module named, as a type.`);
+  const gives = /^(?:async\s+)?method\s+(.+?)\(/.exec(String(def.type ?? ""))?.[1];
+  const kindNames = [...String(def.type ?? "").matchAll(/\bKind(?:\(\w+\))?\s+(\w+)/g)].map((m) => m[1]);
+  if (gives && kindNames.some((k) => new RegExp(`\\b${k}\\b`).test(gives))) what.push("Called with a module's name, it gives back that very module (or `nothing`), known before running.");
+  return `\`${summary(def)}\`\n\n${whereIs(info, def)}${def.exported ? " (exported)" : ""}${def.locked ? " (locked: can't be given a new value)" : ""}` +
     (what.length ? "\n\n" + what.join(" ") : "");
 }
 /** The Markdown for one of Veer's ready-made tools: its signature and short help. */
@@ -337,6 +401,51 @@ export function toolAfter(info, file, line, chain, name, first) {
   return found?.tools?.find((t) => t.name === name) ?? null;
 }
 
+/** A method's values' types, from its type or signature: "method K(Kind(Component) K, int n)" → ["Kind(Component)", "int"]. */
+export function paramTypes(sig) {
+  const names = paramNames(sig);
+  if (!names) return null;
+  const s = String(sig);
+  let depth = 0, open = -1, last = "";
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === "(") { if (depth++ === 0) open = i; }
+    else if (s[i] === ")" && --depth === 0) last = s.slice(open + 1, i);
+  }
+  const parts = [];
+  depth = 0;
+  let start = 0;
+  for (let i = 0; i <= last.length; i++) {
+    const c = last[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if ((c === "," && depth === 0) || i === last.length) { const p = last.slice(start, i).trim(); if (p) parts.push(p); start = i + 1; }
+  }
+  return parts.map((p) => p.replace(/\s*:.*$/, "").replace(/\s*\w+$/, "").trim());
+}
+
+/**
+ * The modules that fit a method's first value when it takes a kind (Veer 0.20): for
+ * `other.get(` with `method K get(Kind(Component) K)`, the modules that can Component, as
+ * suggestions. `chain` is the names before the method (`["other"]`, or `[]` for a method called by
+ * its name alone inside its module). Gives [] when the first value isn't a kind.
+ */
+export function kindSuggestions(info, file, line, chain, name, first) {
+  if (!info) return [];
+  let type = null;
+  if (chain.length) {
+    const found = resolveChain(info, file, line, chain, first);
+    type = found?.members?.find((m) => m.name === name && m.kind === "method")?.type ?? null;
+  } else {
+    const d = inScope(info, slash(file), line, name).find((x) => x.kind === "method");
+    const here = d ? null : moduleAt(info, file, line);
+    type = d?.type ?? here?.members?.find((m) => m.name === name && m.kind === "method")?.type ?? null;
+  }
+  const kind = paramTypes(type)?.[0];
+  if (!kind || !/^Kind(?:\(\w+\))?$/.test(kind)) return [];
+  const of = /\((\w+)\)/.exec(kind)?.[1] ?? null;
+  return kindFits(info, of).map((d) => ({ label: d.name, detail: kind, kind: d.kind, info: d.can?.length ? `Can ${andList(abilitiesOf(d))}` : "", insert: d.name }));
+}
+
 // ----- renaming -----
 
 /**
@@ -346,7 +455,9 @@ export function toolAfter(info, file, line, chain, name, first) {
 export function renameProblem(infos, def, to) {
   to = String(to ?? "");
   if (!isVeerName(to)) return `\`${to}\` isn't a name Veer allows. A name is letters (a to z), digits and _, and starts with a letter or _, like \`bestScore\` or \`hp2\`.`;
-  if (VEER_WORDS.has(to)) return `\`${to}\` is one of Veer's own words, so it can't be a name. Give it another name, like \`my${to[0].toUpperCase()}${to.slice(1)}\`.`;
+  // Veer 0.20 lists its words: those kept can never be names, those with a job in one place can.
+  const listed = infos.find((i) => i?.words)?.words;
+  if (listed ? listed.kept.has(to) : VEER_WORDS.has(to)) return `\`${to}\` is one of Veer's own words, so it can't be a name. Give it another name, like \`my${to[0].toUpperCase()}${to.slice(1)}\`.`;
   if (KEPT.has(to)) return `\`${to}\` is kept by Veer for every module with a state of its own, so it can't be a name. Give it another name, like \`my${to[0].toUpperCase()}${to.slice(1)}\`.`;
   for (const info of infos) {
     const d = info && sameDef(info, def);

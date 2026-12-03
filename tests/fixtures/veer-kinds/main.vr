@@ -1,0 +1,61 @@
+ability Component {
+    method string label();
+}
+
+module Health can Component {
+    has {
+        group "Life";
+        int hp: 10 (0..20, "How much it can take");
+        float regen: 0.5 (0..2);
+        group "Looks";
+        string tag: "heart" ("Shown over its bar");
+    }
+
+    method string label() {
+        return "health";
+    }
+}
+
+module Mana can Component {
+    has {
+        int mp: 5;
+    }
+
+    method string label() {
+        return "mana";
+    }
+}
+
+module Rock {
+    has {
+        int weight: 3;
+    }
+}
+
+module Entity {
+    has {
+        Array(Component) parts: [];
+        int first: 1;
+        string error: "none";
+    }
+
+    method K get(Kind(Component) K) {
+        loop (Component part in parts) {
+            is part like K? then {
+                return part;
+            }
+        }
+        return nothing;
+    }
+
+    method bool has(Kind(Component) K) {
+        return get(K) != nothing;
+    }
+}
+
+Entity other: new Entity;
+other.parts.add(new Health);
+Health h: other.get(Health);
+Kind(Component) k: Mana;
+print(h.hp, other.has(Mana), k, other.first, other.error);
+end

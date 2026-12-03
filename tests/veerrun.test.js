@@ -52,6 +52,15 @@ test("veer check --json (0.10): hints and mistakes are told apart", () => {
   assert.equal(parseVeerCheck('[{"kind": "something new", "file": "a.vr", "line": 1, "column": 1, "message": "m"}]')[0].kind, "mistake");
 });
 
+test("veer check --json (0.20): the hint on `??` after a key goes to Problems with the way to write it", () => {
+  const list = parseVeerCheck(String.raw`[
+  {"kind": "hint", "file": "h.vr", "line": 2, "column": 8, "message": "` + "`prices[\\\"pear\\\"]` stops this piece of code when it's missing: `??` only gives the fallback for an item that holds `nothing`, not for a key that isn't there. Write `prices.get(\\\"pear\\\", 0)` to get the fallback either way." + String.raw`"}
+]`);
+  assert.equal(list.length, 1);
+  assert.deepEqual([list[0].kind, list[0].file, list[0].line, list[0].column], ["hint", "h.vr", 2, 8]);
+  assert.match(list[0].message, /Write `prices\.get\("pear", 0\)`/);
+});
+
 test("hints show in the lighter info style, mistakes as errors", () => {
   assert.equal(veerSeverity("hint"), 3);
   assert.equal(veerSeverity("mistake"), 1);
