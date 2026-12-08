@@ -41,7 +41,7 @@ Still to come:
 
 To do, from the project lead (2026-12-06), not started:
 
-- **Veer's colours mixed with Lust's:** bring back some of Lust's colours the project lead misses, and replace Veer's comment colour, which they dislike. Pick together which colours, with a side-by-side preview.
+- **Veer's colours mixed with Lust's (done, 2026-12-08):** chosen by the project lead in a colour mixer: leaf green structure, Veer's sea green flow, Lust's gold values, Lust's green comments, Lust's red types and states, Veer's teal module names, grey punctuation.
 
 ## Smaller ideas
 
