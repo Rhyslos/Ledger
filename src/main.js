@@ -1684,6 +1684,15 @@ async function veerCheckOne(target, root) {
   veerShowFound(target, root, list);
   return list;
 }
+/**
+ * Shows the mistakes `veer info` found while typing (veernav.js), in place of what the last check
+ * of this file found; a check of it still on its way is for older text, so it's dropped.
+ */
+function veerShowTyped(path, root, list) {
+  const target = norm(path);
+  veerSeqs.set(target, (veerSeqs.get(target) || 0) + 1);
+  veerShowFound(target, root, list);
+}
 /** Shows what a check (or a reload turned down) found: `target` speaks for itself and every file in `list`. */
 function veerShowFound(target, root, list) {
   const found = new Map([[target, []]]);
@@ -4437,7 +4446,7 @@ const app = {
   ensureTrusted, isUntrustedError, askTrust, trustHooks,
   indentOf,
   updateCtx, taskKind, projectFor, projectDirs, invoke, keyString, openFolder, closeFolder,
-  veerProjectOf, veerProgram, haveVeer, veerRel, openVeerSettings, veerReloadShow, pathToUri,
+  veerProjectOf, veerProgram, haveVeer, veerRel, openVeerSettings, veerReloadShow, veerShowTyped, veerCheck, pathToUri,
   run: (id) => keymap.cmds.get(id)?.run(),
   openPaletteWith: (prefix) => openPalette("files", prefix),
   get fp() { return fp; },

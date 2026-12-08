@@ -32,21 +32,15 @@ Veer (`.vr`), the language after Lust, is coming to Ledger in steps. Built so fa
 
 - Veer 0.19 and 0.20 (done): hover showing a field's starting value, range, tip and group, and kinds in plain words; suggestions after `hero.get(` offering the modules that fit a kind; `Kind` and `group` coloured and completed; the words 0.20 frees outside their place coloured only in their place, and allowed as new names in rename (from `veer info`'s words). The guide's kinds, hints for a Properties panel, keys that must be there (`get`, with a "Changing your code" note) and freed words, its examples brought up to 0.20 (a missing key now stops).
 
+- Veer 0.21 (done): **`self`** coloured as a value (like `nothing`) and completed, hover on it (`self — this Goblin itself`), suggestions after `self.` (the module's own, private ones included, static ones left out), rename refusing it, and the debugger looking up `self.hp` and `self` as it did `this.hp`. **Braces as you type** (the project lead's to-do of 2026-12-06): a space before a `{` typed straight after a character, and Enter between `{` and `}` opening a clean block with the `}` on its own line, each one undo step; `veer format` matches from Veer 0.21.1. **Veer's mistakes while typing**, from `veer info`'s mistakes once typing pauses (Settings › Veer › Show mistakes while typing, on at first), with the full check still on save. The guide's `self` and `destroy self` sections, and `this`/`self` in its words from other languages.
+
 Still to come:
 
 - Keeping the Veer guide up to date as Veer grows: after each new Veer, run `npm run veer-examples` with it and add what's new.
 - Watches and the debug console working out Veer expressions, once Veer can while paused (for now they show plain names and their fields).
-- Veer's mistakes while typing, from `veer info`'s mistakes, rather than only on save.
 
 To do, from the project lead (2026-12-06), not started:
 
-- **Formatting braces:** always a space between the last character and a `{` (`method HealthCheck() {}` and `is hp <= 0? then {}` become `… () { }` and `… then { }`), and every `{` followed by a clean new line, with the cursor ready on the line inside and the `}` on its own line below:
-  ```
-  something {
-      -- ready to write code here
-  }
-  ```
-  This touches both Ledger (typing a `{`, the editor's auto-close) and `veer format`'s layout (which today keeps short blocks on one line), so the two should agree.
 - **Veer's colours mixed with Lust's:** bring back some of Lust's colours the project lead misses, and replace Veer's comment colour, which they dislike. Pick together which colours, with a side-by-side preview.
 
 ## Smaller ideas

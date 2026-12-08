@@ -17,6 +17,7 @@ import { csvColumns } from "./csv.js";
 import { PIECES, STYLES, COLOURS } from "./luststyles.js";
 import { lustStyleSource, lustViewHelp } from "./lustview.js";
 import { veerMode, veerStyle, veerComplete } from "./veer.js";
+import { veerBraces } from "./veeredit.js";
 import { toml } from "@codemirror/legacy-modes/mode/toml";
 import { clike } from "@codemirror/legacy-modes/mode/clike";
 import { properties } from "@codemirror/legacy-modes/mode/properties";
@@ -569,7 +570,7 @@ export const LANGS = {
   gdshader: { name: "Godot shader", dot: "shader", ext: () => new LanguageSupport(StreamLanguage.define(gdshaderMode)), complete: gdshaderCompletions },
   lust: { name: "Lust", dot: "lust", ext: () => [new LanguageSupport(StreamLanguage.define(lustMode)), Prec.high(syntaxHighlighting(lustStyle)), lustViewHelp()], complete: lustComplete },
   // Veer (.vr), the language after Lust: its colours and words live in veer.js.
-  veer: { name: "Veer", dot: "veer", ext: () => [new LanguageSupport(StreamLanguage.define(veerMode)), Prec.high(syntaxHighlighting(veerStyle))], complete: veerComplete },
+  veer: { name: "Veer", dot: "veer", ext: () => [new LanguageSupport(StreamLanguage.define(veerMode)), Prec.high(syntaxHighlighting(veerStyle)), veerBraces()], complete: veerComplete },
   gdscript: { name: "GDScript", dot: "gd", ext: () => legacy(python, { commentTokens: { line: "#" } }) },
   godot: { name: "Godot resource", dot: "godot", ext: () => legacy(godotResource) },
   javascript: { name: "JavaScript", dot: "js", server: "web", tailwind: true, languageId: "javascript", ext: () => [javascript(), webColours(), tailwindSwatches()] },

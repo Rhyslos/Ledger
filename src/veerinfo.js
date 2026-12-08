@@ -15,14 +15,15 @@ export const VEER_UPDATE = "Update Veer in Settings › Veer to use this: going 
 
 // Veer's own words, which couldn't be names before Veer 0.20 (Veer's src/words.rs), and the names
 // Veer keeps for a module with a state of its own. single, private, static and base came in Veer
-// 0.17, which also kept can and ability for 0.18's abilities. Since 0.20, `veer info` lists its
+// 0.17, which also kept can and ability for 0.18's abilities; self was never a name (before 0.21 it
+// was a mistake saying Veer has none, and since 0.21 it's the module itself). Since 0.20, `veer info` lists its
 // words itself (words.kept, never names, and words.inPlace, names outside their place), and those
 // are used instead: this list is only for an older Veer, which kept all of these.
 export const VEER_WORDS = new Set(`int bigInt float bool string Array key Timer Cooldown Task Grid Vector2 Vector3 Rotation
   Colour Color true false nothing delta dt print end lock is then or not check when state loop stop skip return in by
   either module assembly has method new like destroy data attach update enter exit event send link unlink async await
   wait after every all first tween over ease try error assert test export import from init quit strict Maths Random
-  Save Ease single private static base ability can`.split(/\s+/).filter(Boolean));
+  Save Ease single private static base ability can self`.split(/\s+/).filter(Boolean));
 const KEPT = new Set(["state", "stateTime", "stateOrigin"]);
 
 /** Whether a word is a name Veer allows: letters (a to z), digits and _, not starting with a digit. */
@@ -52,7 +53,20 @@ export function parseVeerInfo(text) {
   const strings = (x) => (Array.isArray(x) ? new Set(x.filter((w) => typeof w === "string")) : null);
   const kept = strings(j.words?.kept), inPlace = strings(j.words?.inPlace);
   const words = kept ? { kept, inPlace: inPlace ?? new Set() } : null;
-  return { format: 1, veer: String(j.veer ?? ""), file: slash(j.file), files: (Array.isArray(j.files) ? j.files : []).map(slash), definitions, byId, uses, mistakes, tools, words };
+  return { format: 1, veer: String(j.veer ?? ""), file: slash(j.file), files: (Array.isArray(j.files) ? j.files : []).map(slash), definitions, byId, uses, mistakes, listsMistakes: Array.isArray(j.mistakes), tools, words };
+}
+
+/**
+ * The mistakes and hints in `veer info`'s answer, as `veer check --json` gives them (parseVeerCheck's
+ * { kind, file, line, column, message }), for showing while typing. A mistake that names no file is
+ * the file asked about's. Null when the answer doesn't list mistakes at all, so nothing is cleared.
+ */
+export function typedMistakes(info) {
+  if (!info?.listsMistakes) return null;
+  return info.mistakes.map((m) => ({
+    kind: m.kind === "hint" ? "hint" : "mistake", file: m.file || info.file,
+    line: Math.max(1, +m.line || 1), column: Math.max(1, +m.column || 1), message: m.message,
+  })).filter((m) => m.file);
 }
 
 /** Whether the veer command's words say it doesn't have this command (an older Veer). */
@@ -219,6 +233,17 @@ export function definitionMarkdown(info, def) {
   return `\`${summary(def)}\`\n\n${whereIs(info, def)}${def.exported ? " (exported)" : ""}${def.locked ? " (locked: can't be given a new value)" : ""}` +
     (what.length ? "\n\n" + what.join(" ") : "");
 }
+/**
+ * What hover and Ctrl K say about `self` (Veer 0.21) on a line of a file: "self — this Goblin
+ * itself", the module whose own code holds the line, or how `self` is used when no module's does.
+ */
+export function selfMarkdown(info, file, line) {
+  const here = moduleAt(info, file, line);
+  if (!here) return "`self` — the module whose code is running\n\nIt only means something inside a module's own code: its methods, `init`, `update`, `enter`, `exit` and its fields' starting values.";
+  if (here.single === true) return `\`self — ${here.name} itself\`\n\n${here.name} is a single module, so \`self\` is the same as \`${here.name}\`. Use it as a value (\`send Started(self);\`), or \`self.\` for its fields and methods.`;
+  return `\`self — this ${here.name} itself\`\n\nThe very ${here.name} whose code is running. Use it as a value (\`World.foes.add(self);\`, \`other == self\`), or \`self.hp\` for a field, even when a method's value has the same name.`;
+}
+
 /** The Markdown for one of Veer's ready-made tools: its signature and short help. */
 export function toolMarkdown(tool) {
   return "```veer\n" + tool.signature + "\n```\n\n" + (tool.help ? tool.help[0].toUpperCase() + tool.help.slice(1) + "." : "") + `\n\n*Veer's own tool, on ${tool.box ? tool.type : `any ${tool.type}`}.*`;
@@ -301,6 +326,13 @@ const beforeMarks = (info) => {
 export function resolveChain(info, file, line, chain, first) {
   if (!info || !chain.length) return null;
   file = slash(file);
+  // `self.` (Veer 0.21): the module whose own code this is, as a value of it, so everything but its
+  // static parts, private ones included (its own code may use them).
+  if (chain[0] === "self") {
+    const here = moduleAt(info, file, line);
+    if (!here) return null;
+    return followChain(info, file, line, { def: here, self: true }, chain);
+  }
   let d = first ? nameAt(info, file, first.line, first.column)?.def : null;
   if (d && d.name !== chain[0]) d = null;
   d ??= inScope(info, file, line, chain[0])[0] ?? null;
@@ -308,6 +340,11 @@ export function resolveChain(info, file, line, chain, first) {
   if (d) cur = HOLDS.has(d.kind) ? { def: d } : { type: d.type };
   else if (info.tools.some((t) => t.box && t.type === chain[0])) return chain.length === 1 ? { tools: info.tools.filter((t) => t.box && t.type === chain[0]), box: chain[0] } : null;
   else return null;
+  return followChain(info, file, line, cur, chain);
+}
+
+/** The rest of resolveChain: from what the chain's first name is (`cur`), through the names after it. */
+function followChain(info, file, line, cur, chain) {
   // A state's options by their path: after Mood.Awake. come Awake's own options, Alert and Angry.
   if (cur.def?.kind === "state" && chain.length > 1) {
     const prefix = chain.slice(1).join(".") + ".";
@@ -329,7 +366,7 @@ export function resolveChain(info, file, line, chain, first) {
   // Right after a state's name, only its top options: Mood. offers Calm and Awake, not Awake.Alert.
   if (cur.def?.kind === "state") return { members: (cur.def.members ?? []).filter((m) => !m.name.includes(".")), of: cur.def };
   const here = moduleAt(info, file, line);
-  if (cur.def) return { members: reachable(info, cur.def.members ?? [], cur.def, true, here), of: cur.def };
+  if (cur.def) return { members: reachable(info, cur.def.members ?? [], cur.def, !cur.self, here), of: cur.def };
   const td = typeDef(info, cur.type);
   if (td) return { members: reachable(info, td.members ?? [], td, false, here), of: td };
   const base = typeBase(cur.type);

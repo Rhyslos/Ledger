@@ -240,7 +240,7 @@ export class VeerAdapter {
 
   /**
    * Hover, watches and the debug console. Veer can't work out expressions yet, but a name (and
-   * fields after dots: hero.hp, this.hp) can be found among the values already fetched. A static
+   * fields after dots: hero.hp, self.hp) can be found among the values already fetched. A static
    * field (Veer 0.17) is in `top` under its module's name, `Goblin.count`: written so, or by its
    * name alone inside its module's own code, as Veer lets it be.
    */
@@ -250,10 +250,16 @@ export class VeerAdapter {
     if (!this.paused) throw new Error("Values can only be looked at while the program is paused.");
     const shared = this.staticField(parts);
     if (shared) { const d = this.variable(shared); return { result: d.value, type: d.type, variablesReference: d.variablesReference }; }
-    let list = this.scopeValues.find((s) => s.name === "this")?.values;
+    // `self` (Veer 0.21) is the module whose code is paused, whose fields Veer's debugger still
+    // sends in the scope named `this`; `this.` is kept for older Veers.
+    const own = this.scopeValues.find((s) => s.name === "this");
+    let list = own?.values;
     let v = null;
-    if (parts[0] === "this") parts.shift();
-    else {
+    if (parts[0] === "self" || parts[0] === "this") {
+      if (!own) throw new Error(`There's no ${parts[0]} here: the code paused isn't a module's own code.`);
+      parts.shift();
+      if (!parts.length) return this.selfValue(own.values || []);
+    } else {
       for (const s of this.scopeValues) { v = (s.values || []).find((x) => x.name === parts[0]); if (v) break; }
       if (!v) throw new Error(`There's no ${parts[0]} here.`);
       parts.shift();
@@ -272,6 +278,14 @@ export class VeerAdapter {
     if (!v) throw new Error(VEER_NO_EVAL);
     const d = this.variable(v);
     return { result: d.value, type: d.type, variablesReference: d.variablesReference };
+  }
+
+  /** Plain `self`: the paused module, shown as Veer prints one (`Goblin { hp: 4, rage: 1 }`), opening to its fields. */
+  selfValue(values) {
+    const mod = this.scopeModule || "";
+    const fields = values.filter((x) => !/^state(Time|Origin)?$/.test(x.name)).map((x) => `${x.name}: ${x.value ?? ""}`);
+    const inside = fields.length ? ` ${fields.slice(0, 6).join(", ")}${fields.length > 6 ? ", …" : ""} ` : " ";
+    return { result: `${mod ? mod + " " : ""}{${inside}}`, type: mod, variablesReference: this.ref({ values }) };
   }
 
   /** A static field among the values fetched: `Goblin.count`, or `count` alone when no other value has that name. */

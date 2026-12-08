@@ -19,13 +19,15 @@ const toOffset = (doc, pos) => doc.line(pos.line + 1).from + pos.character;
 
 /** A stand-in for Ledger: open buffers, the commands' answers, and what Ledger was asked to do. */
 function fakeLedger({ root, program = "veer", run, answers = {} }) {
-  const said = { toasts: [], opened: [], problems: new Map(), locations: null, edits: null, veerMissing: 0, saved: [] };
+  const said = { toasts: [], opened: [], problems: new Map(), locations: null, edits: null, veerMissing: 0, saved: [], typed: [], checked: [] };
   const S = { bufs: new Map(), root };
   const app = {
     S, said,
     norm: slash, join: (a, b) => slash(join(a, b)), base: (p) => slash(p).split("/").pop(), isUnder: (p, r) => slash(p).startsWith(slash(r) + "/"),
     esc: (s) => String(s), renderMd: (md) => md, pathToUri: (p) => "file://" + p,
-    bufListeners: [], activeHooks: [], saveHooks: [], settingHooks: [], extraExt: [],
+    bufListeners: [], activeHooks: [], saveHooks: [], settingHooks: [], extraExt: [], settings: {},
+    veerShowTyped: (path, root, list) => said.typed.push({ path, root, list }),
+    veerCheck: (path) => said.checked.push(path),
     get view() { return { state: S.bufs.get(app.active).state }; },
     veerProgram: () => program,
     veerProjectOf: async () => ({ root, main: join(root, "main.vr").replace(/\\/g, "/") }),
@@ -121,6 +123,122 @@ test("a Veer that says it has no info command after all is treated as an older o
   await app.nav.definition(path, 0);
   await app.nav.definition(path, 0);
   assert.equal(app.said.toasts.at(-1), VEER_UPDATE);
+  setVeerSmart(null);
+});
+
+// ---------- a pretend Veer 0.21, answering with tests/fixtures/veer-info-self.json ----------
+const SELF_SRC = readFileSync(new URL("./fixtures/veer-self/main.vr", import.meta.url), "utf8");
+const SELF_JSON = readFileSync(new URL("./fixtures/veer-info-self.json", import.meta.url), "utf8");
+const MISTAKE = '[{"kind": "mistake", "file": "main.vr", "line": 13, "column": 21, "message": "A `;` is missing at the end of this statement."}]';
+/** veer 0.21 that answers `info` with the fixture's JSON, `mistakes` as given (or garbage when `broken`). */
+const pretend021 = (state) => (a) => {
+  if (a.args[0] === "--version") return { code: 0, out: "Veer 0.21.0\n", err: "" };
+  if (a.args[0] === "info") { state.asked = (state.asked || 0) + 1; return state.broken ? { code: 1, out: "", err: "crashed" } : { code: 0, out: SELF_JSON.replace('"mistakes": []', `"mistakes": ${state.mistakes ?? "[]"}`), err: "" }; }
+  return { code: 1, out: "", err: "" };
+};
+const at = (text, word) => text.indexOf(word) + 1;
+const W = at(SELF_SRC, "module Goblin"); // a word to ask about, which makes Ledger ask veer info
+
+test("self: hover says which module it is, F12 goes there, and after self. come the module's own parts", async () => {
+  const app = fakeLedger({ root: "/p", run: pretend021({}) });
+  const path = app.open("/p/main.vr", SELF_SRC);
+  assert.match(await app.nav.info(path, at(SELF_SRC, "self.hp: hp")), /^`self — this Goblin itself`/);
+  assert.match(await app.nav.info(path, at(SELF_SRC, "self.score")), /^`self — Game itself`/);
+  await app.nav.definition(path, at(SELF_SRC, "self.hp: hp"));
+  assert.deepEqual(app.said.opened.map((o) => [o.path, o.at.line]), [["/p/main.vr", 4]], "F12 on self: Goblin's line");
+  await app.nav.rename(path, at(SELF_SRC, "self.hp: hp"));
+  assert.match(app.said.toasts.at(-1), /self is one of Veer's own words.*can't be renamed/);
+  // Suggestions after `self.` inside Goblin: hp, rage (private), setHp and hit; no static count.
+  const doc = SELF_SRC.replace("self.rage +: 1;", "self.");
+  app.type(path, doc);
+  const ctx = new CompletionContext(app.S.bufs.get(path).state, doc.indexOf("self.", doc.indexOf("method hit")) + 5, true);
+  const r = await veerComplete(ctx);
+  const labels = r.options.map((o) => o.label);
+  for (const n of ["hp", "rage", "setHp", "hit"]) assert.ok(labels.includes(n), n);
+  assert.ok(!labels.includes("count"), "static parts aren't reached through self");
+  setVeerSmart(null);
+});
+
+test("mistakes while typing: veer info's mistakes are shown once typing pauses, for the text as it still is", async () => {
+  const st = { mistakes: MISTAKE };
+  const app = fakeLedger({ root: "/p", run: pretend021(st) });
+  const path = app.open("/p/main.vr", SELF_SRC);
+  // Saved and unchanged: the check on save speaks for it, so nothing is shown from info.
+  await app.nav.info(path, W);
+  assert.equal(app.said.typed.length, 0);
+  app.type(path, SELF_SRC + " ");
+  await app.nav.info(path, W);
+  assert.equal(app.said.typed.length, 1);
+  assert.deepEqual(app.said.typed[0], { path, root: "/p", list: [{ kind: "mistake", file: "main.vr", line: 13, column: 21, message: "A `;` is missing at the end of this statement." }] });
+  // Veer gives no answer for the next text: the last mistakes stay (nothing new is shown).
+  st.broken = true;
+  app.type(path, SELF_SRC + "  ");
+  await app.nav.info(path, W);
+  assert.equal(app.said.typed.length, 1);
+  // Undone back to the saved text: what's showing is from typing, so it's brought up to date too.
+  st.broken = false; st.mistakes = "[]";
+  app.type(path, SELF_SRC);
+  app.S.bufs.get(path).dirty = false;
+  await app.nav.info(path, W);
+  assert.deepEqual(app.said.typed.at(-1).list, []);
+  // …and from then on, a saved file is the check's again.
+  st.mistakes = MISTAKE;
+  app.type(path, SELF_SRC + "\n");
+  app.S.bufs.get(path).dirty = false;
+  await app.nav.info(path, W);
+  assert.equal(app.said.typed.length, 2);
+  setVeerSmart(null);
+});
+
+test("mistakes while typing: a new, empty file shows no mistakes yet, as on save", async () => {
+  const app = fakeLedger({ root: "/p", run: pretend021({ mistakes: MISTAKE }) });
+  const path = app.open("/p/main.vr", "");
+  app.type(path, "\n  \n");
+  await app.nav.definition(path, 0);
+  assert.deepEqual(app.said.typed.map((t) => t.list), [[]]);
+  setVeerSmart(null);
+});
+
+test("mistakes while typing: an answer about text that's been typed on since is dropped", async () => {
+  const st = { mistakes: MISTAKE };
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const run = pretend021(st);
+  const app = fakeLedger({ root: "/p", run: async (a) => { if (a.args[0] === "info") await gate; return run(a); } });
+  const path = app.open("/p/main.vr", SELF_SRC);
+  app.type(path, SELF_SRC + " ");
+  const asking = app.nav.info(path, 1);
+  await new Promise((r) => setTimeout(r, 20));
+  app.type(path, SELF_SRC + " x"); // typed on while Veer was working
+  release();
+  await asking;
+  assert.equal(app.said.typed.length, 0, "the half-typed line's mistakes never flash up");
+  setVeerSmart(null);
+});
+
+test("mistakes while typing: Settings › Veer can turn it off, which checks the files on disk again", async () => {
+  const app = fakeLedger({ root: "/p", run: pretend021({ mistakes: MISTAKE }) });
+  const path = app.open("/p/main.vr", SELF_SRC);
+  app.type(path, SELF_SRC + " ");
+  await app.nav.info(path, W);
+  assert.equal(app.said.typed.length, 1);
+  app.settings.veerTyping = false;
+  for (const h of app.settingHooks) h("veerTyping");
+  assert.deepEqual(app.said.checked, [path], "back to what the last save holds");
+  app.type(path, SELF_SRC + "  ");
+  await app.nav.info(path, W);
+  assert.equal(app.said.typed.length, 1, "nothing shown while it's off");
+  setVeerSmart(null);
+});
+
+test("mistakes while typing: an older Veer without info is left to the check on save", async () => {
+  const app = fakeLedger({ root: "/p", run: oldVeer });
+  const path = app.open("/p/main.vr", "int hp: 3\nend\n");
+  app.type(path, "int hp: 3\nprint(hp)\nend\n");
+  await app.nav.info(path, 1);
+  for (const h of app.bufListeners) h(path, app.S.bufs.get(path));
+  await new Promise((r) => setTimeout(r, 500));
+  assert.equal(app.said.typed.length, 0);
   setVeerSmart(null);
 });
 

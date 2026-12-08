@@ -1,0 +1,42 @@
+-- self (Veer 0.21): a module naming itself. Ledger's tests use this for suggestions after
+-- `self.`, hover on `self` and renaming a field written `self.hp`.
+event Died(Goblin who);
+
+module Goblin {
+    has {
+        int hp: 10;
+        private int rage: 0;
+        static int count: 0;
+    }
+
+    method setHp(int hp) {
+        self.hp: hp;
+    }
+
+    method hit(int damage) {
+        self.rage +: 1;
+        self.hp -: damage;
+        is self.hp <= 0? then {
+            send Died(self);
+            destroy self;
+        }
+    }
+}
+
+single module Game {
+    has {
+        int score: 0;
+    }
+
+    method add(int n) {
+        self.score +: n;
+    }
+}
+
+Goblin g: new Goblin;
+g.setHp(4);
+g.hit(1);
+print(g.hp);
+Game.add(3);
+print(Game.score);
+end
