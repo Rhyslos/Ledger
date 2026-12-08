@@ -1,17 +1,24 @@
-// Braces while typing in Veer files (.vr), the project lead's layout (2026-12-06):
+// Braces while typing in Veer files (.vr), the project lead's layout (2026-12-06), kept the same as
+// `veer format` lays code out from Veer 0.21.1:
 //
 // - Typing `{` straight after a character puts a space before it: `then{` becomes `then {`, and
-//   `method heal(){` becomes `method heal() {`. Ledger's own auto-close still adds the `}`.
+//   `method heal(){` becomes `method heal() {`.
+// - Its `}` comes with it, a space between, and the cursor just inside: `then { |}`. Left
+//   empty, that's `{ }`, the way `veer format` writes an empty block (it turns `{}` into `{ }`);
+//   typing `}` there steps over the `}` as auto-close does, giving `{ }`.
 // - Enter between a `{` and its `}` (with only spaces between) opens a clean block: the cursor on
 //   a new line inside, indented one step, and the `}` on its own line below, at the line's own
 //   indentation:
 //       something {
 //           |
 //       }
+//   which is how `veer format` lays out every block with something in it.
 //
-// Each is one change, so Ctrl Z undoes it in one step. `veer format` lays blocks out the same way
-// from Veer 0.21.1. Nothing happens inside text ("hp: {hp}" holes stay as they are) or after a
-// comment's `--`.
+// - Backspace inside an empty `{ |}` takes the whole `{ }` out, as it does `{|}`.
+//
+// Each is one change, so Ctrl Z undoes it in one step. Nothing happens inside text ("hp: {hp}"
+// holes stay as they are) or after a comment's `--`, and where auto-close wouldn't add a `}`
+// (straight before a word), only the space is added.
 import { EditorSelection, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { insertBracket, completionStatus } from "@codemirror/autocomplete";
@@ -42,19 +49,28 @@ export function spaceBeforeBrace(before) {
 
 /**
  * The transaction for typing `{` at the cursor: a space first when it follows a character, then
- * the brace as Ledger's auto-close would type it (with its `}`), all one change. Null when there's
- * nothing special to do (several cursors, a selection, inside text), so the brace is typed as usual.
+ * `{ }` with the cursor before the space, as Ledger's auto-close would type `{}` (so typing `}`
+ * steps over it), all one change. Null when there's nothing special to do (several cursors, a
+ * selection, inside text or a comment), so the brace is typed as usual.
  */
 export function braceTyped(state) {
   if (state.selection.ranges.length !== 1) return null;
   const r = state.selection.main;
   if (!r.empty) return null;
   const line = state.doc.lineAt(r.head);
-  if (!spaceBeforeBrace(line.text.slice(0, r.head - line.from))) return null;
-  const spaced = state.update({ changes: { from: r.head, insert: " " }, selection: EditorSelection.cursor(r.head + 1) });
-  const closed = insertBracket(spaced.state, "{");
-  if (!closed) return state.update({ changes: { from: r.head, insert: " {" }, selection: EditorSelection.cursor(r.head + 2), scrollIntoView: true, userEvent: "input.type" });
-  return state.update({ changes: spaced.changes.compose(closed.changes), selection: closed.selection, effects: closed.effects, scrollIntoView: true, userEvent: "input.type" });
+  const before = line.text.slice(0, r.head - line.from);
+  if (inTextOrComment(before)) return null;
+  const space = spaceBeforeBrace(before) ? " " : "";
+  const spaced = space ? state.update({ changes: { from: r.head, insert: space }, selection: EditorSelection.cursor(r.head + 1) }).state : state;
+  const closed = insertBracket(spaced, "{");
+  const opened = r.head + space.length + 1;
+  if (!closed) {
+    if (!space) return null;
+    return state.update({ changes: { from: r.head, insert: " {" }, selection: EditorSelection.cursor(opened), scrollIntoView: true, userEvent: "input.type" });
+  }
+  // Auto-close marks where its } went, so typing } steps over it; that's one further on now.
+  const effects = closed.effects.map((e) => (typeof e.value === "number" ? e.type.of(e.value + 1) : e));
+  return state.update({ changes: { from: r.head, insert: space + "{ }" }, selection: EditorSelection.cursor(opened + 1), effects, scrollIntoView: true, userEvent: "input.type" });
 }
 
 /**
@@ -79,6 +95,19 @@ export function braceEnter(state) {
   });
 }
 
+/**
+ * The transaction for Backspace inside an empty `{ |}`: the whole `{ }` goes, as Backspace inside
+ * `{|}` takes both braces out. Null anywhere else.
+ */
+export function braceBackspace(state) {
+  if (state.selection.ranges.length !== 1) return null;
+  const r = state.selection.main;
+  if (!r.empty || state.doc.sliceString(r.head - 2, r.head + 1) !== "{ }") return null;
+  const line = state.doc.lineAt(r.head);
+  if (inTextOrComment(line.text.slice(0, r.head - 2 - line.from))) return null;
+  return state.update({ changes: { from: r.head - 2, to: r.head + 1 }, selection: EditorSelection.cursor(r.head - 2), scrollIntoView: true, userEvent: "delete.backward" });
+}
+
 /** The editor extension for .vr files. */
 export const veerBraces = () => [
   // Before auto-close's own handler, which would otherwise type the brace first.
@@ -92,6 +121,12 @@ export const veerBraces = () => [
   Prec.high(keymap.of([{ key: "Enter", run: (view) => {
     if (view.state.readOnly || completionStatus(view.state) === "active") return false;
     const tr = braceEnter(view.state);
+    if (!tr) return false;
+    view.dispatch(tr);
+    return true;
+  } }, { key: "Backspace", run: (view) => {
+    if (view.state.readOnly) return false;
+    const tr = braceBackspace(view.state);
     if (!tr) return false;
     view.dispatch(tr);
     return true;

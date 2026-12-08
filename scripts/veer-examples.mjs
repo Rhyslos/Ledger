@@ -18,7 +18,8 @@
 //   data-check="no"                          a fragment, not checked (keep these few)
 //   data-step="0.5"                          seconds per frame for `veer run --step` (0.25 if not)
 // and the block straight after it, when it's <pre data-lang="text" data-output>, is exactly what
-// running it shows: `veer run`, or `veer test` for an example marked data-run="test".
+// running it shows: `veer run`, or `veer test` for an example marked data-run="test". With Veer
+// 0.21.1 or newer, every example must also be laid out as `veer format` lays it out.
 import { readFileSync, mkdtempSync, writeFileSync, rmSync, openSync, closeSync, mkdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -78,6 +79,8 @@ export function veerVersion(program) {
 export function checkVeerExamples(program, html = readFileSync(join(ROOT, "guides", "veer.html"), "utf8")) {
   const bad = [];
   const examples = veerExamples(html).filter((e) => e.check !== "no");
+  const v = /(\d+)\.(\d+)\.(\d+)/.exec(veerVersion(program) ?? "");
+  const formats = !!v && (+v[1] > 0 || +v[2] > 21 || (+v[2] === 21 && +v[3] >= 1));
   // Blocks of one group are one project; every other block is a project of its own.
   const projects = [];
   for (const e of examples) {
@@ -91,6 +94,9 @@ export function checkVeerExamples(program, html = readFileSync(join(ROOT, "guide
       for (const f of p.files) { mkdirSync(dirname(join(dir, f.file)), { recursive: true }); writeFileSync(join(dir, f.file), f.code); }
       for (const f of p.files) {
         const where = `guides/veer.html line ${f.line} (${f.file})`;
+        // From Veer 0.21.1 every example is laid out as `veer format` lays it out, so the guide
+        // shows what format on save gives (a file with mistakes is left as it is, so it passes).
+        if (formats && / would change\./.test(veer(program, dir, ["format", "--check", f.file]).text)) bad.push(`${where}: isn't laid out the way veer format lays it out (run veer format on it and paste it back).`);
         const checked = veer(program, dir, ["check", f.file]);
         if (f.check === "mistake") {
           // Shown as Run (F5) shows it: the mistakes, then "Nothing was run."

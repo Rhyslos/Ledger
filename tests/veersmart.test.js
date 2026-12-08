@@ -12,15 +12,17 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { EditorState } from "@codemirror/state";
+import { indentUnit } from "@codemirror/language";
 import { CompletionContext } from "@codemirror/autocomplete";
 import {
   parseVeerInfo, isOldVeerAnswer, unitCol, letterCol, nameAt, placesOf, usedElsewhere, describe, whereIs, definitionMarkdown,
   toolMarkdown, typeBase, resolveChain, paramNames, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
   parseFormatMistakes, isVeerName, VEER_WORDS, VEER_UPDATE, VEER_SMART_FROM, moduleAt, startText, summary, kindWords,
-  kindFits, kindSuggestions, paramTypes, selfMarkdown, typedMistakes,
+  kindFits, kindSuggestions, paramTypes, selfMarkdown, typedMistakes, toolNote, loopKeyNote, keyMarkdown, keySuggestions,
+  saveIntoSuggestions, isModuleType,
 } from "../src/veerinfo.js";
 import { parseVeerCheck } from "../src/veer.js";
-import { veerComplete, setVeerSmart, veerVersion, compareVersions } from "../src/veer.js";
+import { veerComplete, setVeerSmart, veerVersion, compareVersions, CHECK_SNIPPETS } from "../src/veer.js";
 
 const RAW = readFileSync(new URL("./fixtures/veer-info-main.json", import.meta.url), "utf8");
 const INFO = parseVeerInfo(RAW);
@@ -490,6 +492,106 @@ test("mistakes while typing: veer info's mistakes read as veer check's", () => {
   assert.equal(typedMistakes(null), null, "no answer at all: the last mistakes stay");
 });
 
+// ---------- Veer 0.22: modules as keys, saving modules, check on values ----------
+// tests/fixtures/veer-info-keys.json is what Veer 0.22.1 wrote for tests/fixtures/veer-keys/main.vr
+// (with its tools cut down to Save's read and write and Array's get and count): goblins as an
+// array's keys, a loop naming its keys as Goblins, a single Game saved and put back, a Goblin
+// read back from a save, and a check on a value and one with questions.
+const RAW5 = readFileSync(new URL("./fixtures/veer-info-keys.json", import.meta.url), "utf8");
+const KEYS = parseVeerInfo(RAW5);
+const KEYS_SRC = readFileSync(new URL("./fixtures/veer-keys/main.vr", import.meta.url), "utf8").replace(/\r\n/g, "\n").split("\n");
+const keysLine = (text) => KEYS_SRC.findIndex((l) => l.includes(text)) + 1;
+const def5 = (name, line) => KEYS.definitions.find((d) => d.name === name && (line == null || d.line === line));
+
+test("Veer 0.22: a loop's key named by its module says so on hover, a key of any other type doesn't", () => {
+  const at = keysLine("loop (Goblin g");
+  const g = def5("g", at);
+  assert.equal(g.type, "Goblin");
+  assert.ok(isModuleType(KEYS, "Goblin") && isModuleType(KEYS, "Game"), "Game is a module too (single)");
+  assert.ok(!isModuleType(KEYS, "Array(int)") && !isModuleType(KEYS, "key") && !isModuleType(KEYS, "int"));
+  assert.match(loopKeyNote(KEYS, g, KEYS_SRC[at - 1]), /^Each key of `loot`, a Goblin: every key is checked to be one/);
+  assert.equal(loopKeyNote(KEYS, def5("n", at), KEYS_SRC[at - 1]), "", "the value isn't a key");
+  const k = def5("k");
+  assert.equal(loopKeyNote(KEYS, k, KEYS_SRC[k.line - 1]), "", "key k: the type key says it all");
+  assert.equal(loopKeyNote(KEYS, def5("grub"), KEYS_SRC[def5("grub").line - 1]), "", "a goblin outside a loop");
+  // What the type key can hold: modules too, from Veer 0.22.
+  assert.match(keyMarkdown("0.22.1"), /or a module \(`loot\[goblin\]: 3;`\)/);
+  assert.match(keyMarkdown("0.21.1"), /a whole number\. Used in a loop/);
+});
+
+test("Veer 0.22: after loot[ and loot.get( the module values in reach come first, as keys", () => {
+  const at = keysLine("loot[snag]: 5;");
+  assert.deepEqual(keySuggestions(KEYS, "main.vr", at, ["loot"]).map((x) => x.label), ["grub", "snag", "back"], "back too: what's made at the top of the file is seen all through it");
+  assert.equal(keySuggestions(KEYS, "main.vr", at, ["loot"])[0].info, "A module as a key");
+  // Not an array: nothing special.
+  assert.deepEqual(keySuggestions(KEYS, "main.vr", at, ["grub"]), []);
+  assert.deepEqual(keySuggestions(KEYS, "main.vr", at, []), []);
+  // An older Veer can't key by modules.
+  assert.deepEqual(keySuggestions({ ...KEYS, veer: "0.21.1" }, "main.vr", at, ["loot"]), []);
+});
+
+test("Veer 0.22: Save.read(\"game\", offers the single modules, then the module values", () => {
+  const at = keysLine('Save.read("game", Game);');
+  const s = saveIntoSuggestions(KEYS, "main.vr", at);
+  assert.deepEqual(s.map((x) => x.label), ["Game", "grub", "snag", "back"]);
+  assert.equal(s[0].detail, "single module");
+  assert.deepEqual(saveIntoSuggestions({ ...KEYS, veer: "0.21.1" }, "main.vr", at), []);
+});
+
+test("Veer 0.22: Save.read and Save.write say on hover and in suggestions what saving a module does", () => {
+  const read = toolAfter(KEYS, "main.vr", keysLine("Save.read(\"hero\")"), ["Save"], "read");
+  const write = toolAfter(KEYS, "main.vr", keysLine("Save.write(\"hero\""), ["Save"], "write");
+  assert.match(toolNote(read, "0.22.1"), /`Save\.read\("game", Game\);` puts a save back into a module already made/);
+  assert.match(toolNote(write, "0.22.1"), /comes back as `nothing`.*module as a key can't be saved/s);
+  assert.equal(toolNote(read, "0.21.1"), "", "an older Veer can't");
+  assert.equal(toolNote({ ...read, signature: "method T read(string name, Module into)" }, "0.23.0"), "", "once veer info lists the second form, it says it itself");
+  assert.equal(toolNote(KEYS.tools.find((t) => t.type === "Array" && t.name === "get"), "0.22.1"), "");
+  const md = toolMarkdown(read, KEYS.veer);
+  assert.match(md, /^```veer\nmethod T read\(string name\)\n```\n\nThe value kept under that name, or nothing\. A module comes back too/);
+  const s = dotSuggestions(resolveChain(KEYS, "main.vr", keysLine("Save.read(\"hero\")"), ["Save"]));
+  assert.match(s.find((x) => x.label === "read").info, /^the value kept under that name, or nothing\. A module comes back too/);
+  assert.equal(toolMarkdown(read), toolMarkdown(read, ""), "no version known: said as for the newest");
+});
+
+test("Veer 0.22: the editor's suggestions after loot[, loot.has(key: and Save.read(\"game\", ", async () => {
+  const ctx = (t) => new CompletionContext(EditorState.create({ doc: t }), t.length, false);
+  const asked = [];
+  setVeerSmart({
+    dot: async () => null, names: async () => [{ label: "lives", kind: "variable" }], kinds: async () => [],
+    keys: async (c, m) => { asked.push(m.text); return keySuggestions(KEYS, "main.vr", keysLine("loot[snag]: 5;"), ["loot"]); },
+    saveInto: async () => saveIntoSuggestions(KEYS, "main.vr", keysLine('Save.read("game", Game);')),
+  });
+  try {
+    for (const text of ["loot[", "loot[sn", "print(loot.get(", "is loot.has(key: "]) {
+      const r = await veerComplete(ctx(text));
+      assert.deepEqual(r.options.slice(0, 2).map((o) => o.label), ["grub", "snag"], text);
+      assert.equal(r.from, text.length - /\w*$/.exec(text)[0].length, text);
+    }
+    assert.deepEqual(asked, ["loot[", "loot[sn", "loot.get(", "loot.has(key: "]);
+    const r = await veerComplete(ctx('Save.read("game", '));
+    assert.equal(r.options[0].label, "Game");
+    assert.ok(r.options[0].boost > 0);
+    // Elsewhere, as before.
+    asked.length = 0;
+    const plain = await veerComplete(ctx("print(liv"));
+    assert.ok(!plain.options.some((o) => o.label === "grub"));
+    assert.deepEqual(asked, []);
+  } finally { setVeerSmart(null); }
+});
+
+test("Veer 0.22: check comes ready-made, on a value and with questions, each with its or =>", async () => {
+  const ctx = (t) => new CompletionContext(EditorState.create({ doc: t }), t.length, false);
+  setVeerSmart(null);
+  const r = await veerComplete(ctx("che"));
+  const checks = r.options.filter((o) => o.label === "check");
+  assert.equal(checks.length, 3, "the word, and the two ready-made blocks");
+  assert.deepEqual(CHECK_SNIPPETS.map((o) => o.detail), ["on a value: when 0 => …; or => …", "with questions: the first yes wins"]);
+  // Each one, typed out, is a check Veer accepts once its gaps are filled.
+  const doc = (o) => { let out = ""; o.apply({ state: EditorState.create({ doc: "", extensions: indentUnit.of("    ") }), dispatch: (tr) => (out = tr.state.doc.toString()) }, o, 0, 0); return out; };
+  assert.equal(doc(CHECK_SNIPPETS[0]), "check lives {\n    when 0 => ;\n    or => { }\n}");
+  assert.equal(doc(CHECK_SNIPPETS[1]), "check {\n    when hp <= 0 => ;\n    or => ;\n}");
+});
+
 // ---------- with veer itself ----------
 const VEER = process.env.VEER || "veer";
 const version = veerVersion(spawnSync(VEER, ["--version"], { encoding: "utf8" }).stdout || "");
@@ -637,5 +739,25 @@ test("with veer: while typing, veer info --stdin finds the same mistakes and hin
     assert.deepEqual(typed, checked);
     assert.ok(typed.some((m) => m.kind === "hint" && /destroy self/.test(m.message)), "destroy self's hint");
     assert.ok(typed.some((m) => /Veer writes `this` as `self`/.test(m.message)), "this points to self");
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+const has022 = version && compareVersions(version, "0.22.0") >= 0 ? false : "Veer 0.22 or newer isn't installed here";
+
+test("with veer: the keys fixture is what veer info writes for it today, and it runs", { skip: has022 }, () => {
+  const d = mkdtempSync(join(tmpdir(), "ledger-veer-keys-"));
+  cpSync(new URL("./fixtures/veer-keys/", import.meta.url), d, { recursive: true });
+  try {
+    const info = parseVeerInfo(veer(d, ["info", "main.vr"]).stdout);
+    const shape = (i) => i.definitions.map((x) => JSON.stringify([x.name, x.kind, x.type, x.line, x.column, x.single]));
+    assert.deepEqual(shape(info), shape(KEYS));
+    assert.deepEqual(info.uses, KEYS.uses);
+    for (const t of KEYS.tools) assert.deepEqual(info.tools.find((x) => x.type === t.type && x.name === t.name), t);
+    assert.equal(veer(d, ["run", "main.vr"]).stdout.replace(/\r\n/g, "\n"), "Grub carries 3\nSnag carries 5\ntrue\nfalse\nSnag 4\nlow\nGrub fell with 10 hp\n1\n");
+    // Typed out and filled in, the ready-made checks pass veer check.
+    const filled = "int lives: 2;\nint hp: 1;\ncheck lives {\n    when 0 => print(0);\n    or => { }\n}\ncheck {\n    when hp <= 0 => print(1);\n    or => print(2);\n}\nend\n";
+    writeFileSync(join(d, "main.vr"), filled);
+    assert.equal(veer(d, ["check", "main.vr"]).status, 0);
+    assert.equal(veer(d, ["format", "--stdin"], filled).stdout, filled, "and they're laid out as veer format lays them out");
   } finally { rmSync(d, { recursive: true, force: true }); }
 });

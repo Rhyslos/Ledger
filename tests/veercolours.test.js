@@ -352,3 +352,41 @@ test("self (Veer 0.21) is coloured as a value, like nothing and true, wherever i
   // A field someone else calls self is still a word after a dot: other.self isn't Veer's self.
   assert.equal(of(colours("other.self"), "self"), "veerPlain");
 });
+
+test("Veer 0.22's check on a value and with questions: when, => and or => coloured as in every check", () => {
+  const c = colours([
+    "check lives {",
+    "    when 0 => gameOver();",
+    "    when 1, 2 => warn();",
+    "    when 3..9 => {",
+    "        hud.show();",
+    "    }",
+    "    or => { }",
+    "}",
+    "state: check { when hp <= 0 => Mood.Dead; or => Mood.Calm; };",
+    "check { when World.level > 3 => a(); when not done => b(); when (hp > 0) => c(); or => d(); }",
+  ].join("\n"));
+  const all = (w) => c.filter(([t]) => t === w).map(([, s]) => s);
+  assert.ok(all("when").length === 7 && all("when").every((s) => s === "veerFlow"), "every when, before a value or a question, is Veer's word");
+  assert.ok(all("=>").every((s) => s === "veerFlow") && all("or").every((s) => s === "veerFlow"), "=> and or => as Veer's other arrows");
+  assert.deepEqual(["0", "1", "2", "3", "9"].map((n) => of(c, n)), Array(5).fill("veerValue"), "the values a when names are values, not options");
+  assert.equal(of(c, ".."), "veerFlow");
+  // What a when asks isn't a state's option: hp, done and World are what they always are.
+  assert.equal(of(c, "hp"), "veerPlain");
+  assert.equal(of(c, "done"), "veerPlain");
+  assert.equal(of(c, "World"), "veerClass");
+  assert.equal(of(c, "level"), "veerPlain");
+  // The value it gives is: Mood.Dead.
+  assert.equal(of(c, "Mood"), "veerClass");
+  assert.equal(of(c, "Dead"), "veerState");
+  assert.equal(of(c, "Calm"), "veerState");
+  // A state's check, written short on one line, still names options, several split by commas.
+  const d = colours("check mood { when Calm => a(); when Busy, Angry => b(); }");
+  assert.deepEqual(["Calm", "Busy", "Angry"].map((w) => of(d, w)), ["veerState", "veerState", "veerState"]);
+});
+
+test("when used as a name (Veer 0.20 freed it) stays a name beside Veer 0.22's checks", () => {
+  const c = colours("int when: 3;\nwhen: 4;\nwhen +: 1;\nprint(when);\nx.when;\nwhen(3);\nlist[when];\nwhen\n");
+  assert.deepEqual(c.filter(([t]) => t === "when").map(([, s]) => s), ["veerPlain", "veerPlain", "veerPlain", "veerPlain", "veerPlain", "veerPlain", "veerPlain", "veerFlow"],
+    "only the when alone on its line, as while typing `when …`, is Veer's word");
+});

@@ -13,7 +13,8 @@ import { veerRel, veerVersion, compareVersions, setVeerSmart } from "./veer.js";
 import {
   VEER_SMART_FROM, VEER_UPDATE, parseVeerInfo, isOldVeerAnswer, unitCol, letterCol, nameAt, placesOf, usedElsewhere,
   definitionMarkdown, toolMarkdown, resolveChain, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
-  describe, parseFormatMistakes, kindSuggestions, selfMarkdown, moduleAt, typedMistakes,
+  describe, parseFormatMistakes, kindSuggestions, selfMarkdown, moduleAt, typedMistakes, loopKeyNote, keyMarkdown,
+  keySuggestions, saveIntoSuggestions,
 } from "./veerinfo.js";
 
 const PAUSE = 400; // after typing stops, ms
@@ -179,6 +180,11 @@ export function initVeerNav(app, formatters) {
     const w = wordRange(doc, pos);
     return !!w && doc.sliceString(w.from, w.to) === "self" && doc.sliceString(w.from - 1, w.from) !== ".";
   };
+  /** Whether the word at `pos` is the type `key` (not a field after a dot, nor `key:` naming a value in has(key: 2)). */
+  const isKeyTypeAt = (doc, pos) => {
+    const w = wordRange(doc, pos);
+    return !!w && doc.sliceString(w.from, w.to) === "key" && doc.sliceString(w.from - 1, w.from) !== "." && !/^\s*:/.test(doc.sliceString(w.to, doc.lineAt(w.to).to));
+  };
   const notAName = (entry, path, pos) => {
     if (isSelfAt(entry.doc, pos)) return "`self` is one of Veer's own words, the module whose code is running, not a name your program defines, so it can't be renamed. F12 on it goes to that module.";
     const tool = toolHere(entry, path, pos);
@@ -305,10 +311,16 @@ export function initVeerNav(app, formatters) {
     if (!entry || entry.doc !== S.bufs.get(path)?.state.doc) return "";
     const { line, col } = where(entry.doc, pos);
     const hit = nameAt(entry.info, entry.rel, line, col);
-    if (hit) return definitionMarkdown(entry.info, hit.def);
+    if (hit) {
+      // A loop's key named by its module (Veer 0.22): loop (Goblin g, int n in loot).
+      const d = hit.def, own = d.file === entry.rel && d.line <= entry.doc.lines;
+      const note = own ? loopKeyNote(entry.info, d, entry.doc.line(d.line).text) : "";
+      return definitionMarkdown(entry.info, d) + (note ? "\n\n" + note : "");
+    }
     if (isSelfAt(entry.doc, pos)) return selfMarkdown(entry.info, entry.rel, line);
+    if (isKeyTypeAt(entry.doc, pos)) return keyMarkdown(entry.info.veer);
     const tool = toolHere(entry, path, pos);
-    return tool ? toolMarkdown(tool) : "";
+    return tool ? toolMarkdown(tool, entry.info.veer) : "";
   }
   const hover = (path) => hoverTooltip(async (v, pos) => {
     if ((await veerSupport()) !== "ok") return null;
@@ -348,6 +360,25 @@ export function initVeerNav(app, formatters) {
       const line = ctx.state.doc.lineAt(match.from);
       const first = entry.doc === ctx.state.doc && head.length ? { line: line.number, column: letterCol(line.text, match.from - line.from) } : null;
       return kindSuggestions(entry.info, entry.rel, line.number, head, name, first);
+    },
+    async keys(ctx, match) {
+      const path = pathOfState(ctx.state);
+      if (!path || (await veerSupport()) !== "ok") return null;
+      const entry = await quickInfo(path);
+      if (!entry) return null;
+      // loot[ or loot.get( or loot.has(key: : the array is what comes before.
+      const chain = /^([\w.]+?)(?:\.(?:get|has|remove))?[[(]/.exec(match.text)?.[1].split(".");
+      if (!chain) return null;
+      const line = ctx.state.doc.lineAt(match.from);
+      const first = entry.doc === ctx.state.doc ? { line: line.number, column: letterCol(line.text, match.from - line.from) } : null;
+      return keySuggestions(entry.info, entry.rel, line.number, chain, first);
+    },
+    async saveInto(ctx) {
+      const path = pathOfState(ctx.state);
+      if (!path || (await veerSupport()) !== "ok") return null;
+      const entry = await quickInfo(path);
+      if (!entry) return null;
+      return saveIntoSuggestions(entry.info, entry.rel, ctx.state.doc.lineAt(ctx.pos).number);
     },
     async names(ctx) {
       const path = pathOfState(ctx.state);
