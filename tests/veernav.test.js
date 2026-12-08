@@ -127,7 +127,8 @@ test("a Veer that says it has no info command after all is treated as an older o
 });
 
 // ---------- a pretend Veer 0.21, answering with tests/fixtures/veer-info-self.json ----------
-const SELF_SRC = readFileSync(new URL("./fixtures/veer-self/main.vr", import.meta.url), "utf8");
+// Line endings as \n, so a Windows checkout (CRLF) counts places the same.
+const SELF_SRC = readFileSync(new URL("./fixtures/veer-self/main.vr", import.meta.url), "utf8").replace(/\r\n/g, "\n");
 const SELF_JSON = readFileSync(new URL("./fixtures/veer-info-self.json", import.meta.url), "utf8");
 const MISTAKE = '[{"kind": "mistake", "file": "main.vr", "line": 13, "column": 21, "message": "A `;` is missing at the end of this statement."}]';
 /** veer 0.21 that answers `info` with the fixture's JSON, `mistakes` as given (or garbage when `broken`). */

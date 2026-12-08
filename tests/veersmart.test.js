@@ -440,7 +440,7 @@ test("format: its mistakes, with their lines", () => {
 // `destroy self`, with a static count, and a single module Game using self.score.
 const RAW4 = readFileSync(new URL("./fixtures/veer-info-self.json", import.meta.url), "utf8");
 const SELF = parseVeerInfo(RAW4);
-const SELF_SRC = readFileSync(new URL("./fixtures/veer-self/main.vr", import.meta.url), "utf8").split("\n");
+const SELF_SRC = readFileSync(new URL("./fixtures/veer-self/main.vr", import.meta.url), "utf8").replace(/\r\n/g, "\n").split("\n");
 const lineOf = (text) => SELF_SRC.findIndex((l) => l.includes(text)) + 1;
 
 test("after self. come the module's own fields and methods, private ones too, never static ones", () => {
