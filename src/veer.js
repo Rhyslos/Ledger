@@ -38,6 +38,10 @@ const IN_PLACE = set(VEER_IN_PLACE);
 const W = { structure: set(VEER_STRUCTURE), flow: set(VEER_FLOW), types: set(VEER_TYPES), values: set(VEER_VALUES), modules: set(VEER_MODULES) };
 // After these, the next name is a state's option: when Calm, update Battle.Melee, enter Fighting.
 const OPTION_NEXT = set("when update enter exit");
+// A when naming a state's options (Calm, Battle.Melee, several split by commas), before its block or
+// =>. Since Veer 0.22 a when can also name values (when 0, when 1, 2, when 3..9, when "yes") or ask
+// a question (when hp <= 0), and then what follows it isn't an option.
+const WHEN_OPTIONS = /^\s+[A-Z][\w.]*(?:\s*,\s*[A-Z][\w.]*)*\s*(?:\{|=>|$)/;
 // After these, the next name is a new module, data block, event or the like (an ability's
 // name, after ability or can, is coloured as a module's is).
 const NAMES_NEXT = set("module assembly data attach event like ability can");
@@ -100,7 +104,8 @@ export const veerMode = {
     const ch = stream.next();
     if (ch !== ".") st.option = false;
     // One when can name several options: when Calm, Busy { … }
-    if (ch === "," && /^\s*when\b/.test(stream.string) && !stream.string.slice(0, stream.start).includes("{")) st.option = true;
+    // (also on one line: check mood { when Calm, Busy => …; }), but a comma inside its block isn't.
+    if (ch === "," && /(?:^|[{;}])\s*when\s+[A-Z][\w.]*(?:\s*,\s*[A-Z][\w.]*)*$/.test(stream.string.slice(0, stream.start))) st.option = true;
     if (ch === "{" || ch === "[") {
       if (ch === "{" && st.holes.length) { st.holes[st.holes.length - 1]++; return "veerPunct"; }
       st.depth++;
@@ -156,7 +161,8 @@ function textPart(stream, st, opened = false) {
  * Whether a word Veer frees outside its place (VEER_IN_PLACE) is doing its job here, read from the
  * word before it and the text around it on its line. Kept simple: `from` before a file's name in
  * quotes, `by` after a range (`..`) on the line, `over` and `ease` on a line with `tween`, `then`
- * straight after a `?`, `when` before an option's name (a capital), `error` before `(string`, `{` or
+ * straight after a `?`, `when` starting a statement (Veer 0.22: before an option, a value or a question,
+ * as in `when Calm`, `when 0`, `when hp <= 0`), not before `:`, `.`, `)` and the like, `error` before `(string`, `{` or
  * `;`, `all` and `first` straight after `await` (and `import all from`, `export all;`), `strict`
  * alone at the start of a line before `;`, `can` before an ability's name (a capital), `group`
  * before its heading in quotes, and `has` before `{`.
@@ -169,7 +175,7 @@ function inPlace(w, stream, st, prev) {
     case "by": return before.includes("..") && !ahead(/^\s*[:.(),;]/);
     case "over": case "ease": return /\btween\b/.test(before) && !ahead(/^\s*[:.(),;]/);
     case "then": return prev === "?";
-    case "when": return !!ahead(/^\s+[A-Z]/);
+    case "when": return whenInPlace(stream, before);
     case "error": return !!ahead(/^\s*(?:\(\s*string\b|\{|;)/);
     case "all": return prev === "await" || (prev === "import" && !!ahead(/^\s+from\b/)) || (prev === "export" && !!ahead(/^\s*;/));
     case "first": return prev === "await";
@@ -178,6 +184,19 @@ function inPlace(w, stream, st, prev) {
     case "group": return !!ahead(/^\s*"/);
     case "has": return !!ahead(/^\s*\{/);
   }
+  return true;
+}
+
+/**
+ * Whether `when` is doing its job: in a `check`, it starts a statement (at the start of its line,
+ * or after `{`, `;` or `}`: `check lives { when 0 => "out"; or => "in"; }`), followed by an
+ * option, a value or a question. Used as a name it's followed by `:`, `.`, `;`, `,`, `)`, `]`, `[`,
+ * `+:` and the like, or it's a call (`when(…)` with no `=>` or block after it).
+ */
+function whenInPlace(stream, before) {
+  if (!/(?:^|[{;}])\s*$/.test(before)) return false;
+  if (stream.match(/^\s*(?:[:.;,)\]\[|?]|[-+*/]:|=(?!>)|!=)/, false)) return false;
+  if (stream.match(/^\(/, false)) return /=>|\{\s*$/.test(stream.string.slice(stream.pos).split(";")[0]);
   return true;
 }
 
@@ -205,7 +224,8 @@ function word(w, stream, st, after, prev) {
   }
   if (W.values.has(w)) return "veerValue";
   if (W.flow.has(w)) {
-    if (OPTION_NEXT.has(w)) st.option = true;
+    // when Calm names an option; when 0 and when hp <= 0 (Veer 0.22) don't.
+    if (OPTION_NEXT.has(w) && (w !== "when" || stream.match(WHEN_OPTIONS, false))) st.option = true;
     return "veerFlow";
   }
   if (W.structure.has(w)) {
@@ -232,7 +252,8 @@ function word(w, stream, st, after, prev) {
 const LIB = {
   Maths: ["sqrt(x)", "pow(x, power)", "abs(x)", "sign(x)", "min(a, b)", "max(a, b)", "clamp(x, low, high)", "lerp(a, b, t)", "moveTowards(now, target, step)", "wrap(i, count)", "sin(x)", "cos(x)", "atan2(y, x)", "pi"],
   Random: ["int(low, high)", "float()", "chance(odds)", "pick(items)", "direction()", "seed(number)"],
-  Save: ["write(name, value)", "read(name)", "has(name)", "delete(name)"],
+  // read(name, module) (Veer 0.22) puts a save back into a module already made: Save.read("game", Game).
+  Save: ["write(name, value)", "read(name)", "read(name, module)", "has(name)", "delete(name)"],
   Ease: ["Linear", "In", "Out", "InOut", "Bounce", "Elastic", "Back"],
 };
 const option = (sig, owner) => {
@@ -245,6 +266,12 @@ const option = (sig, owner) => {
 };
 const LIB_OPTIONS = Object.fromEntries(Object.entries(LIB).map(([o, l]) => [o, l.map((s) => option(s, o))]));
 
+/** Ready-made `check` blocks (Veer 0.22): Tab goes from one gap to the next. */
+export const CHECK_SNIPPETS = [
+  snippetCompletion("check ${1:lives} {\n\twhen ${2:0} => ${3};\n\tor => { }\n}", { label: "check", detail: "on a value: when 0 => …; or => …", type: "keyword", boost: -1 }),
+  snippetCompletion("check {\n\twhen ${1:hp <= 0} => ${2};\n\tor => ${3};\n}", { label: "check", detail: "with questions: the first yes wins", type: "keyword", boost: -1 }),
+];
+
 const veerWords = completeFromList([
   ...VEER_STRUCTURE.split(/\s+/).filter(Boolean).map((l) => ({ label: l, type: "keyword" })),
   ...VEER_FLOW.split(" ").map((l) => ({ label: l, type: "keyword" })),
@@ -252,6 +279,8 @@ const veerWords = completeFromList([
   ...VEER_VALUES.split(" ").map((l) => ({ label: l, type: "constant", ...(l === "self" ? { detail: "this module itself" } : {}) })),
   ...VEER_MODULES.split(" ").map((l) => ({ label: l, type: "class", detail: "Veer's own" })),
   { label: "print", type: "function", apply: "print()", detail: "shows a value" },
+  // Veer 0.22's check on a value and check with questions, each with the `or =>` it must have.
+  ...CHECK_SNIPPETS,
 ]);
 
 // Suggestions that know the program (Veer 0.14's `veer info`, wired in by veernav.js): what follows
@@ -291,13 +320,23 @@ export async function veerComplete(ctx) {
   }
   // Straight after `other.get(`, when get's first value is a kind (Veer 0.20): the modules that fit.
   const call = smart?.kinds && !dot ? ctx.matchBefore(/\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\(\s*\w*$/) : null;
-  const kinds = call ? await smart.kinds(ctx, call).catch(() => null) : null;
+  let kinds = call ? await smart.kinds(ctx, call).catch(() => null) : null;
+  if (ctx.aborted) return null;
+  // Veer 0.22: a module as an array's key (`loot[`, `loot.get(`, `loot.has(key: `), and the module a
+  // save is put back into (`Save.read("game", `). Their values in reach come first.
+  if (!kinds?.length && !dot && smart?.keys) {
+    const key = ctx.matchBefore(/\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:\[|\.get\(|\.(?:has|remove)\(\s*key:)\s*\w*$/);
+    if (key) kinds = await smart.keys(ctx, key).catch(() => null);
+    if (ctx.aborted) return null;
+  }
+  const into = !kinds?.length && !dot && smart?.saveInto ? ctx.matchBefore(/\bSave\.read\(\s*"(?:[^"\\]|\\.)*"\s*,\s*\w*$/) : null;
+  if (into) kinds = await smart.saveInto(ctx).catch(() => null);
   if (ctx.aborted) return null;
   const words = veerWords(ctx);
   const names = smart && words && !dot ? await smart.names(ctx).catch(() => null) : null;
   if (ctx.aborted) return null;
   if (kinds?.length) {
-    const typed = /\w*$/.exec(call.text)[0];
+    const typed = /\w*$/.exec(ctx.matchBefore(/\w*$/)?.text ?? "")[0];
     const have = new Set(kinds.map((k) => k.label));
     const rest = words ? words.options.filter((o) => !have.has(o.label)) : [];
     return { from: ctx.pos - typed.length, options: [...smartOptions(kinds, 20), ...rest, ...smartOptions((names ?? []).filter((n) => !have.has(n.label)), 5)], validFor: /^\w*$/ };

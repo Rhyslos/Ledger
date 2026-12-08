@@ -1,0 +1,59 @@
+event Died(Goblin who);
+
+module Goblin {
+    has {
+        string name: "Grub";
+        int hp: 10;
+    }
+
+    method die() {
+        send Died(self);
+        destroy self;
+    }
+}
+
+single module Game {
+    has {
+        int level: 1;
+    }
+
+    link Died: mourn;
+
+    method mourn(Goblin who) {
+        print("{who.name} fell with {who.hp} hp");
+    }
+}
+
+Array(int) loot: [];
+Goblin grub: new Goblin;
+Goblin snag: new Goblin { name: "Snag" };
+loot[grub]: 3;
+loot[snag]: 5;
+loop (Goblin g, int n in loot) {
+    print("{g.name} carries {n}");
+}
+loop (key k, int n in loot) {
+    print(k == grub);
+}
+
+Game.level: 4;
+Save.write("game", Game);
+Game.level: 1;
+Save.write("hero", snag);
+Goblin back: Save.read("hero");
+Save.read("game", Game);
+print(back.name, Game.level);
+
+int lives: 2;
+string word: check lives {
+    when 0 => "out";
+    when 1, 2 => "low";
+    or => "fine";
+};
+check {
+    when lives <= 0 => print("over");
+    or => print(word);
+}
+grub.die();
+print(loot.count());
+end

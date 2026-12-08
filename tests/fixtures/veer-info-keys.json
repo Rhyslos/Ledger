@@ -1,0 +1,880 @@
+{
+ "format": 1,
+ "veer": "0.22.1",
+ "file": "main.vr",
+ "files": [
+  "main.vr"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Died",
+   "kind": "event",
+   "type": "event(Goblin who)",
+   "file": "main.vr",
+   "line": 1,
+   "column": 7,
+   "endColumn": 11,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 59
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 1,
+   "name": "who",
+   "kind": "parameter",
+   "type": "Goblin",
+   "file": "main.vr",
+   "line": 1,
+   "column": 19,
+   "endColumn": 22,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 1
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 2,
+   "name": "Goblin",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 3,
+   "column": 8,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 59
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "name",
+     "kind": "field",
+     "type": "string",
+     "definition": 3,
+     "from": "Goblin"
+    },
+    {
+     "name": "hp",
+     "kind": "field",
+     "type": "int",
+     "definition": 4,
+     "from": "Goblin"
+    },
+    {
+     "name": "die",
+     "kind": "method",
+     "type": "method()",
+     "definition": 5,
+     "from": "Goblin"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "name",
+   "kind": "field",
+   "type": "string",
+   "file": "main.vr",
+   "line": 5,
+   "column": 16,
+   "endColumn": 20,
+   "visible": {
+    "file": "main.vr",
+    "from": 3,
+    "to": 13
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "string",
+    "value": "Grub"
+   }
+  },
+  {
+   "id": 4,
+   "name": "hp",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 6,
+   "column": 13,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 3,
+    "to": 13
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 10
+   }
+  },
+  {
+   "id": 5,
+   "name": "die",
+   "kind": "method",
+   "type": "method()",
+   "file": "main.vr",
+   "line": 9,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 3,
+    "to": 13
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 6,
+   "name": "Game",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 15,
+   "column": 15,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 59
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "single": true,
+   "members": [
+    {
+     "name": "level",
+     "kind": "field",
+     "type": "int",
+     "definition": 7,
+     "from": "Game"
+    },
+    {
+     "name": "mourn",
+     "kind": "method",
+     "type": "method(Goblin who)",
+     "definition": 8,
+     "from": "Game"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "level",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 17,
+   "column": 13,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 15,
+    "to": 25
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 1
+   }
+  },
+  {
+   "id": 8,
+   "name": "mourn",
+   "kind": "method",
+   "type": "method(Goblin who)",
+   "file": "main.vr",
+   "line": 22,
+   "column": 12,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.vr",
+    "from": 15,
+    "to": 25
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 9,
+   "name": "who",
+   "kind": "parameter",
+   "type": "Goblin",
+   "file": "main.vr",
+   "line": 22,
+   "column": 25,
+   "endColumn": 28,
+   "visible": {
+    "file": "main.vr",
+    "from": 22,
+    "to": 24
+   },
+   "inside": 8,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 10,
+   "name": "loot",
+   "kind": "variable",
+   "type": "Array(int)",
+   "file": "main.vr",
+   "line": 27,
+   "column": 12,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 59
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 11,
+   "name": "grub",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.vr",
+   "line": 28,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 59
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 12,
+   "name": "snag",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.vr",
+   "line": 29,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 59
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 13,
+   "name": "back",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.vr",
+   "line": 43,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 59
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 14,
+   "name": "lives",
+   "kind": "variable",
+   "type": "int",
+   "file": "main.vr",
+   "line": 47,
+   "column": 5,
+   "endColumn": 10,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 59
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 2
+   }
+  },
+  {
+   "id": 15,
+   "name": "word",
+   "kind": "variable",
+   "type": "string",
+   "file": "main.vr",
+   "line": 48,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 59
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 16,
+   "name": "g",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.vr",
+   "line": 32,
+   "column": 14,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 32,
+    "to": 34
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 17,
+   "name": "n",
+   "kind": "variable",
+   "type": "int",
+   "file": "main.vr",
+   "line": 32,
+   "column": 21,
+   "endColumn": 22,
+   "visible": {
+    "file": "main.vr",
+    "from": 32,
+    "to": 34
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 18,
+   "name": "k",
+   "kind": "variable",
+   "type": "key",
+   "file": "main.vr",
+   "line": 35,
+   "column": 11,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 35,
+    "to": 37
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 19,
+   "name": "n",
+   "kind": "variable",
+   "type": "int",
+   "file": "main.vr",
+   "line": 35,
+   "column": 18,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.vr",
+    "from": 35,
+    "to": 37
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  }
+ ],
+ "uses": [
+  {
+   "file": "main.vr",
+   "line": 1,
+   "column": 12,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 10,
+   "column": 14,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 20,
+   "column": 10,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 20,
+   "column": 16,
+   "length": 5,
+   "definition": 8
+  },
+  {
+   "file": "main.vr",
+   "line": 22,
+   "column": 18,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 23,
+   "column": 17,
+   "length": 3,
+   "definition": 9
+  },
+  {
+   "file": "main.vr",
+   "line": 23,
+   "column": 21,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 23,
+   "column": 38,
+   "length": 3,
+   "definition": 9
+  },
+  {
+   "file": "main.vr",
+   "line": 23,
+   "column": 42,
+   "length": 2,
+   "definition": 4
+  },
+  {
+   "file": "main.vr",
+   "line": 28,
+   "column": 1,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 28,
+   "column": 18,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 1,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 18,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 27,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 30,
+   "column": 1,
+   "length": 4,
+   "definition": 10
+  },
+  {
+   "file": "main.vr",
+   "line": 30,
+   "column": 6,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 31,
+   "column": 1,
+   "length": 4,
+   "definition": 10
+  },
+  {
+   "file": "main.vr",
+   "line": 31,
+   "column": 6,
+   "length": 4,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 32,
+   "column": 7,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 32,
+   "column": 26,
+   "length": 4,
+   "definition": 10
+  },
+  {
+   "file": "main.vr",
+   "line": 33,
+   "column": 13,
+   "length": 1,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 33,
+   "column": 15,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 33,
+   "column": 30,
+   "length": 1,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 35,
+   "column": 23,
+   "length": 4,
+   "definition": 10
+  },
+  {
+   "file": "main.vr",
+   "line": 36,
+   "column": 11,
+   "length": 1,
+   "definition": 18
+  },
+  {
+   "file": "main.vr",
+   "line": 36,
+   "column": 16,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 39,
+   "column": 1,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 39,
+   "column": 6,
+   "length": 5,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 40,
+   "column": 20,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 41,
+   "column": 1,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 41,
+   "column": 6,
+   "length": 5,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 42,
+   "column": 20,
+   "length": 4,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 43,
+   "column": 1,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 44,
+   "column": 19,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 45,
+   "column": 7,
+   "length": 4,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 45,
+   "column": 12,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 45,
+   "column": 18,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 45,
+   "column": 23,
+   "length": 5,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 48,
+   "column": 20,
+   "length": 5,
+   "definition": 14
+  },
+  {
+   "file": "main.vr",
+   "line": 54,
+   "column": 10,
+   "length": 5,
+   "definition": 14
+  },
+  {
+   "file": "main.vr",
+   "line": 55,
+   "column": 17,
+   "length": 4,
+   "definition": 15
+  },
+  {
+   "file": "main.vr",
+   "line": 57,
+   "column": 1,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 57,
+   "column": 6,
+   "length": 3,
+   "definition": 5
+  },
+  {
+   "file": "main.vr",
+   "line": 58,
+   "column": 7,
+   "length": 4,
+   "definition": 10
+  }
+ ],
+ "links": [
+  {
+   "kind": "link",
+   "event": "Died",
+   "from": "game",
+   "fromName": null,
+   "sender": null,
+   "method": "mourn",
+   "receiver": "Game",
+   "module": "Game",
+   "file": "main.vr",
+   "line": 20,
+   "column": 5
+  }
+ ],
+ "mistakes": [],
+ "tools": [
+  {
+   "type": "Array",
+   "name": "get",
+   "signature": "method T get(key k, T fallback: nothing)",
+   "help": "the item with that key, or the fallback (nothing when left out) when there's none",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "count",
+   "signature": "method int count(method bool(T item) rule)",
+   "help": "how many items (with a rule: how many it says yes to)",
+   "box": false
+  },
+  {
+   "type": "Save",
+   "name": "write",
+   "signature": "method write(string name, T value)",
+   "help": "keeps a value under that name",
+   "box": true
+  },
+  {
+   "type": "Save",
+   "name": "read",
+   "signature": "method T read(string name)",
+   "help": "the value kept under that name, or nothing",
+   "box": true
+  }
+ ],
+ "words": {
+  "kept": [
+   "int",
+   "bigInt",
+   "float",
+   "bool",
+   "string",
+   "Array",
+   "key",
+   "Timer",
+   "Cooldown",
+   "Task",
+   "Grid",
+   "Vector2",
+   "Vector3",
+   "Rotation",
+   "Colour",
+   "Color",
+   "Kind",
+   "true",
+   "false",
+   "nothing",
+   "delta",
+   "dt",
+   "print",
+   "end",
+   "lock",
+   "is",
+   "or",
+   "not",
+   "check",
+   "state",
+   "loop",
+   "stop",
+   "skip",
+   "return",
+   "in",
+   "either",
+   "module",
+   "assembly",
+   "method",
+   "new",
+   "like",
+   "destroy",
+   "data",
+   "attach",
+   "update",
+   "enter",
+   "exit",
+   "event",
+   "send",
+   "link",
+   "unlink",
+   "async",
+   "await",
+   "wait",
+   "after",
+   "every",
+   "tween",
+   "try",
+   "assert",
+   "test",
+   "export",
+   "import",
+   "init",
+   "quit",
+   "single",
+   "private",
+   "static",
+   "base",
+   "ability",
+   "self",
+   "Maths",
+   "Random",
+   "Save",
+   "Ease"
+  ],
+  "inPlace": [
+   "from",
+   "by",
+   "over",
+   "ease",
+   "then",
+   "when",
+   "error",
+   "all",
+   "first",
+   "strict",
+   "can",
+   "group",
+   "has"
+  ]
+ }
+}

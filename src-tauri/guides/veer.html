@@ -538,7 +538,7 @@ td pre.code { margin: 0.2em 0; }
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.21: 0.21's <code>self</code>, 0.20's kinds, hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.21, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.22: 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's kinds, hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.22.1, and laid out as <code>veer format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -582,18 +582,18 @@ ada<span class="vr-punct">.</span>hurt<span class="vr-punct">(</span><span class
 <div class="cards">
 <a href="#start"><strong>Getting started</strong>Install Veer, a first program, mistakes</a>
 <a href="#basics"><strong>The basics</strong><code>int</code> <code>float</code> <code>string</code> <code>bool</code>, <code>lock</code>, <code>nothing</code></a>
-<a href="#questions"><strong>Questions</strong><code>is … ? then</code>, <code>or</code>, <code>either</code>, <code>??</code></a>
+<a href="#questions"><strong>Questions</strong><code>is … ? then</code>, <code>or</code>, <code>either</code>, <code>??</code>, <code>check lives { when 0 =&gt; … }</code></a>
 <a href="#states"><strong>States</strong><code>state</code>, <code>check</code> / <code>when</code>, <code>in</code></a>
 <a href="#maths"><strong>Maths, text and ranges</strong><code>Maths</code>, <code>"{hp} hp"</code>, <code>1..6</code></a>
 <a href="#loops"><strong>Loops and methods</strong><code>loop</code>, <code>stop</code>, <code>skip</code>, <code>method</code>, <code>return</code></a>
-<a href="#arrays"><strong>Arrays and grids</strong><code>Array(int)</code>, keys, <code>get</code>, <code>find</code>, <code>Grid</code></a>
+<a href="#arrays"><strong>Arrays and grids</strong><code>Array(int)</code>, keys (modules too), <code>get</code>, <code>find</code>, <code>Grid</code></a>
 <a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>single</code>, <code>private</code>, <code>static</code>, <code>like</code>, <code>base</code>, <code>ability</code>, <code>can</code>, <code>Kind</code>, <code>group</code>, <code>assembly</code>, <code>self</code></a>
 <a href="#data"><strong>Data blocks</strong><code>data</code>, <code>attach</code></a>
 <a href="#method-values"><strong>Methods kept as values</strong><code>method int(int n)</code>, <code>=&gt;</code>, <code>async method()</code></a>
 <a href="#over-time"><strong>Reacting over time</strong><code>update</code>, <code>enter</code>, <code>exit</code>, events, <code>link</code>, <code>quit</code></a>
 <a href="#waiting"><strong>Waiting and timing</strong><code>wait</code>, <code>async</code>, <code>after</code>, <code>Cooldown</code>, <code>tween</code></a>
 <a href="#game-maths"><strong>Game maths</strong><code>Vector3</code>, <code>Rotation</code>, <code>Colour</code>, <code>Random</code></a>
-<a href="#saving"><strong>Saving</strong><code>Save.write</code>, <code>Save.read</code></a>
+<a href="#saving"><strong>Saving</strong><code>Save.write</code>, <code>Save.read</code>, saving a module</a>
 <a href="#problems"><strong>Finding problems</strong><code>strict</code>, <code>try</code>, <code>assert</code>, <code>test</code></a>
 <a href="#sharing"><strong>Sharing between files</strong><code>export</code>, <code>import</code></a>
 <a href="#commands"><strong>Commands</strong><code>veer run</code>, <code>check</code>, <code>test</code>, debugging, changing code while the game runs</a>
@@ -812,7 +812,7 @@ Ada joins the race</code></pre>
 
 <section class="chapter" id="questions">
 <h2>Questions and choices</h2>
-<p>Veer has no <code>if</code>. A check is a question: it starts with <code>is</code> and ends with <code>?</code>.</p>
+<p>Veer has no <code>if</code>. A check is a question: it starts with <code>is</code> and ends with <code>?</code>. When one value, or a row of questions, decides between several things, <a href="#check-values"><code>check</code></a> lays them out one <code>when</code> to a line.</p>
 
 <section id="is-then">
 <h3>is … ? then</h3>
@@ -898,6 +898,106 @@ print<span class="vr-punct">(</span>best<span class="vr-punct">,</span> shown<sp
 <pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 2: Hint: `prices["pear"]` stops this piece of code when it's missing: `??` only gives the fallback for an item that holds `nothing`, not for a key that isn't there. Write `prices.get("pear", 0)` to get the fallback either way.
 No mistakes found in main.vr.</code></pre>
 </section>
+
+<section id="check-values">
+<h3>check on a value: when 0, when 1, 2, when 3..9</h3>
+<p>When one value decides what happens, a <strong><code>check</code> on that value</strong> says it once, with a <code>when</code> for each answer (Veer 0.22). It goes by a whole number, text, or <code>true</code> and <code>false</code>. Each <code>when</code> names values written out, split by <code>,</code>, or a range of whole numbers (both ends counted), then <code>=&gt;</code> and what to do: one statement, or a block. <strong><code>or =&gt;</code></strong> comes last, for every value no <code>when</code> names:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">method</span> <span class="vr-name">react</span><span class="vr-punct">(</span><span class="vr-type">int</span> lives<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-flow">check</span> lives <span class="vr-punct">{</span>
+        <span class="vr-flow">when</span> <span class="vr-value">0</span> <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"Game over"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-flow">when</span> <span class="vr-value">1</span><span class="vr-punct">,</span> <span class="vr-value">2</span> <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"Careful now"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-flow">when</span> <span class="vr-value">3</span><span class="vr-flow">..</span><span class="vr-value">9</span> <span class="vr-flow">=&gt;</span> <span class="vr-punct">{</span>
+            print<span class="vr-punct">(</span><span class="vr-value">"Doing fine"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-punct">}</span>
+        <span class="vr-flow">or</span> <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"Plenty of lives"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+react<span class="vr-punct">(</span><span class="vr-value">0</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+react<span class="vr-punct">(</span><span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+react<span class="vr-punct">(</span><span class="vr-value">5</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+react<span class="vr-punct">(</span><span class="vr-value">12</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>Game over
+Careful now
+Doing fine
+Plenty of lives</code></pre>
+<p>A <code>check</code> on a value is the strict choice: what each <code>when</code> answers is plain to see, and Veer holds it to that before anything runs.</p>
+<ul>
+<li><strong><code>or =&gt; …</code> must be written,</strong> even when nothing needs doing: an empty <code>or =&gt; { }</code> says so plainly. Only a <code>true</code>/<code>false</code> check with a <code>when</code> for each needs none.</li>
+<li><strong>Each value is answered once.</strong> A value named twice, or inside two ranges, is a mistake naming both lines, so the order of the <code>when</code>s never matters.</li>
+<li><strong>Only values written out:</strong> <code>when maxLives</code> is a mistake, since it's worked out while running. To ask about values like that, <a href="#check-questions">ask questions</a> instead.</li>
+<li>For a state's options, use <a href="#check"><code>check</code> on the state</a>, which has no <code>or</code>: every option gets its own <code>when</code>, so a new option is pointed out wherever it needs one.</li>
+</ul>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-type">int</span> lives<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+<span class="vr-flow">check</span> lives <span class="vr-punct">{</span>
+    <span class="vr-flow">when</span> <span class="vr-value">0</span> <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"Game over"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-flow">when</span> <span class="vr-value">1</span><span class="vr-punct">,</span> <span class="vr-value">2</span> <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"Careful now"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 2: `check lives` has no `or`: a `check` on a value needs an `or =&gt; …` last, for every value its `when`s don't answer. Add one before the `}`, like `or =&gt; { }` when nothing needs doing.
+Nothing was run.</code></pre>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-type">int</span> lives<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+<span class="vr-flow">check</span> lives <span class="vr-punct">{</span>
+    <span class="vr-flow">when</span> <span class="vr-value">0</span> <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"Game over"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-flow">when</span> <span class="vr-value">1</span><span class="vr-flow">..</span><span class="vr-value">5</span> <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"Careful now"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-flow">when</span> <span class="vr-value">3</span><span class="vr-flow">..</span><span class="vr-value">9</span> <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"Doing fine"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-flow">or</span> <span class="vr-flow">=&gt;</span> <span class="vr-punct">{</span> <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 5: `3..9` is answered already by the `when` on line 4 (`1..5`): each value runs one `when`, so it's answered once. Take it out of one of them.
+Nothing was run.</code></pre>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-type">int</span> lives<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+<span class="vr-type">int</span> maxLives<span class="vr-punct">:</span> <span class="vr-value">9</span><span class="vr-punct">;</span>
+<span class="vr-flow">check</span> lives <span class="vr-punct">{</span>
+    <span class="vr-flow">when</span> maxLives <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"Full"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-flow">or</span> <span class="vr-flow">=&gt;</span> <span class="vr-punct">{</span> <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 4: Each `when` in `check lives` takes values written out (a number, text, `true` or `false`, or a range like `3..9`), and `maxLives` is worked out while running. To ask about it, ask questions: `check { when lives == maxLives =&gt; …; or =&gt; …; }`.
+Nothing was run.</code></pre>
+</section>
+
+<section id="check-questions">
+<h3>check with questions: the first yes wins</h3>
+<p>A <code>check</code> with nothing after it <strong>asks questions</strong>: each <code>when</code> asks one, and <strong>the first that says yes runs</strong>, top to bottom. <code>or =&gt; …</code> is required here too, for when none does. It's a tidier way to write a row of <code>is … ? then { } or is … ? then { }</code>.</p>
+<p><strong>A <code>check</code> gives a value</strong> wherever a value goes: each <code>=&gt;</code> is followed by a value and <code>;</code>, and every value is one type, the type of the place it goes. That works for both kinds of <code>check</code>:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-state">state</span> <span class="vr-state">Mood</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">Calm</span><span class="vr-punct">,</span> <span class="vr-state">Angry</span><span class="vr-punct">,</span> <span class="vr-state">Dead</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+
+<span class="vr-struct">method</span> <span class="vr-class">Mood</span> <span class="vr-name">moodFor</span><span class="vr-punct">(</span><span class="vr-type">int</span> hp<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-flow">return</span> <span class="vr-flow">check</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">when</span> hp <span class="vr-punct">&lt;=</span> <span class="vr-value">0</span> <span class="vr-flow">=&gt;</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Dead</span><span class="vr-punct">;</span>
+        <span class="vr-flow">when</span> hp <span class="vr-punct">&lt;</span> <span class="vr-value">3</span> <span class="vr-flow">=&gt;</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Angry</span><span class="vr-punct">;</span>
+        <span class="vr-flow">when</span> hp <span class="vr-punct">&lt;</span> <span class="vr-value">1</span> <span class="vr-flow">=&gt;</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Calm</span><span class="vr-punct">;</span>    <span class="vr-comment">-- never: hp &lt; 3 said yes first</span>
+        <span class="vr-flow">or</span> <span class="vr-flow">=&gt;</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Calm</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-type">string</span> word<span class="vr-punct">:</span> <span class="vr-value">"two"</span><span class="vr-punct">;</span>
+<span class="vr-type">int</span> points<span class="vr-punct">:</span> <span class="vr-flow">check</span> word <span class="vr-punct">{</span>
+    <span class="vr-flow">when</span> <span class="vr-value">"one"</span> <span class="vr-flow">=&gt;</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+    <span class="vr-flow">when</span> <span class="vr-value">"two"</span> <span class="vr-flow">=&gt;</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
+    <span class="vr-flow">or</span> <span class="vr-flow">=&gt;</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span><span class="vr-punct">;</span>
+
+print<span class="vr-punct">(</span>moodFor<span class="vr-punct">(</span><span class="vr-value">0</span><span class="vr-punct">)</span><span class="vr-punct">,</span> moodFor<span class="vr-punct">(</span><span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-punct">,</span> moodFor<span class="vr-punct">(</span><span class="vr-value">8</span><span class="vr-punct">)</span><span class="vr-punct">,</span> points<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>Dead Angry Calm 2</code></pre>
+<ul>
+<li><strong>The first yes wins,</strong> so the order matters: put the narrowest question first. Questions can overlap (above, <code>hp &lt; 1</code> is never reached), which is why this is the loose choice beside a <code>check</code> on a value.</li>
+<li><strong>Each <code>when</code> must be a yes or no.</strong> <code>when hp =&gt; …</code> is a mistake that shows both ways forward: ask something about it, or check its value.</li>
+<li><strong>A <code>check</code> giving a value</strong> ends with <code>;</code> after its <code>}</code>, like any value, and all its values must be one type.</li>
+<li>A state's <code>check</code> can use <code>=&gt;</code> too: <code>when Calm =&gt; print("calm");</code>. And for a state's options, the <a href="#one-line-check">one-line check</a> gives a value.</li>
+</ul>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+<span class="vr-flow">check</span> <span class="vr-punct">{</span>
+    <span class="vr-flow">when</span> hp <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"x"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-flow">or</span> <span class="vr-flow">=&gt;</span> <span class="vr-punct">{</span> <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 3: Each `when` in a `check` with questions asks a question, a yes or no, and `hp` is an `int`. Ask something about it, like `when hp == … =&gt; …`, or check its value: `check hp { when … =&gt; …; or =&gt; …; }`.
+Nothing was run.</code></pre>
+</section>
 </section>
 
 <section class="chapter" id="states">
@@ -972,12 +1072,28 @@ print<span class="vr-punct">(</span>now<span class="vr-punct">)</span><span clas
 <span class="vr-class">Mood</span> mood<span class="vr-punct">:</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Calm</span><span class="vr-punct">;</span>
 
 <span class="vr-flow">check</span> mood <span class="vr-punct">{</span>
-    <span class="vr-flow">when</span> <span class="vr-state">Calm</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"relaxed"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
-    <span class="vr-flow">when</span> <span class="vr-state">Busy</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"working"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+    <span class="vr-flow">when</span> <span class="vr-state">Calm</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"relaxed"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+    <span class="vr-flow">when</span> <span class="vr-state">Busy</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"working"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
 <span class="vr-punct">}</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 4: This `check` has no `when` for `Angry` of `Mood`. Every option needs one: add `when Angry { … }`.
 Nothing was run.</code></pre>
+<p><strong>A short <code>when</code>:</strong> <code>=&gt;</code> followed by one statement (or a block) does the same as a block of its own. And a state's <code>check</code> has <strong>no <code>or</code></strong>: every option gets its own <code>when</code>, so writing one is a mistake that says so. A <code>check</code> can also go by a number, text or <code>true</code>/<code>false</code>, or ask questions: see <a href="#check-values"><code>check</code> on a value</a>.</p>
+<pre class="code" data-lang="veer"><code><span class="vr-state">state</span> <span class="vr-state">Mood</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">Calm</span><span class="vr-punct">,</span> <span class="vr-state">Busy</span><span class="vr-punct">,</span> <span class="vr-state">Angry</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+<span class="vr-class">Mood</span> mood<span class="vr-punct">:</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Angry</span><span class="vr-punct">;</span>
+
+<span class="vr-flow">check</span> mood <span class="vr-punct">{</span>
+    <span class="vr-flow">when</span> <span class="vr-state">Calm</span><span class="vr-punct">,</span> <span class="vr-state">Busy</span> <span class="vr-flow">=&gt;</span> print<span class="vr-punct">(</span><span class="vr-value">"fine"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-flow">when</span> <span class="vr-state">Angry</span> <span class="vr-flow">=&gt;</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"watch out"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>watch out</code></pre>
 </section>
 
 <section id="one-line-check">
@@ -999,8 +1115,12 @@ print<span class="vr-punct">(</span>text<span class="vr-punct">)</span><span cla
 <pre class="code" data-lang="veer"><code><span class="vr-state">state</span> <span class="vr-state">GameState</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">MainMenu</span><span class="vr-punct">,</span> <span class="vr-state">ActiveGame</span> <span class="vr-punct">[</span><span class="vr-state">Exploration</span><span class="vr-punct">,</span> <span class="vr-state">Combat</span><span class="vr-punct">]</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
 <span class="vr-class">GameState</span> now<span class="vr-punct">:</span> <span class="vr-class">GameState</span><span class="vr-punct">.</span><span class="vr-state">ActiveGame</span><span class="vr-punct">.</span><span class="vr-state">Combat</span><span class="vr-punct">;</span>
 
-<span class="vr-flow">is</span> now <span class="vr-punct">==</span> <span class="vr-class">GameState</span><span class="vr-punct">.</span><span class="vr-state">ActiveGame</span><span class="vr-punct">.</span><span class="vr-state">Combat</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"exactly Combat"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
-<span class="vr-flow">is</span> now <span class="vr-flow">in</span> <span class="vr-class">GameState</span><span class="vr-punct">.</span><span class="vr-state">ActiveGame</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"somewhere in ActiveGame"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<span class="vr-flow">is</span> now <span class="vr-punct">==</span> <span class="vr-class">GameState</span><span class="vr-punct">.</span><span class="vr-state">ActiveGame</span><span class="vr-punct">.</span><span class="vr-state">Combat</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"exactly Combat"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+<span class="vr-flow">is</span> now <span class="vr-flow">in</span> <span class="vr-class">GameState</span><span class="vr-punct">.</span><span class="vr-state">ActiveGame</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"somewhere in ActiveGame"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>exactly Combat
 somewhere in ActiveGame</code></pre>
@@ -1008,7 +1128,9 @@ somewhere in ActiveGame</code></pre>
 <pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-state">state</span> <span class="vr-state">GameState</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">MainMenu</span><span class="vr-punct">,</span> <span class="vr-state">ActiveGame</span> <span class="vr-punct">[</span><span class="vr-state">Exploration</span><span class="vr-punct">,</span> <span class="vr-state">Combat</span><span class="vr-punct">]</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
 <span class="vr-class">GameState</span> now<span class="vr-punct">:</span> <span class="vr-class">GameState</span><span class="vr-punct">.</span><span class="vr-state">ActiveGame</span><span class="vr-punct">.</span><span class="vr-state">Combat</span><span class="vr-punct">;</span>
 
-<span class="vr-flow">is</span> now <span class="vr-punct">==</span> <span class="vr-class">GameState</span><span class="vr-punct">.</span><span class="vr-state">ActiveGame</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"never"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<span class="vr-flow">is</span> now <span class="vr-punct">==</span> <span class="vr-class">GameState</span><span class="vr-punct">.</span><span class="vr-state">ActiveGame</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"never"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 4: `GameState.ActiveGame` has options inside it, so it's a group: nothing is ever exactly `GameState.ActiveGame`, only one of the options inside it, and `==` would always say no. To ask whether `now` is anywhere in the group, write `now in GameState.ActiveGame`.
 Nothing was run.</code></pre>
@@ -1288,7 +1410,9 @@ true true</code></pre>
 <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-type">int</span> i <span class="vr-flow">in</span> <span class="vr-value">10</span><span class="vr-flow">..</span><span class="vr-value">0</span> <span class="vr-flow">by</span> <span class="vr-punct">-</span><span class="vr-value">5</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
     print<span class="vr-punct">(</span>i<span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-punct">}</span>
-<span class="vr-flow">is</span> hp <span class="vr-flow">in</span> <span class="vr-value">1</span><span class="vr-flow">..</span><span class="vr-value">5</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"Low"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<span class="vr-flow">is</span> hp <span class="vr-flow">in</span> <span class="vr-value">1</span><span class="vr-flow">..</span><span class="vr-value">5</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"Low"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>0
 1
@@ -1378,7 +1502,9 @@ hp is 0</code></pre>
 <pre class="code" data-lang="veer"><code><span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-struct">method</span><span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span> sayings<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
 
 <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-type">int</span> i<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span> i <span class="vr-punct">&lt;</span> <span class="vr-value">3</span><span class="vr-punct">;</span> i <span class="vr-punct">+:</span> <span class="vr-value">1</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
-    sayings<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"round"</span><span class="vr-punct">,</span> i<span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    sayings<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"round"</span><span class="vr-punct">,</span> i<span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-punct">}</span>
 <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-struct">method</span><span class="vr-punct">(</span><span class="vr-punct">)</span> say <span class="vr-flow">in</span> sayings<span class="vr-punct">)</span> <span class="vr-punct">{</span>
     say<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
@@ -1491,7 +1617,7 @@ print<span class="vr-punct">(</span>prices<span class="vr-punct">.</span>get<spa
 [Pistol: 11, Rifle: 30] ["sword": 10, "apple": 2, "shield": 25]
 nothing 0</code></pre>
 <ul>
-<li><strong>A key can be text, a state's option, or a whole number,</strong> and one array can mix them.</li>
+<li><strong>A key can be text, a state's option, a whole number or a <a href="#module-keys">module</a>,</strong> and one array can mix them.</li>
 <li><strong>Keys never change by themselves.</strong> When an item is removed, every other item keeps its key.</li>
 <li><strong>Items stay in the order they were added,</strong> and a loop goes through them in that order.</li>
 </ul>
@@ -1527,6 +1653,42 @@ The shop stays open</code></pre>
 </div>
 </section>
 
+<section id="module-keys">
+<h3>Modules as keys</h3>
+<p><strong>A module can be a key</strong> (Veer 0.22): handy for what belongs to each goblin, without giving Goblin a field for it. <code>loot[goblin]: 3;</code>, <code>[grub: 3, snag: 5]</code>, <code>loot.get(goblin, 0)</code> and <code>loot.has(key: goblin)</code> all work as with any key. A loop can name the keys by the module's type, when every key is one:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">string</span> name<span class="vr-punct">:</span> <span class="vr-value">"Grub"</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Goblin</span> grub<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">;</span>
+<span class="vr-class">Goblin</span> snag<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span> name<span class="vr-punct">:</span> <span class="vr-value">"Snag"</span> <span class="vr-punct">}</span><span class="vr-punct">;</span>
+
+<span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-type">int</span><span class="vr-punct">)</span> loot<span class="vr-punct">:</span> <span class="vr-punct">[</span>grub<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">]</span><span class="vr-punct">;</span>      <span class="vr-comment">-- how much each goblin carries</span>
+loot<span class="vr-punct">[</span>snag<span class="vr-punct">]</span><span class="vr-punct">:</span> <span class="vr-value">5</span><span class="vr-punct">;</span>
+loot<span class="vr-punct">[</span>grub<span class="vr-punct">]</span> <span class="vr-punct">+:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>loot<span class="vr-punct">.</span>get<span class="vr-punct">(</span>snag<span class="vr-punct">,</span> <span class="vr-value">0</span><span class="vr-punct">)</span><span class="vr-punct">,</span> loot<span class="vr-punct">.</span>has<span class="vr-punct">(</span>key<span class="vr-punct">:</span> grub<span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+
+<span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-class">Goblin</span> g<span class="vr-punct">,</span> <span class="vr-type">int</span> coins <span class="vr-flow">in</span> loot<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>g<span class="vr-punct">.</span>name<span class="vr-punct">}</span><span class="vr-value"> carries </span><span class="vr-punct">{</span>coins<span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">destroy</span> grub<span class="vr-punct">;</span>                    <span class="vr-comment">-- its item leaves with it</span>
+print<span class="vr-punct">(</span>loot<span class="vr-punct">.</span>count<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>5 true
+Grub carries 4
+Snag carries 5
+1</code></pre>
+<ul>
+<li><strong>A key is that very module,</strong> not one that looks the same: two goblins called Grub are two keys.</li>
+<li><strong>A module's item leaves with it:</strong> when a module is <a href="#destroy">destroyed</a>, its item is taken out of every array that has it as a key, the other items keeping theirs. So nothing is left keyed by a goblin that's gone.</li>
+<li><strong><code>loop (Goblin g, int coins in loot)</code></strong> checks each key is a Goblin as it's taken out; <code>loop (key k, int coins in loot)</code> takes any key. A <code>key</code> variable can hold a module too.</li>
+<li><strong>An array with a module as a key can't be <a href="#save">saved</a></strong>: a module is a living thing, not a value a save can hold. Key it by something that can be saved, like the module's name (<code>loot[goblin.name]</code>).</li>
+</ul>
+</section>
+
 <section id="array-work">
 <h3>Working with an array</h3>
 <pre class="code" data-lang="veer"><code><span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-type">int</span><span class="vr-punct">)</span> scores<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-value">10</span><span class="vr-punct">,</span> <span class="vr-value">20</span><span class="vr-punct">,</span> <span class="vr-value">30</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
@@ -1535,8 +1697,12 @@ scores<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span cla
 scores<span class="vr-punct">.</span>remove<span class="vr-punct">(</span>key<span class="vr-punct">:</span> <span class="vr-value">1</span><span class="vr-punct">)</span><span class="vr-punct">;</span>              <span class="vr-comment">-- removes key 1; the others keep their keys</span>
 print<span class="vr-punct">(</span>scores<span class="vr-punct">)</span><span class="vr-punct">;</span>
 print<span class="vr-punct">(</span>scores<span class="vr-punct">.</span>count<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
-<span class="vr-flow">is</span> scores<span class="vr-punct">.</span>has<span class="vr-punct">(</span>key<span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"there's a key 2"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
-<span class="vr-flow">is</span> scores<span class="vr-punct">.</span>has<span class="vr-punct">(</span>value<span class="vr-punct">:</span> <span class="vr-value">40</span><span class="vr-punct">)</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"40 is one of the values"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<span class="vr-flow">is</span> scores<span class="vr-punct">.</span>has<span class="vr-punct">(</span>key<span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"there's a key 2"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+<span class="vr-flow">is</span> scores<span class="vr-punct">.</span>has<span class="vr-punct">(</span>value<span class="vr-punct">:</span> <span class="vr-value">40</span><span class="vr-punct">)</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"40 is one of the values"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
 scores<span class="vr-punct">.</span>remove<span class="vr-punct">(</span>value<span class="vr-punct">:</span> <span class="vr-value">30</span><span class="vr-punct">)</span><span class="vr-punct">;</span>           <span class="vr-comment">-- removes the first item that is 30</span>
 print<span class="vr-punct">(</span>scores<span class="vr-punct">)</span><span class="vr-punct">;</span>
 scores<span class="vr-punct">.</span>clear<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>                     <span class="vr-comment">-- removes every item</span>
@@ -1564,7 +1730,7 @@ Nothing was run.</code></pre>
 
 <section id="array-loops">
 <h3>Going through an array</h3>
-<p>A loop with one variable goes through each value. With two, it gets each key too, as a <code>key</code>, the type that holds text, a state's option or a whole number:</p>
+<p>A loop with one variable goes through each value. With two, it gets each key too, as a <code>key</code>, the type that holds text, a state's option, a whole number or a module (or as the module's own type, <a href="#module-keys"><code>loop (Goblin g, int n in loot)</code></a>, when every key is one):</p>
 <pre class="code" data-lang="veer"><code><span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-type">int</span><span class="vr-punct">)</span> prices<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-value">"sword"</span><span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">,</span> <span class="vr-value">"apple"</span><span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
 
 <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-type">int</span> price <span class="vr-flow">in</span> prices<span class="vr-punct">)</span> <span class="vr-punct">{</span>
@@ -2140,17 +2306,27 @@ Rocks can't be hit</code></pre>
 <span class="vr-punct">}</span>
 
 <span class="vr-struct">module</span> <span class="vr-class">Health</span> <span class="vr-struct">can</span> <span class="vr-class">Component</span> <span class="vr-punct">{</span>
-    <span class="vr-struct">has</span> <span class="vr-punct">{</span> <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
-    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span> <span class="vr-flow">return</span> <span class="vr-value">"health"</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> <span class="vr-value">"health"</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
 <span class="vr-punct">}</span>
 
 <span class="vr-struct">module</span> <span class="vr-class">Mana</span> <span class="vr-struct">can</span> <span class="vr-class">Component</span> <span class="vr-punct">{</span>
-    <span class="vr-struct">has</span> <span class="vr-punct">{</span> <span class="vr-type">int</span> mp<span class="vr-punct">:</span> <span class="vr-value">5</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
-    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span> <span class="vr-flow">return</span> <span class="vr-value">"mana"</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> mp<span class="vr-punct">:</span> <span class="vr-value">5</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> <span class="vr-value">"mana"</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
 <span class="vr-punct">}</span>
 
 <span class="vr-struct">module</span> <span class="vr-class">Entity</span> <span class="vr-punct">{</span>
-    <span class="vr-struct">has</span> <span class="vr-punct">{</span> <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> parts<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> parts<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
 
     <span class="vr-struct">method</span> <span class="vr-class">K</span> <span class="vr-name">get</span><span class="vr-punct">(</span><span class="vr-type">Kind</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> <span class="vr-class">K</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
         <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-class">Component</span> part <span class="vr-flow">in</span> parts<span class="vr-punct">)</span> <span class="vr-punct">{</span>
@@ -2195,15 +2371,21 @@ Mana true</code></pre>
 <span class="vr-punct">}</span>
 
 <span class="vr-struct">module</span> <span class="vr-class">Health</span> <span class="vr-struct">can</span> <span class="vr-class">Component</span> <span class="vr-punct">{</span>
-    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span> <span class="vr-flow">return</span> <span class="vr-value">"health"</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">label</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> <span class="vr-value">"health"</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
 <span class="vr-punct">}</span>
 
 <span class="vr-struct">module</span> <span class="vr-class">Entity</span> <span class="vr-punct">{</span>
-    <span class="vr-struct">has</span> <span class="vr-punct">{</span> <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> parts<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> parts<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
 
     <span class="vr-struct">method</span> <span class="vr-class">K</span> <span class="vr-name">get</span><span class="vr-punct">(</span><span class="vr-type">Kind</span><span class="vr-punct">(</span><span class="vr-class">Component</span><span class="vr-punct">)</span> <span class="vr-class">K</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
         <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-class">Component</span> part <span class="vr-flow">in</span> parts<span class="vr-punct">)</span> <span class="vr-punct">{</span>
-            <span class="vr-flow">is</span> part <span class="vr-struct">like</span> <span class="vr-class">K</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span> <span class="vr-flow">return</span> part<span class="vr-punct">;</span> <span class="vr-punct">}</span>
+            <span class="vr-flow">is</span> part <span class="vr-struct">like</span> <span class="vr-class">K</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+                <span class="vr-flow">return</span> part<span class="vr-punct">;</span>
+            <span class="vr-punct">}</span>
         <span class="vr-punct">}</span>
         <span class="vr-flow">return</span> <span class="vr-value">nothing</span><span class="vr-punct">;</span>
     <span class="vr-punct">}</span>
@@ -2212,7 +2394,7 @@ Mana true</code></pre>
 <span class="vr-class">Entity</span> e<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Entity</span><span class="vr-punct">;</span>
 <span class="vr-class">Health</span> h<span class="vr-punct">:</span> e<span class="vr-punct">.</span>get<span class="vr-punct">(</span><span class="vr-value">"Health"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
-<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 21: `e.get` takes the name of a module, written as it is, with no quotes: `e.get(Health)`. `"Health"` is text.
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 27: `e.get` takes the name of a module, written as it is, with no quotes: `e.get(Health)`. `"Health"` is text.
 Nothing was run.</code></pre>
 </section>
 
@@ -2277,17 +2459,20 @@ home<span class="vr-punct">.</span>front<span class="vr-punct">.</span>open<span
 <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Goblin</span><span class="vr-punct">)</span> goblins<span class="vr-punct">:</span> <span class="vr-punct">[</span>goblin<span class="vr-punct">,</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
 <span class="vr-struct">destroy</span> goblin<span class="vr-punct">;</span>
 
-<span class="vr-flow">is</span> goblin <span class="vr-punct">==</span> <span class="vr-value">nothing</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"gone"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<span class="vr-flow">is</span> goblin <span class="vr-punct">==</span> <span class="vr-value">nothing</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"gone"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
 print<span class="vr-punct">(</span>same<span class="vr-punct">,</span> goblins<span class="vr-punct">.</span>count<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>The goblin drops its club
 gone
 nothing 1</code></pre>
 <ul>
-<li><strong><code>exit</code> runs first</strong> for the option it's in, the inner option first, then the outer ones, while the module is still whole. So hiding a sword or stopping a sound, written once in <code>exit</code>, happens however the module leaves. An <code>exit</code> that waits is stopped at its first wait, as the module goes.</li>
+<li><strong>Events it sent are heard first</strong> (Veer 0.22.1), while it's still whole: an event still waiting that it sent, or that carries it, is heard as <code>destroy</code> happens. See <a href="#destroy-order">what happens when a module goes</a>.</li>
+<li><strong><code>exit</code> runs next</strong> for the option it's in, the inner option first, then the outer ones, while the module is still whole. So hiding a sword or stopping a sound, written once in <code>exit</code>, happens however the module leaves. An <code>exit</code> that waits is stopped at its first wait, as the module goes.</li>
 <li><strong>Everything it owns goes with it:</strong> an assembly's parts, its links (in both directions), its timers and its waiting code.</li>
 <li><strong>Every variable and field that held it holds <code>nothing</code> afterwards,</strong> so nothing can use a module that's gone by mistake.</li>
-<li><strong>It leaves every array that held it,</strong> as if taken out with <code>remove</code>: the other items keep their keys, and <code>count()</code> and loops no longer find it. So a list of enemies never fills up with dead ones. A <a href="#grids">grid</a> square that held it holds <code>nothing</code>, since a square can't be removed.</li>
+<li><strong>It leaves every array that held it,</strong> as if taken out with <code>remove</code>: the other items keep their keys, and <code>count()</code> and loops no longer find it. So a list of enemies never fills up with dead ones. Where it's an array's <a href="#module-keys">key</a>, its item goes the same way. A <a href="#grids">grid</a> square that held it holds <code>nothing</code>, since a square can't be removed.</li>
 <li>Destroying something that's already gone, or <code>nothing</code>, does nothing. Two arrows can hit the same goblin.</li>
 <li>A module can remove itself with <a href="#self-destroy"><code>destroy self;</code></a>.</li>
 </ul>
@@ -2349,7 +2534,7 @@ print<span class="vr-punct">(</span><span class="vr-class">World</span><span cla
 <li><strong>Its type is the module it's written in.</strong> In a module built on another with <a href="#like"><code>like</code></a>, a Hero's method running on a Wizard has the Wizard as its <code>self</code>. In a <a href="#one-of-a-kind"><code>single</code></a> module, <code>self</code> is the module itself: <code>self == Game</code> is true.</li>
 <li><strong>A <a href="#static">static</a> method has no <code>self</code>:</strong> it belongs to all goblins, not to one, so Veer says to give it a goblin to work on. A static field isn't reached through <code>self</code> either, but with the module's name (<code>Goblin.count</code>) or by its name alone.</li>
 <li><strong><code>self</code> can't be given a value</strong> (<code>self: other;</code>), can't be a name, and means nothing outside a module's own code; each is a mistake that says what to write. A module only sends its own events, so it's <code>send Hurt();</code>, never <code>send self.Hurt();</code>.</li>
-<li><strong>An event sent from inside running code is heard when that code ends</strong> (see <a href="#events">events</a>). So a goblin that sends <code>Died(self)</code> and then destroys itself is gone by the time anyone hears it, and they get <code>nothing</code>: send what they need instead, like its name.</li>
+<li><strong>An event sent from inside running code is heard when that code ends</strong> (see <a href="#events">events</a>), with one exception: a goblin that sends <code>Died(self)</code> and then destroys itself is heard <em>before</em> it goes, so whoever hears it gets the goblin, still whole (Veer 0.22.1; see <a href="#destroy-order">what happens when a module goes</a>).</li>
 </ul>
 <pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
     <span class="vr-struct">has</span> <span class="vr-punct">{</span>
@@ -2412,6 +2597,70 @@ bomb<span class="vr-punct">.</span>explode<span class="vr-punct">(</span><span c
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="veer check"><code>main.vr, line 4: Hint: This line never runs: `destroy self;` above it (line 3) ends this code. Move it above `destroy self;`, or take it out.
 No mistakes found in main.vr.</code></pre>
+</section>
+
+<section id="destroy-order">
+<h3>What happens when a module goes</h3>
+<p>A module that's destroyed goes in three steps, always in this order (Veer 0.22.1):</p>
+<ol>
+<li><strong>The last events it sent are heard,</strong> in the order sent: the events still waiting that it sent, or that carry it (<code>send Died(self); destroy self;</code>, or <code>send Killed(goblin); destroy goblin;</code> from other code). It's still whole, so a listener gets the module itself and can read its fields (<code>who.hp</code>). Other events wait for their usual time.</li>
+<li><strong>Its <code>exit</code> runs</strong> for the option it's in, and what <code>exit</code> sends is heard too.</li>
+<li><strong>Then it's gone, for everyone:</strong> every variable, field and array that held it lets go of it, listeners' too.</li>
+</ol>
+<pre class="code" data-lang="veer"><code><span class="vr-state">state</span> <span class="vr-state">Phase</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">Fighting</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+<span class="vr-struct">event</span> <span class="vr-class">Died</span><span class="vr-punct">(</span><span class="vr-class">Goblin</span> who<span class="vr-punct">)</span><span class="vr-punct">;</span>
+
+<span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">World</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Goblin</span><span class="vr-punct">)</span> fallen<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">link</span> <span class="vr-class">Died</span><span class="vr-punct">:</span> mourn<span class="vr-punct">;</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">mourn</span><span class="vr-punct">(</span><span class="vr-class">Goblin</span> who<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>who<span class="vr-punct">.</span>name<span class="vr-punct">}</span><span class="vr-value"> fell, with </span><span class="vr-punct">{</span>who<span class="vr-punct">.</span>hp<span class="vr-punct">}</span><span class="vr-value"> hp"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        fallen<span class="vr-punct">.</span>add<span class="vr-punct">(</span>who<span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">string</span> name<span class="vr-punct">:</span> <span class="vr-value">"Grub"</span><span class="vr-punct">;</span>
+        <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
+        <span class="vr-state">state</span><span class="vr-punct">:</span> <span class="vr-class">Phase</span><span class="vr-punct">.</span><span class="vr-state">Fighting</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">exit</span> <span class="vr-state">Fighting</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>name<span class="vr-punct">}</span><span class="vr-value"> drops its club"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">hit</span><span class="vr-punct">(</span><span class="vr-type">int</span> damage<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        hp <span class="vr-punct">-:</span> damage<span class="vr-punct">;</span>
+        <span class="vr-flow">is</span> hp <span class="vr-punct">&lt;=</span> <span class="vr-value">0</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+            <span class="vr-struct">send</span> <span class="vr-class">Died</span><span class="vr-punct">(</span><span class="vr-value">self</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+            <span class="vr-struct">destroy</span> <span class="vr-value">self</span><span class="vr-punct">;</span>
+        <span class="vr-punct">}</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>name<span class="vr-punct">}</span><span class="vr-value"> has </span><span class="vr-punct">{</span>hp<span class="vr-punct">}</span><span class="vr-value"> hp"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Goblin</span> grub<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">;</span>
+grub<span class="vr-punct">.</span>hit<span class="vr-punct">(</span><span class="vr-value">1</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+grub<span class="vr-punct">.</span>hit<span class="vr-punct">(</span><span class="vr-value">1</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-class">World</span><span class="vr-punct">.</span>fallen<span class="vr-punct">.</span>count<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">,</span> grub<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>Grub has 1 hp
+Grub fell, with 0 hp
+Grub drops its club
+0 nothing</code></pre>
+<ul>
+<li><strong>The listener hears the goblin whole:</strong> <code>who.name</code> and <code>who.hp</code> are there to read, so the world can say who fell and how.</li>
+<li><strong>Keeping it doesn't keep it:</strong> <code>World.fallen</code> took the goblin in, and it's gone from there too afterwards. To remember a fallen goblin, keep its name or another value.</li>
+<li>After <code>destroy self;</code>, every event its own code sent is heard as that code ends there, not a frame later.</li>
+</ul>
+<div class="note">
+<p><strong>Changing your code from Veer 0.22.0 or older.</strong> Nothing to change: an event sent just before <code>destroy</code> used to be heard only after the module had gone, so its listeners got <code>nothing</code> (or, for an event of the module's own, never heard it). Now they run, a little earlier than before, and get the module.</p>
+</div>
 </section>
 </section>
 
@@ -2554,7 +2803,9 @@ print<span class="vr-punct">(</span><span class="vr-class">Pose</span><span clas
     <span class="vr-flow">return</span> rule<span class="vr-punct">(</span>value<span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-punct">}</span>
 
-<span class="vr-struct">method</span> <span class="vr-type">int</span><span class="vr-punct">(</span><span class="vr-type">int</span> n<span class="vr-punct">)</span> triple<span class="vr-punct">:</span> <span class="vr-punct">(</span><span class="vr-type">int</span> n<span class="vr-punct">)</span> <span class="vr-punct">{</span> <span class="vr-flow">return</span> n <span class="vr-punct">*</span> <span class="vr-value">3</span><span class="vr-punct">;</span> <span class="vr-punct">}</span><span class="vr-punct">;</span>
+<span class="vr-struct">method</span> <span class="vr-type">int</span><span class="vr-punct">(</span><span class="vr-type">int</span> n<span class="vr-punct">)</span> triple<span class="vr-punct">:</span> <span class="vr-punct">(</span><span class="vr-type">int</span> n<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-flow">return</span> n <span class="vr-punct">*</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span><span class="vr-punct">;</span>
 <span class="vr-struct">method</span> <span class="vr-type">int</span><span class="vr-punct">(</span><span class="vr-type">int</span> n<span class="vr-punct">)</span> pick<span class="vr-punct">:</span> doubleIt<span class="vr-punct">;</span>            <span class="vr-comment">-- an existing method</span>
 
 print<span class="vr-punct">(</span>triple<span class="vr-punct">(</span><span class="vr-value">5</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>      <span class="vr-comment">-- called like any method</span>
@@ -2617,8 +2868,12 @@ The scene is over</code></pre>
 <section id="methods-in-lists">
 <h3>Methods kept in a list</h3>
 <p>An array can hold methods, like any other value. Go through them with a loop whose variable has the method's type, as the cutscene above does (<code>loop (async method() step in steps)</code>), or call one straight from its item, by position or by key:</p>
-<pre class="code" data-lang="veer"><code><span class="vr-struct">method</span> <span class="vr-name">jump</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"Jump!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
-<span class="vr-struct">method</span> <span class="vr-name">duck</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span> print<span class="vr-punct">(</span><span class="vr-value">"Duck!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">method</span> <span class="vr-name">jump</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"Jump!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">method</span> <span class="vr-name">duck</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    print<span class="vr-punct">(</span><span class="vr-value">"Duck!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
 
 <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-struct">method</span><span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span> actions<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-value">"jump"</span><span class="vr-punct">:</span> jump<span class="vr-punct">,</span> <span class="vr-value">"duck"</span><span class="vr-punct">:</span> duck<span class="vr-punct">]</span><span class="vr-punct">;</span>
 actions<span class="vr-punct">[</span><span class="vr-value">"jump"</span><span class="vr-punct">]</span><span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
@@ -2961,10 +3216,14 @@ Gate closes</code></pre>
     hp<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
 <span class="vr-punct">}</span>
 
-<span class="vr-flow">wait</span> <span class="vr-punct">{</span> <span class="vr-flow">is</span> hp <span class="vr-punct">&lt;=</span> <span class="vr-value">0</span><span class="vr-flow">?</span> <span class="vr-punct">}</span>
+<span class="vr-flow">wait</span> <span class="vr-punct">{</span>
+    <span class="vr-flow">is</span> hp <span class="vr-punct">&lt;=</span> <span class="vr-value">0</span><span class="vr-flow">?</span>
+<span class="vr-punct">}</span>
 print<span class="vr-punct">(</span><span class="vr-value">"Down!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 
-<span class="vr-flow">wait</span> <span class="vr-punct">{</span> <span class="vr-flow">is</span> hp <span class="vr-punct">&gt;</span> <span class="vr-value">5</span><span class="vr-flow">?</span> <span class="vr-punct">}</span> <span class="vr-flow">or</span> <span class="vr-flow">after</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
+<span class="vr-flow">wait</span> <span class="vr-punct">{</span>
+    <span class="vr-flow">is</span> hp <span class="vr-punct">&gt;</span> <span class="vr-value">5</span><span class="vr-flow">?</span>
+<span class="vr-punct">}</span> <span class="vr-flow">or</span> <span class="vr-flow">after</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
 print<span class="vr-punct">(</span><span class="vr-value">"Gave up waiting for a heal"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>Down!
@@ -3283,12 +3542,100 @@ print<span class="vr-punct">(</span>progress<span class="vr-punct">)</span><span
 There's a save</code></pre>
 <ul>
 <li><strong><code>Save.read</code> gives <code>nothing</code> if there's no such save,</strong> so <code>??</code> is a handy way to start a new game.</li>
-<li><strong>What can be saved:</strong> numbers, text, <code>true</code>/<code>false</code>, vectors, rotations, colours, state options, data blocks, and arrays and grids of them. Modules can't be saved directly, because they're living things; save the data they hold instead.</li>
+<li><strong>What can be saved:</strong> numbers, text, <code>true</code>/<code>false</code>, vectors, rotations, colours, state options, <a href="#kinds">kinds</a> (by their module's name), data blocks, arrays and grids of them, and <a href="#save-modules">modules</a> (Veer 0.22).</li>
 <li><strong>Saves hold values only, never what's happening:</strong> timers, tweens, tasks and waiting code are never saved, so loading a save made in the middle of a cutscene doesn't resume the cutscene.</li>
 <li><strong>Reading a save whose values don't fit</strong> the type it's read as gives <code>nothing</code>, never half a value.</li>
 <li>A save's name is 1 to 64 letters, digits, <code>_</code> and <code>-</code>, and capitals don't matter: <code>"Slot1"</code> and <code>"slot1"</code> are the same save.</li>
 <li><strong>Where saves go:</strong> <code>veer run</code> keeps each save as a small, readable file in a <code>saves</code> folder in the project folder (<code>saves/slot1.json</code>), so they're easy to find, copy or delete while you make the game. <code>veer test</code> keeps them in memory, so tests never touch your saves.</li>
 </ul>
+</section>
+
+<section id="save-modules">
+<h3>Saving a module</h3>
+<p><strong>A whole module can be saved</strong> (Veer 0.22): <code>Save.write("hero", hero);</code> keeps its fields, the <a href="#assemblies">parts</a> inside it, and the option its state is in. Reading it back makes a new one; a <a href="#one-of-a-kind">single module</a>, which is never made twice, gets the save put back into it instead:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-state">state</span> <span class="vr-state">Mood</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">Calm</span><span class="vr-punct">,</span> <span class="vr-state">Angry</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Hero</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">string</span> name<span class="vr-punct">:</span> <span class="vr-value">"Ada"</span><span class="vr-punct">;</span>
+        <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">20</span><span class="vr-punct">;</span>
+        <span class="vr-struct">private</span> <span class="vr-type">int</span> secrets<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
+        <span class="vr-struct">static</span> <span class="vr-type">int</span> made<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
+        <span class="vr-state">state</span><span class="vr-punct">:</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Calm</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">init</span> <span class="vr-punct">{</span>
+        made <span class="vr-punct">+:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"A hero is made with new"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">enter</span> <span class="vr-state">Angry</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>name<span class="vr-punct">}</span><span class="vr-value"> gets angry"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">learn</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        secrets <span class="vr-punct">+:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+        <span class="vr-state">state</span><span class="vr-punct">:</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Angry</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">about</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> <span class="vr-value">"</span><span class="vr-punct">{</span>name<span class="vr-punct">}</span><span class="vr-value">, </span><span class="vr-punct">{</span>hp<span class="vr-punct">}</span><span class="vr-value"> hp, </span><span class="vr-punct">{</span>secrets<span class="vr-punct">}</span><span class="vr-value"> secret, </span><span class="vr-punct">{</span><span class="vr-state">state</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">Game</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> level<span class="vr-punct">:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Hero</span> ada<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Hero</span><span class="vr-punct">;</span>
+ada<span class="vr-punct">.</span>hp<span class="vr-punct">:</span> <span class="vr-value">12</span><span class="vr-punct">;</span>
+ada<span class="vr-punct">.</span>learn<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-class">Save</span><span class="vr-punct">.</span>write<span class="vr-punct">(</span><span class="vr-value">"hero"</span><span class="vr-punct">,</span> ada<span class="vr-punct">)</span><span class="vr-punct">;</span>
+
+<span class="vr-class">Hero</span> back<span class="vr-punct">:</span> <span class="vr-class">Save</span><span class="vr-punct">.</span>read<span class="vr-punct">(</span><span class="vr-value">"hero"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>     <span class="vr-comment">-- no init, no enter</span>
+print<span class="vr-punct">(</span>back<span class="vr-punct">.</span>about<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+
+<span class="vr-class">Game</span><span class="vr-punct">.</span>level<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+<span class="vr-class">Save</span><span class="vr-punct">.</span>write<span class="vr-punct">(</span><span class="vr-value">"game"</span><span class="vr-punct">,</span> <span class="vr-class">Game</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-class">Game</span><span class="vr-punct">.</span>level<span class="vr-punct">:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+<span class="vr-class">Save</span><span class="vr-punct">.</span>read<span class="vr-punct">(</span><span class="vr-value">"game"</span><span class="vr-punct">,</span> <span class="vr-class">Game</span><span class="vr-punct">)</span><span class="vr-punct">;</span>          <span class="vr-comment">-- put back into Game itself</span>
+print<span class="vr-punct">(</span><span class="vr-class">Game</span><span class="vr-punct">.</span>level<span class="vr-punct">,</span> <span class="vr-class">Hero</span><span class="vr-punct">.</span>made<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>A hero is made with new
+Ada gets angry
+Ada, 12 hp, 1 secret, Angry
+3 1</code></pre>
+<ul>
+<li><strong>What's saved:</strong> every field, <a href="#private">private</a> and locked ones too, but not <a href="#static">static</a> ones, which belong to all Heroes rather than one; its parts, with their own fields; and its state's option.</li>
+<li><strong>Reading makes a new module without running its <code>init</code> or <code>enter</code>:</strong> its values go in as saved, and it's in its saved option as if it had been there all along (<code>stateTime</code> counting from 0). That's why "A hero is made" and "gets angry" show only once above, and <code>Hero.made</code> is still 1.</li>
+<li><strong><code>Save.read("game", Game);</code></strong> puts a save back into a module already there: a single module, or any module you have (<code>Save.read("hero", ada);</code>). A missing save, or one that doesn't fit, changes nothing, so ask with <code>Save.has</code> first when it matters.</li>
+<li><strong>A module changed since the save:</strong> a field it gained starts as written, and a saved field it no longer has is left out, so old saves keep working as the game grows.</li>
+<li><strong>A save of another module</strong> read as a Hero is a <a href="#running-problems">problem</a> while running, naming what the save holds. A Wizard built on Hero with <a href="#like"><code>like</code></a> can be read as a Hero.</li>
+<li><strong>What's happening isn't saved:</strong> a field holding a <code>Timer</code> or a <code>Task</code> comes back as <code>nothing</code>, and a <code>Cooldown</code> as written, ready.</li>
+</ul>
+<p><strong>Other modules come back as <code>nothing</code>.</strong> A field holding another module isn't saved (a save holds values, and another module is a living thing of its own): it comes back as <code>nothing</code>, and an array of modules comes back empty. <code>veer check</code> (and Ledger's Problems) gives a hint at the <code>Save.write</code> line naming each one:</p>
+<pre class="code" data-lang="veer" data-check="hint"><code><span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">string</span> name<span class="vr-punct">:</span> <span class="vr-value">"Grub"</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Hero</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">20</span><span class="vr-punct">;</span>
+        <span class="vr-class">Goblin</span> target<span class="vr-punct">:</span> <span class="vr-value">nothing</span><span class="vr-punct">;</span>
+        <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Goblin</span><span class="vr-punct">)</span> beaten<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Hero</span> ada<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Hero</span><span class="vr-punct">;</span>
+<span class="vr-class">Save</span><span class="vr-punct">.</span>write<span class="vr-punct">(</span><span class="vr-value">"hero"</span><span class="vr-punct">,</span> ada<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="veer check"><code>main.vr, line 16: Hint: `target` and `beaten` hold other modules, so they aren't saved: `target` comes back as nothing, and `beaten` comes back empty. A save holds values, and a module is a living thing of its own. To find one again after reading `ada`, save a value that names it, like its name, in a field of its own.
+No mistakes found in main.vr.</code></pre>
+<p>An array with a <a href="#module-keys">module as a key</a> can't be saved either: key it by something that can, like the module's name.</p>
 </section>
 </section>
 
@@ -3500,6 +3847,10 @@ Run!</code></pre>
 <tr><td><code>veer --version</code></td><td>Which Veer this is</td></tr>
 </tbody>
 </table>
+<div class="note">
+<p><strong>How <code>veer format</code> lays out blocks (Veer 0.21.1).</strong> Every block with something inside opens onto lines of its own: the <code>{</code> ends its line, the insides go below, one statement to a line, 4 spaces in, and the <code>}</code> on a line of its own. <code>} or {</code> and <code>} error (…) {</code> stay together, and so do <code>};</code> and <code>});</code>. There's always a space before <code>{</code>, and an empty block stays <code>{ }</code> on its line. A data block's values (<code>{ speed: 0, clip: "idle" }</code>), <code>[ … ]</code> lists, <code>=&gt;</code> and the one-line check stay on one line, since they're values. Each <code>when</code> of a <code>check</code>, and its <code>or =&gt;</code>, goes on a line of its own (0.22).</p>
+<p><strong>Changing your code from Veer 0.21 or older:</strong> nothing to change in what it does, but <code>veer format --check</code> will list most existing files once, since nearly every program has a short block on one line somewhere. Run <code>veer format</code> over them once (or turn on format on save in Ledger) and they're back to standard. Ledger types blocks the same way (see below), so code you type stays as it is when it's formatted.</p>
+</div>
 </section>
 
 <section id="in-ledger">
@@ -3515,16 +3866,17 @@ Run!</code></pre>
 <tr><td>Run tests</td><td>The <strong>Tests</strong> panel</td></tr>
 <tr><td>Go to where a name is defined</td><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+click it; <kbd>Shift</kbd>+<kbd>F12</kbd> lists every place it's used</td></tr>
 <tr><td>Rename a name everywhere</td><td><kbd>F2</kbd>: in every file that uses it, and only that name, not others spelled the same</td></tr>
-<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a kind in plain words; on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Veer's own tools, how they're written and what they do</td></tr>
-<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its kind</td></tr>
-<tr><td>Write a block</td><td>Typing <code>{</code> straight after a word or <code>)</code> puts a space before it (<code>then {</code>), and <kbd>Enter</kbd> between <code>{</code> and <code>}</code> puts the cursor on a new line inside, with the <code>}</code> on its own line below</td></tr>
+<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a kind in plain words; on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Veer's own tools, how they're written and what they do (on <code>Save.read</code> and <code>Save.write</code>, what saving a module does); on <code>key</code>, what a key can hold; on <code>g</code> in <code>loop (Goblin g, int n in loot)</code>, that it's each key</td></tr>
+<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its kind, after <code>loot[</code> or <code>loot.get(</code> the modules you have, as keys, and after <code>Save.read("game", </code> the modules a save can be put back into</td></tr>
+<tr><td>Write a block</td><td>Typing <code>{</code> straight after a word or <code>)</code> puts a space before it (<code>then {</code>), and its <code>}</code> comes with a space between, <code>{ }</code>, as an empty block is written; <kbd>Enter</kbd> between <code>{</code> and <code>}</code> puts the cursor on a new line inside, with the <code>}</code> on its own line below</td></tr>
 <tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving). From Veer 0.21.1, <code>veer format</code> lays blocks out the same way as Ledger types them: a block with something in it always on its own lines, an empty <code>{ }</code> kept on one</td></tr>
+<tr><td>Write a <code>check</code></td><td>Type <code>check</code> and pick a ready-made one from the suggestions: on a value (<code>when 0 =&gt; …; or =&gt; { }</code>) or with questions (<code>when hp &lt;= 0 =&gt; …; or =&gt; …;</code>); <kbd>Tab</kbd> goes from one gap to the next</td></tr>
 <tr><td>Debug: pause at a line and look at the values</td><td><kbd>F9</kbd> sets a breakpoint, <kbd>Shift</kbd>+<kbd>F9</kbd> starts (see <a href="#debugging">Debugging</a>)</td></tr>
 <tr><td>Change the game while it runs</td><td>Save a <code>.vr</code> file of the game (see <a href="#reload">Changing code while the game runs</a>)</td></tr>
 <tr><td>Install or update Veer</td><td>Settings › Veer</td></tr>
 </tbody>
 </table>
-<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (Veer 0.17 to show what's private, static or single, and Veer 0.20 for hints, kinds and the freed words), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
+<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (Veer 0.17 to show what's private, static or single, Veer 0.20 for hints, kinds and the freed words, and Veer 0.22 for modules as keys and saving modules), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
 </section>
 
 <section id="debugging">
@@ -3547,7 +3899,9 @@ Run!</code></pre>
 <h3>Changing code while the game runs</h3>
 <p>Making a game is mostly trying something, looking, and changing it. Starting the game again after every change means playing back to where you were each time. With Veer 0.16 or newer, you don't have to: while a game runs from Ledger (with <kbd>F5</kbd> or <kbd>Shift</kbd>+<kbd>F9</kbd>), <strong>saving a <code>.vr</code> file puts the new code into the running game</strong>. The game carries on from where it was, with every value it had, and only what you changed runs differently, from the next frame.</p>
 <pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Counter</span> <span class="vr-punct">{</span>
-    <span class="vr-struct">has</span> <span class="vr-punct">{</span> <span class="vr-type">int</span> n<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> n<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
     <span class="vr-struct">method</span> <span class="vr-name">tick</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
         n <span class="vr-punct">+:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
         print<span class="vr-punct">(</span><span class="vr-value">"tick"</span><span class="vr-punct">,</span> n<span class="vr-punct">)</span><span class="vr-punct">;</span>
@@ -3555,7 +3909,9 @@ Run!</code></pre>
 <span class="vr-punct">}</span>
 
 <span class="vr-class">Counter</span> c<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Counter</span><span class="vr-punct">;</span>
-<span class="vr-flow">every</span> <span class="vr-value">1</span> <span class="vr-punct">{</span> c<span class="vr-punct">.</span>tick<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span> <span class="vr-punct">}</span>
+<span class="vr-flow">every</span> <span class="vr-value">1</span> <span class="vr-punct">{</span>
+    c<span class="vr-punct">.</span>tick<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
 <span class="vr-struct">end</span></code></pre>
 <p>Run this, let it print <code>tick 1</code>, <code>tick 2</code>, then change <code>n +: 1;</code> to <code>n +: 10;</code> and save. The next line is <code>tick 12</code>: the counter kept its 2, and the new code adds 10 from now on. Ledger shows a short notice (<strong>Game updated: 1 changed</strong>) and, in the output, what happened to each thing, with its place to click.</p>
 <p>What's <strong>kept</strong> and what's <strong>new</strong>:</p>
@@ -3622,7 +3978,7 @@ Run!</code></pre>
 <tr><td>Waiting</td><td><code>async</code>, <code>wait</code>, <code>await</code>, <code>Task</code>, <code>after</code>, <code>every</code>, <code>Cooldown</code></td></tr>
 <tr><td><code>try { } error (Problem p, string message) { }</code></td><td><code>try { } error (string message) { }</code></td></tr>
 <tr><td><code>pass Thing;</code>, <code>fetch "path":Thing;</code></td><td><code>export module Thing</code>, <code>import Thing from "path";</code></td></tr>
-<tr><td><code>save</code>, <code>load</code></td><td><code>Save.write</code>, <code>Save.read</code>, <code>Save.has</code>, <code>Save.delete</code></td></tr>
+<tr><td><code>save</code>, <code>load</code></td><td><code>Save.write</code>, <code>Save.read</code>, <code>Save.has</code>, <code>Save.delete</code>; a whole module can be saved, and <a href="#save-modules"><code>Save.read("game", Game);</code></a> puts it back</td></tr>
 <tr><td>Test programs with their expected output, run by <code>lust test</code></td><td><code>test "…" { }</code> blocks anywhere, run with <code>veer test</code></td></tr>
 <tr><td>Windows (<code>view</code>), files, the web, databases</td><td>Not in Veer: it's for games first. Apps may come later as a library</td></tr>
 </tbody>
@@ -3650,7 +4006,7 @@ Nothing was run.</code></pre>
 <tr><td><code>private</code></td><td><a href="#private"><code>private</code></a> in a module, the same; at the top of a file everything is the file's own until <a href="#export-import"><code>export</code></a> shares it</td></tr>
 <tr><td><code>public</code></td><td>Nothing needed: a module's fields and methods are open to all unless they're <code>private</code></td></tr>
 <tr><td><code>if</code>, <code>else</code>, <code>elif</code></td><td><code>is … ? then { … }</code>, <code>} or { … }</code>, <code>} or is … ? then</code></td></tr>
-<tr><td><code>switch</code>, <code>match</code>, <code>case</code></td><td><a href="#check"><code>check</code> and <code>when</code></a></td></tr>
+<tr><td><code>switch</code>, <code>match</code>, <code>case</code></td><td><a href="#check-values"><code>check lives { when 0 =&gt; …; or =&gt; …; }</code></a>, or <a href="#check"><code>check</code> and <code>when</code></a> on a state</td></tr>
 <tr><td><code>this</code>, <code>self</code>; <code>this.hp</code></td><td><a href="#self"><code>self</code></a>, the module whose code is running; its own fields by name alone (<code>hp</code>), or <code>self.hp</code></td></tr>
 <tr><td><code>===</code>, <code>!==</code>, <code>and</code>, <code>or</code></td><td><code>==</code>, <code>!=</code>, <code>&amp;&amp;</code>, <code>||</code></td></tr>
 <tr><td><code>x++</code></td><td><code>x +: 1;</code></td></tr>

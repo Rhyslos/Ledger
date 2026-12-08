@@ -174,6 +174,59 @@ export function summary(def) {
   return out.replace(/`/g, "'");
 }
 
+/** Whether a type is a module's or an assembly's (Goblin, not a data block, a list or a number): what can be a key from Veer 0.22. */
+export const isModuleType = (info, type) => {
+  const d = typeDef(info, type);
+  return !!d && (d.kind === "module" || d.kind === "assembly");
+};
+
+/**
+ * The note hover adds to a loop's key named by a module's type (Veer 0.22): in
+ * `loop (Goblin g, int n in loot)`, `g` is each key, checked to be a Goblin as it's taken out.
+ * `lineText` is the line the name is defined on. "" for anything else.
+ */
+export function loopKeyNote(info, def, lineText) {
+  if (def?.kind !== "variable" || !isModuleType(info, def.type)) return "";
+  const m = new RegExp(`\\bloop\\s*\\(\\s*${def.type}\\s+${def.name}\\s*,\\s*[\\w()]+\\s+\\w+\\s+in\\s+([\\w.]+)`).exec(String(lineText ?? ""));
+  return m ? `Each key of \`${m[1]}\`, a ${def.type}: every key is checked to be one as it's taken out. When a ${def.type} is destroyed, its item leaves the array.` : "";
+}
+
+/** What hover says about the type `key`: what a key can hold, modules too from Veer 0.22. */
+export function keyMarkdown(veer) {
+  return "`key` — the type of an array's keys\n\nIt holds text, a state's option, a whole number" + (atLeast(veer, "0.22.0") ? " or a module (`loot[goblin]: 3;`). When a module is destroyed, its item leaves every array keyed by it; a loop can name such keys by the module's type: `loop (Goblin g, int n in loot)`." : ".") +
+    " Used in a loop to go through keys and values together: `loop (key k, int price in prices)`.";
+}
+
+/**
+ * What can go between `[ ]` after an array (`loot[`), or as the key in `loot.get(`: the values in
+ * reach that hold a module, which can be keys from Veer 0.22, as
+ * suggestions to put first. [] when the chain isn't an array, or for an older Veer.
+ */
+export function keySuggestions(info, file, line, chain, first) {
+  if (!info || !atLeast(info.veer, "0.22.0") || !chain.length) return [];
+  const found = resolveChain(info, file, line, chain, first);
+  if (found?.type !== "Array") return [];
+  return moduleValues(info, file, line).map((d) => ({ label: d.name, detail: d.type, kind: d.kind, info: "A module as a key", insert: d.name }));
+}
+
+/** The values in reach at a line (variables, a method's values, fields) that hold a module: goblin, not Goblin. */
+function moduleValues(info, file, line) {
+  return namesHere(info, file, line).filter((d) => ["variable", "parameter", "field"].includes(d.kind) && isModuleType(info, d.type));
+}
+
+/**
+ * What can go second in `Save.read("game", …)` (Veer 0.22): the single modules (`Game`), then the
+ * module values in reach (`hero`), each of which a save can be put back into. [] for an older Veer.
+ */
+export function saveIntoSuggestions(info, file, line) {
+  if (!info || !atLeast(info.veer, "0.22.0")) return [];
+  const singles = info.definitions.filter((d) => (d.kind === "module" || d.kind === "assembly") && d.single === true && d.inside == null);
+  return [
+    ...singles.map((d) => ({ label: d.name, detail: `single ${d.kind}`, kind: d.kind, info: "Put the save back into it", insert: d.name })),
+    ...moduleValues(info, file, line).map((d) => ({ label: d.name, detail: d.type, kind: d.kind, info: "Put the save back into it", insert: d.name })),
+  ];
+}
+
 /** The modules a kind can name (Veer 0.20): `Kind` any module, `Kind(Component)` those that fit Component. */
 export function kindFits(info, of) {
   const templates = info.definitions.filter((d) => (d.kind === "module" || d.kind === "assembly") && d.single !== true && d.inside == null);
@@ -244,9 +297,31 @@ export function selfMarkdown(info, file, line) {
   return `\`self — this ${here.name} itself\`\n\nThe very ${here.name} whose code is running. Use it as a value (\`World.foes.add(self);\`, \`other == self\`), or \`self.hp\` for a field, even when a method's value has the same name.`;
 }
 
-/** The Markdown for one of Veer's ready-made tools: its signature and short help. */
-export function toolMarkdown(tool) {
-  return "```veer\n" + tool.signature + "\n```\n\n" + (tool.help ? tool.help[0].toUpperCase() + tool.help.slice(1) + "." : "") + `\n\n*Veer's own tool, on ${tool.box ? tool.type : `any ${tool.type}`}.*`;
+/** Whether `veer` (a version, "0.22.1") is `want` or newer; an empty or odd version counts as new. */
+const atLeast = (veer, want) => {
+  const a = /^(\d+)\.(\d+)\.(\d+)/.exec(String(veer ?? "")), b = /^(\d+)\.(\d+)\.(\d+)/.exec(want);
+  if (!a) return true;
+  for (let i = 1; i <= 3; i++) if (+a[i] !== +b[i]) return +a[i] > +b[i];
+  return true;
+};
+
+/**
+ * What Veer 0.22 added to Save's tools, which `veer info` doesn't list in their signatures: saving
+ * a module and reading one back (decision 172). Said on hover and in the suggestion's help, so
+ * `Save.read("game", Game)` is known while typing. "" for other tools, or an older Veer.
+ */
+export function toolNote(tool, veer) {
+  if (tool?.type !== "Save" || !tool.box || !atLeast(veer, "0.22.0")) return "";
+  if (tool.name === "read" && !/,/.test(tool.signature)) return "A module comes back too: `Hero h: Save.read(\"hero\");` makes a new Hero with the saved values, without running its `init` or `enter`. `Save.read(\"game\", Game);` puts a save back into a module already made (a single module, or any you have), and a missing save changes nothing.";
+  if (tool.name === "write") return "A module can be saved: its fields (private and locked ones too, not static ones), its parts and its state's option. A field holding another module comes back as `nothing`, and an array of modules empty (`veer check` names each with a hint). An array with a module as a key can't be saved.";
+  return "";
+}
+
+/** The Markdown for one of Veer's ready-made tools: its signature and short help (and what `toolNote` adds). */
+export function toolMarkdown(tool, veer) {
+  const note = toolNote(tool, veer);
+  return "```veer\n" + tool.signature + "\n```\n\n" + (tool.help ? tool.help[0].toUpperCase() + tool.help.slice(1) + "." : "") +
+    (note ? " " + note : "") + `\n\n*Veer's own tool, on ${tool.box ? tool.type : `any ${tool.type}`}.*`;
 }
 
 // ----- what follows a dot -----
@@ -338,7 +413,7 @@ export function resolveChain(info, file, line, chain, first) {
   d ??= inScope(info, file, line, chain[0])[0] ?? null;
   let cur;
   if (d) cur = HOLDS.has(d.kind) ? { def: d } : { type: d.type };
-  else if (info.tools.some((t) => t.box && t.type === chain[0])) return chain.length === 1 ? { tools: info.tools.filter((t) => t.box && t.type === chain[0]), box: chain[0] } : null;
+  else if (info.tools.some((t) => t.box && t.type === chain[0])) return chain.length === 1 ? { tools: info.tools.filter((t) => t.box && t.type === chain[0]), box: chain[0], veer: info.veer } : null;
   else return null;
   return followChain(info, file, line, cur, chain);
 }
@@ -415,7 +490,7 @@ export function dotSuggestions(found) {
       insert: m.kind === "method" ? call(m.name, m.type) : m.name,
     }));
   }
-  return found.tools.map((t) => ({ label: t.name, detail: t.signature, kind: /^(async\s+)?method\b/.test(t.signature) ? "method" : "value", info: t.help, insert: call(t.name, t.signature) }));
+  return found.tools.map((t) => ({ label: t.name, detail: t.signature, kind: /^(async\s+)?method\b/.test(t.signature) ? "method" : "value", info: [t.help, toolNote(t, found.veer)].filter(Boolean).join(". "), insert: call(t.name, t.signature) }));
 }
 
 /** The names a program defines that can be used by name alone at this line: for suggestions anywhere. */

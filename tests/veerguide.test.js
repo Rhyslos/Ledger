@@ -52,6 +52,13 @@ test("every Veer example in the guide works with veer, and prints what the guide
   const wrong = '<pre data-lang="veer">\nprint(1 + 1);\nend\n</pre>\n<pre data-lang="text" data-output>\n3\n</pre>\n<pre data-lang="veer" data-check="mistake">\nprint(1);\nend\n</pre>';
   assert.equal(checkVeerExamples(VEER, wrong).length, 2);
   // An example marked as showing a hint must show one, exactly as the guide says.
-  const hint = '<pre data-lang="veer" data-check="hint">\nint hp: 3;\nloop (int i in hp..0) { print(i); }\nend\n</pre>\n<pre data-lang="text" data-output>\nsomething else\n</pre>\n<pre data-lang="veer" data-check="hint">\nprint(1);\nend\n</pre>';
+  const hint = '<pre data-lang="veer" data-check="hint">\nint hp: 3;\nloop (int i in hp..0) {\n    print(i);\n}\nend\n</pre>\n<pre data-lang="text" data-output>\nsomething else\n</pre>\n<pre data-lang="veer" data-check="hint">\nprint(1);\nend\n</pre>';
   assert.equal(checkVeerExamples(VEER, hint).length, 2);
+  // From Veer 0.21.1, an example not laid out as veer format lays it out is caught too.
+  const v = /(\d+)\.(\d+)\.(\d+)/.exec(version);
+  if (v && (+v[1] > 0 || +v[2] > 21 || (+v[2] === 21 && +v[3] >= 1))) {
+    const loose = checkVeerExamples(VEER, '<pre data-lang="veer">\nis 1 < 2? then { print("yes"); }\nend\n</pre>\n<pre data-lang="text" data-output>\nyes\n</pre>');
+    assert.equal(loose.length, 1);
+    assert.match(loose[0], /isn't laid out the way veer format lays it out/);
+  }
 });
