@@ -180,3 +180,64 @@ test("Start a repository: a .gitignore for what the folder holds", async () => {
   assert.match(mixed, /^node_modules\/$/m);
   assert.equal(gitignoreFor(["notes.md", "a.txt"]), "");
 });
+
+// ---------- braces while typing in Veer files (src/veeredit.js) ----------
+import { StreamLanguage, LanguageSupport, indentUnit } from "@codemirror/language";
+import { closeBrackets } from "@codemirror/autocomplete";
+import { history, undo } from "@codemirror/commands";
+import { veerMode } from "../src/veer.js";
+import { braceTyped, braceEnter, spaceBeforeBrace, inTextOrComment, veerBraces } from "../src/veeredit.js";
+
+/** A Veer editor state from text with | for the cursor, with auto-close and undo as in Ledger. */
+function vr(src, unit = "    ") {
+  const pos = src.indexOf("|");
+  return EditorState.create({ doc: src.replace("|", ""), selection: EditorSelection.cursor(pos), extensions: [new LanguageSupport(StreamLanguage.define(veerMode)), closeBrackets(), history(), indentUnit.of(unit), veerBraces()] });
+}
+const shown = (st) => { const d = st.doc.toString(), p = st.selection.main.head; return d.slice(0, p) + "|" + d.slice(p); };
+const undone = (st) => { let out = st; undo({ state: st, dispatch: (tr) => (out = tr.state) }); return out; };
+
+test("veer braces: { after a character gets a space before it, and its } as auto-close gives it", () => {
+  assert.equal(shown(braceTyped(vr("is hp <= 0? then|")).state), "is hp <= 0? then {|}");
+  assert.equal(shown(braceTyped(vr("method HealthCheck()|")).state), "method HealthCheck() {|}");
+  assert.equal(shown(braceTyped(vr('test "adds up"|')).state), 'test "adds up" {|}');
+  // Before a word auto-close doesn't add the }, so only the space and the { go in.
+  assert.equal(shown(braceTyped(vr("then|x")).state), "then {|x");
+});
+
+test("veer braces: no space where one is already, after an opening bracket, a dot, or inside text and comments", () => {
+  assert.equal(braceTyped(vr("then |")), null);
+  assert.equal(braceTyped(vr("|")), null);
+  assert.equal(braceTyped(vr("make(|")), null);
+  assert.equal(braceTyped(vr('print("hp: |')), null, "a { value } in text");
+  assert.equal(braceTyped(vr('print("a {x} b|')), null, "still text after a value");
+  assert.equal(braceTyped(vr("-- then|")), null, "a comment");
+  assert.ok(braceTyped(vr('print("x");|')), "after text that has ended");
+  assert.equal(braceTyped(EditorState.create({ doc: "ab", selection: EditorSelection.create([EditorSelection.cursor(1), EditorSelection.cursor(2)]), extensions: [EditorState.allowMultipleSelections.of(true), closeBrackets()] })), null, "several cursors: typed as usual");
+  assert.ok(spaceBeforeBrace("then") && !spaceBeforeBrace("then ") && !spaceBeforeBrace("a.") && !spaceBeforeBrace(""));
+  assert.ok(inTextOrComment('x "a\\"b') && !inTextOrComment('x "a\\"b" ') && inTextOrComment("x -- y") && !inTextOrComment('"--" x'));
+});
+
+test("veer braces: Enter between { and } opens a clean block, with the } on its own line", () => {
+  assert.equal(shown(braceEnter(vr("something {|}")).state), "something {\n    |\n}");
+  assert.equal(shown(braceEnter(vr("something { | }")).state), "something {\n    |\n}", "the spaces between go");
+  assert.equal(shown(braceEnter(vr("    method f() {|}")).state), "    method f() {\n        |\n    }", "at the line's own indentation");
+  assert.equal(shown(braceEnter(vr("after 2 {|});")).state), "after 2 {\n    |\n});", "what followed the } stays after it");
+  assert.equal(shown(braceEnter(vr("\tthen {|}", "\t")).state), "\tthen {\n\t\t|\n\t}", "tabs, when the file uses them");
+  assert.equal(shown(braceEnter(vr("x {|}", "  ")).state), "x {\n  |\n}", "two spaces, when the file uses them");
+});
+
+test("veer braces: Enter anywhere else is Enter as usual", () => {
+  assert.equal(braceEnter(vr("something {|")), null);
+  assert.equal(braceEnter(vr("something {x|}")), null);
+  assert.equal(braceEnter(vr("|{}")), null);
+  assert.equal(braceEnter(vr('print("{|}")')), null, "a { } in text");
+  assert.equal(braceEnter(vr("-- a {|}")), null, "a comment");
+});
+
+test("veer braces: typing { and pressing Enter are each undone in one step", () => {
+  const typed = braceTyped(vr("then|")).state;
+  assert.equal(shown(undone(typed)), "then|", "the space, the { and the } come out together");
+  const opened = braceEnter(typed).state;
+  assert.equal(shown(opened), "then {\n    |\n}");
+  assert.equal(shown(undone(opened)), "then {|}", "one Ctrl Z takes the block's lines back out");
+});

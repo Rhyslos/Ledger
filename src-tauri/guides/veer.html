@@ -538,7 +538,7 @@ td pre.code { margin: 0.2em 0; }
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.20: 0.20's kinds, hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.20, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.21: 0.21's <code>self</code>, 0.20's kinds, hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.21, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -587,7 +587,7 @@ ada<span class="vr-punct">.</span>hurt<span class="vr-punct">(</span><span class
 <a href="#maths"><strong>Maths, text and ranges</strong><code>Maths</code>, <code>"{hp} hp"</code>, <code>1..6</code></a>
 <a href="#loops"><strong>Loops and methods</strong><code>loop</code>, <code>stop</code>, <code>skip</code>, <code>method</code>, <code>return</code></a>
 <a href="#arrays"><strong>Arrays and grids</strong><code>Array(int)</code>, keys, <code>get</code>, <code>find</code>, <code>Grid</code></a>
-<a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>single</code>, <code>private</code>, <code>static</code>, <code>like</code>, <code>base</code>, <code>ability</code>, <code>can</code>, <code>Kind</code>, <code>group</code>, <code>assembly</code></a>
+<a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>single</code>, <code>private</code>, <code>static</code>, <code>like</code>, <code>base</code>, <code>ability</code>, <code>can</code>, <code>Kind</code>, <code>group</code>, <code>assembly</code>, <code>self</code></a>
 <a href="#data"><strong>Data blocks</strong><code>data</code>, <code>attach</code></a>
 <a href="#method-values"><strong>Methods kept as values</strong><code>method int(int n)</code>, <code>=&gt;</code>, <code>async method()</code></a>
 <a href="#over-time"><strong>Reacting over time</strong><code>update</code>, <code>enter</code>, <code>exit</code>, events, <code>link</code>, <code>quit</code></a>
@@ -1666,7 +1666,7 @@ Rex says woof!
 <ul>
 <li><strong><code>new</code> makes a separate thing</strong> from the module. The braces set fields, split by <code>,</code>; any field not mentioned keeps its starting value.</li>
 <li><strong><code>.</code> reads a field and calls a method:</strong> <code>pet.name</code>, <code>pet.bark()</code>.</li>
-<li>Inside its own methods, a module uses its fields and methods by name alone: <code>name</code>, <code>bark()</code>.</li>
+<li>Inside its own methods, a module uses its fields and methods by name alone: <code>name</code>, <code>bark()</code>. When it needs itself, as a value, it's <a href="#self"><code>self</code></a>.</li>
 <li>A field's starting value can be worked out: a sum, a method's answer, a new module (see <a href="#setup">Setup</a>).</li>
 <li>Anyone can read and change a module's fields: <code>pet.hp: 0;</code> works from anywhere, unless the field is <a href="#private"><code>private</code></a>.</li>
 <li><strong>A plain <code>module</code> is a template:</strong> nothing exists until <code>new</code> makes one. For something there's only ever one of, see <a href="#one-of-a-kind"><code>single</code></a>.</li>
@@ -2289,7 +2289,129 @@ nothing 1</code></pre>
 <li><strong>Every variable and field that held it holds <code>nothing</code> afterwards,</strong> so nothing can use a module that's gone by mistake.</li>
 <li><strong>It leaves every array that held it,</strong> as if taken out with <code>remove</code>: the other items keep their keys, and <code>count()</code> and loops no longer find it. So a list of enemies never fills up with dead ones. A <a href="#grids">grid</a> square that held it holds <code>nothing</code>, since a square can't be removed.</li>
 <li>Destroying something that's already gone, or <code>nothing</code>, does nothing. Two arrows can hit the same goblin.</li>
+<li>A module can remove itself with <a href="#self-destroy"><code>destroy self;</code></a>.</li>
 </ul>
+</section>
+
+<section id="self">
+<h3>self: the module itself</h3>
+<p>Inside a module's own code, its fields and methods are used by name alone (<code>hp -: 1;</code>). Sometimes it needs <em>itself</em>, as a value: to put itself on a list, to say "it was me" in an event, or to check whether another goblin is this one. That's <strong><code>self</code></strong>: this very goblin, the one whose code is running (Veer 0.21).</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">event</span> <span class="vr-class">Hurt</span><span class="vr-punct">(</span><span class="vr-class">Goblin</span> who<span class="vr-punct">)</span><span class="vr-punct">;</span>
+
+<span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">World</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Goblin</span><span class="vr-punct">)</span> foes<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">link</span> <span class="vr-class">Hurt</span><span class="vr-punct">:</span> report<span class="vr-punct">;</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">report</span><span class="vr-punct">(</span><span class="vr-class">Goblin</span> who<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>who<span class="vr-punct">.</span>name<span class="vr-punct">}</span><span class="vr-value"> has </span><span class="vr-punct">{</span>who<span class="vr-punct">.</span>hp<span class="vr-punct">}</span><span class="vr-value"> hp left"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">string</span> name<span class="vr-punct">:</span> <span class="vr-value">"Grub"</span><span class="vr-punct">;</span>
+        <span class="vr-type">int</span> hp<span class="vr-punct">:</span> <span class="vr-value">10</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">init</span> <span class="vr-punct">{</span>
+        <span class="vr-class">World</span><span class="vr-punct">.</span>foes<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-value">self</span><span class="vr-punct">)</span><span class="vr-punct">;</span>       <span class="vr-comment">-- every goblin puts itself on the world's list</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">setHp</span><span class="vr-punct">(</span><span class="vr-type">int</span> hp<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-value">self</span><span class="vr-punct">.</span>hp<span class="vr-punct">:</span> hp<span class="vr-punct">;</span>                <span class="vr-comment">-- the field hp, set from the value hp</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-type">bool</span> <span class="vr-name">isMe</span><span class="vr-punct">(</span><span class="vr-class">Goblin</span> other<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> other <span class="vr-punct">==</span> <span class="vr-value">self</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">hit</span><span class="vr-punct">(</span><span class="vr-type">int</span> damage<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        hp <span class="vr-punct">-:</span> damage<span class="vr-punct">;</span>
+        <span class="vr-struct">send</span> <span class="vr-class">Hurt</span><span class="vr-punct">(</span><span class="vr-value">self</span><span class="vr-punct">)</span><span class="vr-punct">;</span>            <span class="vr-comment">-- whoever hears it knows which goblin it was</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Goblin</span> grub<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span><span class="vr-punct">;</span>
+<span class="vr-class">Goblin</span> snag<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span> name<span class="vr-punct">:</span> <span class="vr-value">"Snag"</span> <span class="vr-punct">}</span><span class="vr-punct">;</span>
+snag<span class="vr-punct">.</span>setHp<span class="vr-punct">(</span><span class="vr-value">4</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+snag<span class="vr-punct">.</span>hit<span class="vr-punct">(</span><span class="vr-value">1</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-class">World</span><span class="vr-punct">.</span>foes<span class="vr-punct">.</span>count<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">,</span> snag<span class="vr-punct">.</span>isMe<span class="vr-punct">(</span>snag<span class="vr-punct">)</span><span class="vr-punct">,</span> snag<span class="vr-punct">.</span>isMe<span class="vr-punct">(</span>grub<span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>Snag has 3 hp left
+2 true false</code></pre>
+<ul>
+<li><strong>It works anywhere a module value does:</strong> in arrays (<code>World.foes.add(self)</code>), in another module's field (<code>World.leader: self;</code>), in events (<code>send Hurt(self);</code>), with <code>==</code>, in links (<code>link self.Hurt: groan;</code>), as an ability the module can (<code>Hittable h: self;</code>) and in questions (<code>is self like Wizard? then { … }</code>).</li>
+<li><strong><code>self.hp</code> is the field <code>hp</code>,</strong> private ones included. So a method's value can have a field's name, as in <code>setHp(int hp)</code> above: inside that method, <code>hp</code> is the value and <code>self.hp</code> the field. A variable made inside a method still can't share a field's name.</li>
+<li><strong>Where it can be used:</strong> a module's methods, <code>init</code>, <code>update</code>, <code>enter</code>, <code>exit</code>, its fields' starting values and its links, and timers and blocks written there, which keep it (<code>after 2 { destroy self; }</code>).</li>
+<li><strong>Its type is the module it's written in.</strong> In a module built on another with <a href="#like"><code>like</code></a>, a Hero's method running on a Wizard has the Wizard as its <code>self</code>. In a <a href="#one-of-a-kind"><code>single</code></a> module, <code>self</code> is the module itself: <code>self == Game</code> is true.</li>
+<li><strong>A <a href="#static">static</a> method has no <code>self</code>:</strong> it belongs to all goblins, not to one, so Veer says to give it a goblin to work on. A static field isn't reached through <code>self</code> either, but with the module's name (<code>Goblin.count</code>) or by its name alone.</li>
+<li><strong><code>self</code> can't be given a value</strong> (<code>self: other;</code>), can't be a name, and means nothing outside a module's own code; each is a mistake that says what to write. A module only sends its own events, so it's <code>send Hurt();</code>, never <code>send self.Hurt();</code>.</li>
+<li><strong>An event sent from inside running code is heard when that code ends</strong> (see <a href="#events">events</a>). So a goblin that sends <code>Died(self)</code> and then destroys itself is gone by the time anyone hears it, and they get <code>nothing</code>: send what they need instead, like its name.</li>
+</ul>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-struct">module</span> <span class="vr-class">Goblin</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-struct">static</span> <span class="vr-type">int</span> count<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">static</span> <span class="vr-struct">method</span> <span class="vr-name">spawnWave</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">self</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 7: `spawnWave` is static: it belongs to Goblin, not to one goblin, so it has no `self`. Give it a Goblin to work on: `static method spawnWave(Goblin goblin)`, then use `goblin`.
+Nothing was run.</code></pre>
+</section>
+
+<section id="self-destroy">
+<h3>destroy self: a module removing itself</h3>
+<p><strong><code>destroy self;</code></strong> removes the module, as <a href="#destroy"><code>destroy</code></a> does, and <strong>quietly ends the rest of its own code</strong>: the method it's in, and the module's own methods that called it. The code that called into the module carries on:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Bomb</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> fuse<span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">tick</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        fuse <span class="vr-punct">-:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+        <span class="vr-flow">is</span> fuse <span class="vr-punct">==</span> <span class="vr-value">0</span><span class="vr-flow">?</span> <span class="vr-flow">then</span> <span class="vr-punct">{</span>
+            explode<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-punct">}</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"tick, </span><span class="vr-punct">{</span>fuse<span class="vr-punct">}</span><span class="vr-value"> left"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>     <span class="vr-comment">-- not after the explosion: tick ends too</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">explode</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"Boom!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-struct">destroy</span> <span class="vr-value">self</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Bomb</span> bomb<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Bomb</span><span class="vr-punct">;</span>
+bomb<span class="vr-punct">.</span>tick<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+bomb<span class="vr-punct">.</span>tick<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"The game carries on"</span><span class="vr-punct">,</span> bomb<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>tick, 1 left
+Boom!
+The game carries on nothing</code></pre>
+<ul>
+<li>A module's <code>update</code>, <code>enter</code>, <code>exit</code>, timers and linked methods stop whole when it destroys itself.</li>
+<li>A <a href="#try"><code>try</code></a> doesn't catch it: it isn't a problem, the module is simply gone.</li>
+<li>A line after <code>destroy self;</code> in the same block could never run, so <code>veer check</code> (and Ledger's Problems) gives a hint:</li>
+</ul>
+<pre class="code" data-lang="veer" data-check="hint"><code><span class="vr-struct">module</span> <span class="vr-class">Bomb</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-name">explode</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-struct">destroy</span> <span class="vr-value">self</span><span class="vr-punct">;</span>
+        print<span class="vr-punct">(</span><span class="vr-value">"Boom!"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Bomb</span> bomb<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Bomb</span><span class="vr-punct">;</span>
+bomb<span class="vr-punct">.</span>explode<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="veer check"><code>main.vr, line 4: Hint: This line never runs: `destroy self;` above it (line 3) ends this code. Move it above `destroy self;`, or take it out.
+No mistakes found in main.vr.</code></pre>
 </section>
 </section>
 
@@ -3387,15 +3509,16 @@ Run!</code></pre>
 <tbody>
 <tr><td>Start a project</td><td><strong>New project › Veer program</strong></td></tr>
 <tr><td>Run</td><td><kbd>F5</kbd> runs the project's <code>main.vr</code>; <kbd>Shift</kbd>+<kbd>F5</kbd> stops it</td></tr>
-<tr><td>See mistakes</td><td>On every save, as wavy lines and in <strong>Problems</strong>; <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> checks at once</td></tr>
+<tr><td>See mistakes</td><td>As you type, a moment after you stop (Veer 0.14 or newer; Settings › Veer › Show mistakes while typing), and on every save, as wavy lines and in <strong>Problems</strong>; <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> checks at once</td></tr>
 <tr><td>See hints</td><td>In <strong>Problems</strong> too, in the lighter info style, and not counted as mistakes</td></tr>
 <tr><td>See problems while the game runs</td><td>In the output as they happen; click the place named to go to its line</td></tr>
 <tr><td>Run tests</td><td>The <strong>Tests</strong> panel</td></tr>
 <tr><td>Go to where a name is defined</td><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+click it; <kbd>Shift</kbd>+<kbd>F12</kbd> lists every place it's used</td></tr>
 <tr><td>Rename a name everywhere</td><td><kbd>F2</kbd>: in every file that uses it, and only that name, not others spelled the same</td></tr>
-<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a kind in plain words; on Veer's own tools, how they're written and what they do</td></tr>
-<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its kind</td></tr>
-<tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving)</td></tr>
+<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a kind in plain words; on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Veer's own tools, how they're written and what they do</td></tr>
+<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its kind</td></tr>
+<tr><td>Write a block</td><td>Typing <code>{</code> straight after a word or <code>)</code> puts a space before it (<code>then {</code>), and <kbd>Enter</kbd> between <code>{</code> and <code>}</code> puts the cursor on a new line inside, with the <code>}</code> on its own line below</td></tr>
+<tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving). From Veer 0.21.1, <code>veer format</code> lays blocks out the same way as Ledger types them: a block with something in it always on its own lines, an empty <code>{ }</code> kept on one</td></tr>
 <tr><td>Debug: pause at a line and look at the values</td><td><kbd>F9</kbd> sets a breakpoint, <kbd>Shift</kbd>+<kbd>F9</kbd> starts (see <a href="#debugging">Debugging</a>)</td></tr>
 <tr><td>Change the game while it runs</td><td>Save a <code>.vr</code> file of the game (see <a href="#reload">Changing code while the game runs</a>)</td></tr>
 <tr><td>Install or update Veer</td><td>Settings › Veer</td></tr>
@@ -3416,7 +3539,7 @@ Run!</code></pre>
 <li><strong>The call stack</strong> shows how the program got there: <code>Goblin.hit</code>, called from <code>the top of the file</code>. Click a line of it to see the values there.</li>
 <li><strong>Problems pause it too.</strong> When a problem is about to stop a piece of code (a value is <code>nothing</code> where it can't be, say), the program pauses on that line first, with the message, so you can see what led to it. Settings › Debugging › Pause on exceptions set to Never turns that off.</li>
 <li><strong>Waiting code:</strong> stepping over a <code>wait</code> or an <code>await</code> lets the game go on until that code goes on; meanwhile Ledger says it's waiting for the code to continue.</li>
-<li>What the program prints goes to the output, as when it's run with <kbd>F5</kbd>. Veer can't work out sums or calls while paused yet: point at a name to see its value.</li>
+<li>What the program prints goes to the output, as when it's run with <kbd>F5</kbd>. Veer can't work out sums or calls while paused yet: point at a name to see its value, or at <code>self.hp</code> for a field of the module paused in (<code>self</code> alone shows the whole module). The Debug view still calls that module's values <strong>this</strong>.</li>
 </ul>
 </section>
 
@@ -3528,7 +3651,7 @@ Nothing was run.</code></pre>
 <tr><td><code>public</code></td><td>Nothing needed: a module's fields and methods are open to all unless they're <code>private</code></td></tr>
 <tr><td><code>if</code>, <code>else</code>, <code>elif</code></td><td><code>is … ? then { … }</code>, <code>} or { … }</code>, <code>} or is … ? then</code></td></tr>
 <tr><td><code>switch</code>, <code>match</code>, <code>case</code></td><td><a href="#check"><code>check</code> and <code>when</code></a></td></tr>
-<tr><td><code>this.hp</code>, <code>self.hp</code></td><td><code>hp</code>: a module's own fields by name alone</td></tr>
+<tr><td><code>this</code>, <code>self</code>; <code>this.hp</code></td><td><a href="#self"><code>self</code></a>, the module whose code is running; its own fields by name alone (<code>hp</code>), or <code>self.hp</code></td></tr>
 <tr><td><code>===</code>, <code>!==</code>, <code>and</code>, <code>or</code></td><td><code>==</code>, <code>!=</code>, <code>&amp;&amp;</code>, <code>||</code></td></tr>
 <tr><td><code>x++</code></td><td><code>x +: 1;</code></td></tr>
 <tr><td><code>new Pet()</code></td><td><code>new Pet</code></td></tr>
@@ -3541,7 +3664,7 @@ Nothing was run.</code></pre>
 <tr><td><code>GetComponent&lt;Health&gt;()</code>, generics, <code>typeof(Health)</code></td><td><a href="#kinds"><code>get(Health)</code></a>, with <code>method K get(Kind(Component) K)</code></td></tr>
 </tbody>
 </table>
-<p>These words are still fine as names, except <code>static</code> and <code>private</code>, which Veer uses itself: <code>int match: 3;</code> and a method called <code>switch</code> work as usual.</p>
+<p>These words are still fine as names, except <code>static</code>, <code>private</code> and <code>self</code>, which Veer uses itself: <code>int match: 3;</code> and a method called <code>switch</code> work as usual. Written as <code>this.hp</code> in a module's code, <code>this</code> gets a mistake saying Veer writes it <code>self</code>.</p>
 </section>
 </section>
 

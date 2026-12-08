@@ -5,7 +5,8 @@
 // Veer's colours: green for the words that give a program its shape (module, method, has…),
 // a softer green for questions, loops and waiting (is, then, loop, wait…), blue for states (the
 // word state, a state's name and its options) and for values (text, numbers, true, nothing),
-// teal for modules and other names with a capital, and types in a lighter blue. Structure words
+// teal for modules and other names with a capital, and types in a lighter blue. `self` (Veer
+// 0.21) is a value, the module itself, so it's blue like `nothing` and `true`. Structure words
 // and states are a touch heavier (500), never fully bold. The tokens are --veer-* in style.css.
 import { HighlightStyle } from "@codemirror/language";
 import { Tag } from "@lezer/highlight";
@@ -23,7 +24,8 @@ export const VEER_STRUCTURE = `module assembly data attach state method has new 
 export const VEER_FLOW = "is then or either check when loop stop skip return quit not in by try error assert wait await after every over ease first";
 // Kind (Veer 0.20) is a module's name as a value: Kind(Component) K.
 export const VEER_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task Kind";
-export const VEER_VALUES = "true false nothing delta dt";
+// self (Veer 0.21) is a value too: the module whose code is running, so it's coloured as one.
+export const VEER_VALUES = "true false nothing delta dt self";
 // Veer's own modules, used by name: Maths.sqrt(16), Random.int(1, 6), Save.read("slot1"), Ease.Out.
 export const VEER_MODULES = "Maths Random Save Ease";
 
@@ -247,7 +249,7 @@ const veerWords = completeFromList([
   ...VEER_STRUCTURE.split(/\s+/).filter(Boolean).map((l) => ({ label: l, type: "keyword" })),
   ...VEER_FLOW.split(" ").map((l) => ({ label: l, type: "keyword" })),
   ...VEER_TYPES.split(" ").map((l) => ({ label: l, type: "type" })),
-  ...VEER_VALUES.split(" ").map((l) => ({ label: l, type: "constant" })),
+  ...VEER_VALUES.split(" ").map((l) => ({ label: l, type: "constant", ...(l === "self" ? { detail: "this module itself" } : {}) })),
   ...VEER_MODULES.split(" ").map((l) => ({ label: l, type: "class", detail: "Veer's own" })),
   { label: "print", type: "function", apply: "print()", detail: "shows a value" },
 ]);

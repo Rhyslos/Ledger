@@ -17,8 +17,9 @@ import {
   parseVeerInfo, isOldVeerAnswer, unitCol, letterCol, nameAt, placesOf, usedElsewhere, describe, whereIs, definitionMarkdown,
   toolMarkdown, typeBase, resolveChain, paramNames, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
   parseFormatMistakes, isVeerName, VEER_WORDS, VEER_UPDATE, VEER_SMART_FROM, moduleAt, startText, summary, kindWords,
-  kindFits, kindSuggestions, paramTypes,
+  kindFits, kindSuggestions, paramTypes, selfMarkdown, typedMistakes,
 } from "../src/veerinfo.js";
+import { parseVeerCheck } from "../src/veer.js";
 import { veerComplete, setVeerSmart, veerVersion, compareVersions } from "../src/veer.js";
 
 const RAW = readFileSync(new URL("./fixtures/veer-info-main.json", import.meta.url), "utf8");
@@ -433,6 +434,62 @@ test("format: its mistakes, with their lines", () => {
   assert.deepEqual(parseFormatMistakes("thread 'main' panicked"), []);
 });
 
+// ---------- Veer 0.21's self, and mistakes while typing ----------
+// tests/fixtures/veer-info-self.json is what Veer 0.21 wrote for tests/fixtures/veer-self/main.vr
+// (with its tools cut down to three): a Goblin using self.hp, self.rage, `send Died(self)` and
+// `destroy self`, with a static count, and a single module Game using self.score.
+const RAW4 = readFileSync(new URL("./fixtures/veer-info-self.json", import.meta.url), "utf8");
+const SELF = parseVeerInfo(RAW4);
+const SELF_SRC = readFileSync(new URL("./fixtures/veer-self/main.vr", import.meta.url), "utf8").replace(/\r\n/g, "\n").split("\n");
+const lineOf = (text) => SELF_SRC.findIndex((l) => l.includes(text)) + 1;
+
+test("after self. come the module's own fields and methods, private ones too, never static ones", () => {
+  const names = (line) => dotSuggestions(resolveChain(SELF, "main.vr", line, ["self"])).map((x) => x.label).sort();
+  assert.deepEqual(names(lineOf("self.hp: hp;")), ["hit", "hp", "rage", "setHp"]);
+  assert.deepEqual(names(lineOf("self.score +: n;")), ["add", "score"], "in a single module, its own parts");
+  // The same Goblin seen from outside: no private rage.
+  assert.deepEqual(dotSuggestions(resolveChain(SELF, "main.vr", lineOf("g.setHp(4)"), ["g"])).map((x) => x.label).sort(), ["hit", "hp", "setHp"]);
+  // Further along the chain: self.hp. is an int's tools.
+  assert.ok(resolveChain(SELF, "main.vr", lineOf("self.hp: hp;"), ["self", "hp"]).tools);
+  assert.equal(resolveChain(SELF, "main.vr", lineOf("g.setHp(4)"), ["self"]), null, "outside a module, self is nothing Ledger can follow");
+});
+
+test("hover on self: this Goblin itself, the single module itself, or where self works", () => {
+  assert.match(selfMarkdown(SELF, "main.vr", lineOf("self.hp: hp;")), /^`self — this Goblin itself`/);
+  assert.match(selfMarkdown(SELF, "main.vr", lineOf("self.score +: n;")), /^`self — Game itself`.*same as `Game`/s);
+  assert.match(selfMarkdown(SELF, "main.vr", lineOf("g.setHp(4)")), /only means something inside a module's own code/);
+});
+
+test("self.hp is the field: its uses are the field's, and the method's value of the same name stays apart", () => {
+  const at = lineOf("self.hp: hp;"), text = SELF_SRC[at - 1];
+  const field = nameAt(SELF, "main.vr", at, text.indexOf("hp") + 1);
+  assert.equal(field.def.kind, "field");
+  const value = nameAt(SELF, "main.vr", at, text.lastIndexOf("hp") + 1);
+  assert.equal(value.def.kind, "parameter");
+  assert.equal(nameAt(SELF, "main.vr", at, text.indexOf("self") + 1), null, "self itself is no name to rename");
+  assert.ok(placesOf([SELF], field.def).length >= 4);
+});
+
+test("rename: self can't be a name, from Veer 0.21's words and from an older Veer's list", () => {
+  assert.ok(SELF.words.kept.has("self"));
+  assert.match(renameProblem([SELF], SELF.definitions.find((d) => d.name === "rage"), "self"), /one of Veer's own words.*`mySelf`/);
+  assert.match(renameProblem([INFO], def("hp"), "self"), /one of Veer's own words/);
+  assert.ok(VEER_WORDS.has("self"));
+  assert.equal(renameProblem([SELF], SELF.definitions.find((d) => d.name === "rage"), "me"), "", "me stays an ordinary name");
+});
+
+test("mistakes while typing: veer info's mistakes read as veer check's", () => {
+  const info = parseVeerInfo(RAW4.replace('"mistakes": []', '"mistakes": [{"kind": "mistake", "file": "main.vr", "line": 13, "column": 9, "message": "A `;` is missing."}, {"kind": "hint", "file": "main.vr", "line": 21, "column": 13, "message": "This line never runs."}, {"file": "", "line": 0, "message": "No place."}]'));
+  assert.deepEqual(typedMistakes(info), [
+    { kind: "mistake", file: "main.vr", line: 13, column: 9, message: "A `;` is missing." },
+    { kind: "hint", file: "main.vr", line: 21, column: 13, message: "This line never runs." },
+    { kind: "mistake", file: "main.vr", line: 1, column: 1, message: "No place." },
+  ]);
+  assert.deepEqual(typedMistakes(SELF), [], "no mistakes: an empty list, which clears the squiggles");
+  assert.equal(typedMistakes(parseVeerInfo(RAW4.replace('"mistakes": []', '"nomistakes": []'))), null, "an answer without a list leaves things as they are");
+  assert.equal(typedMistakes(null), null, "no answer at all: the last mistakes stay");
+});
+
 // ---------- with veer itself ----------
 const VEER = process.env.VEER || "veer";
 const version = veerVersion(spawnSync(VEER, ["--version"], { encoding: "utf8" }).stdout || "");
@@ -503,7 +560,8 @@ test("with veer: the kinds fixture is what veer info writes for it today", { ski
   const shape = (i) => i.definitions.map((x) => JSON.stringify([x.name, x.kind, x.type, x.line, x.column, x.start, x.range, x.tip, x.group, x.can]));
   assert.deepEqual(shape(info), shape(KINDS));
   assert.equal(info.uses.length, KINDS.uses.length);
-  assert.deepEqual([...info.words.kept], [...KINDS.words.kept]);
+  // Veer 0.21 keeps `self` too (it's the module itself now); the rest is as 0.20 wrote it.
+  assert.deepEqual([...info.words.kept].filter((w) => w !== "self"), [...KINDS.words.kept]);
   assert.deepEqual([...info.words.inPlace], [...KINDS.words.inPlace]);
 });
 
@@ -535,4 +593,49 @@ test("with veer: renaming to a freed word (and renaming K) keeps what the progra
 
 test("with veer: info and format answer an unknown command the way Ledger recognises as an older Veer", { skip }, () => {
   assert.ok(isOldVeerAnswer(veer(".", ["nosuchcommand"]).stderr));
+});
+
+const has021 = version && compareVersions(version, "0.21.0") >= 0 ? false : "Veer 0.21 or newer isn't installed here";
+
+test("with veer: the self fixture is what veer info writes for it today", { skip: has021 }, () => {
+  const info = parseVeerInfo(veer(fileURLToPath(new URL("./fixtures/veer-self/", import.meta.url)), ["info", "main.vr"]).stdout);
+  const shape = (i) => i.definitions.map((x) => JSON.stringify([x.name, x.kind, x.type, x.line, x.column, x.private, x.static, x.single, x.members?.map((m) => [m.name, m.private, m.static])]));
+  assert.deepEqual(shape(info), shape(SELF));
+  assert.deepEqual(info.uses, SELF.uses);
+});
+
+test("with veer: renaming hp renames self.hp too, and keeps what the program prints", { skip: has021 }, () => {
+  const d = mkdtempSync(join(tmpdir(), "ledger-veer-self-"));
+  cpSync(new URL("./fixtures/veer-self/", import.meta.url), d, { recursive: true });
+  try {
+    const before = veer(d, ["run", "main.vr"]).stdout;
+    const info = parseVeerInfo(veer(d, ["info", "main.vr"]).stdout);
+    const hp = info.definitions.find((x) => x.name === "hp" && x.kind === "field");
+    assert.equal(renameProblem([info], hp, "health"), "");
+    const lines = readFileSync(join(d, "main.vr"), "utf8").split("\n");
+    for (const p of renamePlaces([info], hp).get("main.vr").sort((a, b) => b.column - a.column)) {
+      const t = lines[p.line - 1], from = unitCol(t, p.column), to = unitCol(t, p.column + p.length);
+      assert.equal(t.slice(from, to), "hp");
+      lines[p.line - 1] = t.slice(0, from) + "health" + t.slice(to);
+    }
+    const after = lines.join("\n");
+    assert.match(after, /self\.health: hp;/, "the method's value called hp is left alone");
+    writeFileSync(join(d, "main.vr"), after);
+    assert.equal(veer(d, ["check", "main.vr"]).status, 0, after);
+    assert.equal(veer(d, ["run", "main.vr"]).stdout, before);
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+
+test("with veer: while typing, veer info --stdin finds the same mistakes and hints as veer check", { skip: has021 }, () => {
+  const d = mkdtempSync(join(tmpdir(), "ledger-veer-typing-"));
+  try {
+    const half = "module A {\n    has { int x: 1; }\n    method f() {\n        destroy self;\n        print(1);\n        this.x: 2;\n    }\n}\nint y: 2\nprint(z);\nend\n";
+    writeFileSync(join(d, "main.vr"), "print(1);\nend\n"); // the saved text: nothing wrong
+    const typed = typedMistakes(parseVeerInfo(veer(d, ["info", "--stdin", "main.vr"], half).stdout));
+    writeFileSync(join(d, "main.vr"), half);
+    const checked = parseVeerCheck(veer(d, ["check", "--json", "main.vr"]).stdout);
+    assert.deepEqual(typed, checked);
+    assert.ok(typed.some((m) => m.kind === "hint" && /destroy self/.test(m.message)), "destroy self's hint");
+    assert.ok(typed.some((m) => /Veer writes `this` as `self`/.test(m.message)), "this points to self");
+  } finally { rmSync(d, { recursive: true, force: true }); }
 });

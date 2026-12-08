@@ -214,6 +214,36 @@ test("veer debug: names are looked up for hover and watches; anything else says 
   await assert.rejects(f.a.request("evaluate", { expression: "damage.x" }), /has nothing called x/);
 });
 
+test("veer debug: self (Veer 0.21) looks in the module's own values, as this. did; plain self is the module", async () => {
+  const f = fake();
+  f.feed(READY, PAUSED);
+  const sc = f.a.request("scopes", { frameId: 0 });
+  f.feed({ event: "values", id: 1, frame: 0, scopes: [
+    { name: "variables", values: [{ name: "hp", type: "int", value: "3" }] },
+    { name: "this", values: [{ name: "state", type: "Mood", value: "Calm" }, { name: "hp", type: "int", value: "10" }, { name: "rage", type: "int", value: "1" }] },
+    { name: "top", values: [] }] });
+  await sc;
+  assert.equal((await f.a.request("evaluate", { expression: "self.hp" })).result, "10", "the field, not the method's value called hp");
+  assert.equal((await f.a.request("evaluate", { expression: "this.hp" })).result, "10", "this. still works");
+  assert.equal((await f.a.request("evaluate", { expression: "hp" })).result, "3", "hp alone is the method's value, as in Veer");
+  const self = await f.a.request("evaluate", { expression: "self" });
+  assert.equal(self.result, "Goblin { hp: 10, rage: 1 }");
+  assert.equal(self.type, "Goblin");
+  assert.deepEqual((await vars(f.a, self.variablesReference)).map((v) => v.name), ["state", "hp", "rage"]);
+  assert.equal((await f.a.request("evaluate", { expression: " self " })).result, "Goblin { hp: 10, rage: 1 }");
+  await assert.rejects(f.a.request("evaluate", { expression: "self.mana" }), /There's no mana here/);
+});
+
+test("veer debug: self outside a module's own code says so", async () => {
+  const f = fake();
+  f.feed(READY, PAUSED);
+  const sc = f.a.request("scopes", { frameId: 1 });
+  f.feed({ event: "values", id: 1, frame: 1, scopes: [{ name: "variables", values: [] }, { name: "top", values: [{ name: "g", type: "Goblin", value: "Goblin { hp: 10 }", ref: 2, count: 1 }] }] });
+  await sc;
+  await assert.rejects(f.a.request("evaluate", { expression: "self" }), /There's no self here: the code paused isn't a module's own code/);
+  await assert.rejects(f.a.request("evaluate", { expression: "self.hp" }), /There's no self here/);
+});
+
 test("veer debug: static fields (Veer 0.17) are in top as Goblin.count, and found by that name or by count alone in Goblin's code", async () => {
   const f = fake();
   f.feed(READY, PAUSED);
@@ -516,4 +546,18 @@ test("with veer: a program with mistakes shows them like Run, and nothing runs",
     assert.equal((await s.next("exited")).exitCode, 1);
     assert.match(await s.allOutput(), /^bad\.vr, line 1: .*\nNothing was run\.\n$/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("with veer: paused in Goblin.hit, self.hp and self are looked up in the module's own values", { skip, timeout: 60000 }, async () => {
+  const s = real(FIX, "main.vr");
+  await s.launch({ "enemies.vr": [4] });
+  assert.equal((await s.next("stopped")).reason, "breakpoint");
+  await s.a.request("stackTrace", { threadId: 1 });
+  await s.a.request("scopes", { frameId: 0 });
+  assert.equal((await s.a.request("evaluate", { expression: "self.hp", frameId: 0 })).result, "3");
+  const self = await s.a.request("evaluate", { expression: "self", frameId: 0 });
+  assert.match(self.result, /^Goblin \{ .*hp: 3.* \}$/);
+  assert.ok(self.variablesReference > 0);
+  await s.a.request("continue", { threadId: 1 });
+  assert.match(await s.allOutput(), /done 100000/);
 });

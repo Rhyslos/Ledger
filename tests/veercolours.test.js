@@ -339,3 +339,16 @@ test("Veer's colours are set for light and dark, and .vr files get the Vr icon",
   // The icon in the explorer and the one in the app's assets are the same picture.
   assert.equal(readFileSync(new URL("../public/fileicons/veer.svg", import.meta.url), "utf8"), readFileSync(new URL("../src/assets/veer-vr.svg", import.meta.url), "utf8"));
 });
+
+test("self (Veer 0.21) is coloured as a value, like nothing and true, wherever it's written", () => {
+  assert.ok(VEER_VALUES.split(" ").includes("self"));
+  const c = colours("module Goblin {\n    method setHp(int hp) {\n        self.hp: hp;\n        World.foes.add(self);\n        link self.Hurt: groan;\n        is self like Wizard? then { destroy self; }\n    }\n}");
+  for (let i = 0; i < 5; i++) assert.equal(of(c, "self", i), "veerValue", `self number ${i + 1}`);
+  assert.equal(of(c, "nothing"), undefined);
+  assert.equal(of(colours("nothing"), "nothing"), "veerValue", "the same colour as nothing");
+  // What follows its dot is a field (plain) or, in a link, an event (as link front.Opened's is).
+  assert.equal(of(c, "hp", 1), "veerPlain");
+  assert.equal(of(c, "Hurt"), "veerClass");
+  // A field someone else calls self is still a word after a dot: other.self isn't Veer's self.
+  assert.equal(of(colours("other.self"), "self"), "veerPlain");
+});

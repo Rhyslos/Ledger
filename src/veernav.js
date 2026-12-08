@@ -13,7 +13,7 @@ import { veerRel, veerVersion, compareVersions, setVeerSmart } from "./veer.js";
 import {
   VEER_SMART_FROM, VEER_UPDATE, parseVeerInfo, isOldVeerAnswer, unitCol, letterCol, nameAt, placesOf, usedElsewhere,
   definitionMarkdown, toolMarkdown, resolveChain, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
-  describe, parseFormatMistakes, kindSuggestions,
+  describe, parseFormatMistakes, kindSuggestions, selfMarkdown, moduleAt, typedMistakes,
 } from "./veerinfo.js";
 
 const PAUSE = 400; // after typing stops, ms
@@ -86,6 +86,7 @@ export function initVeerNav(app, formatters) {
       const entry = { doc, info, root, main, rel };
       // A newer text may have been asked about meanwhile; keep the newest.
       if (S.bufs.get(path)?.state.doc === doc || !cache.has(path)) cache.set(path, entry);
+      showTyped(path, entry);
       return entry;
     })().finally(() => { if (running.get(path)?.promise === promise) running.delete(path); });
     running.set(path, { doc, promise });
@@ -103,9 +104,37 @@ export function initVeerNav(app, formatters) {
   }
   app.bufListeners.push((path, b) => { if (isVeer(b)) schedule(path); });
   app.activeHooks.push((key) => { if (isVeer(S.bufs.get(key)) && !cache.has(key)) schedule(key, 50); });
+  // ---------- mistakes while typing ----------
+  // veer info's answer carries the program's mistakes, as `veer check` finds them, so once typing
+  // pauses they replace what the last check found for this file (Problems and the squiggles). Only
+  // an answer about the text as it still is gets shown: one about a half-typed line that's been
+  // typed on since is dropped, and when Veer gives no answer the last one stays. A saved file is
+  // the check's (it runs on every save) unless something typed is still showing, as after typing
+  // and then undoing back to the saved text.
+  const typedShown = new Set();
+  function showTyped(path, entry) {
+    if (app.settings?.veerTyping === false || !app.veerShowTyped) return;
+    const b = S.bufs.get(path);
+    if (!isVeer(b) || b.state.doc !== entry.doc || (!b.dirty && !typedShown.has(path))) return;
+    // An empty file isn't a mistake yet ("every file ends with end"), as on save.
+    const list = entry.doc.toString().trim() ? typedMistakes(entry.info) : [];
+    if (!list) return;
+    app.veerShowTyped(path, entry.root, list);
+    if (b.dirty) typedShown.add(path); else typedShown.delete(path);
+  }
+  app.settingHooks?.push?.((key) => {
+    if (key !== "veerTyping") return;
+    if (app.settings?.veerTyping === false) {
+      // Back to on-save only: what the files on disk hold, checked again.
+      for (const p of typedShown) app.veerCheck?.(p);
+      typedShown.clear();
+    } else for (const [p, b] of S.bufs) if (isVeer(b) && b.dirty) { cache.delete(p); schedule(p, 0); }
+  });
+
   // Other files changed on disk: what imports them may mean something else now.
   app.saveHooks.push((path, b) => {
     if (!isVeer(b)) return;
+    typedShown.delete(path);
     app.setProblems(FORMAT_SOURCE, new Map()); // the check on save speaks for the file now
     for (const p of cache.keys()) if (p !== path) cache.delete(p);
   });
@@ -141,10 +170,17 @@ export function initVeerNav(app, formatters) {
     const b = S.bufs.get(path);
     const entry = await infoFor(path);
     if (!entry) { if (say) app.toast(`Veer couldn't read ${base(path)}. Is veer.exe in Settings › Veer the right one?`, 6000); return null; }
-    const { line, col } = where(entry.doc, pos ?? (app.view.state === b.state ? app.view.state.selection.main.head : b.state.selection.main.head));
-    return { entry, hit: nameAt(entry.info, entry.rel, line, col), line, col };
+    const at = pos ?? (app.view.state === b.state ? app.view.state.selection.main.head : b.state.selection.main.head);
+    const { line, col } = where(entry.doc, at);
+    return { entry, hit: nameAt(entry.info, entry.rel, line, col), line, col, pos: at };
   }
+  /** Whether the word at `pos` is Veer's `self` (Veer 0.21), not a field after a dot that happens to be called so. */
+  const isSelfAt = (doc, pos) => {
+    const w = wordRange(doc, pos);
+    return !!w && doc.sliceString(w.from, w.to) === "self" && doc.sliceString(w.from - 1, w.from) !== ".";
+  };
   const notAName = (entry, path, pos) => {
+    if (isSelfAt(entry.doc, pos)) return "`self` is one of Veer's own words, the module whose code is running, not a name your program defines, so it can't be renamed. F12 on it goes to that module.";
     const tool = toolHere(entry, path, pos);
     return tool ? `\`${tool.name}\` is one of Veer's own tools, so there's no definition of it in your files. Hover it (or press Ctrl K) to see what it does.`
       : "Put the cursor on a name your program defines (a variable, a method, a module, a field…).";
@@ -154,8 +190,10 @@ export function initVeerNav(app, formatters) {
   async function definition(path, pos) {
     const r = await hitAt(path, pos, true);
     if (!r) return;
-    if (!r.hit) { app.toast(notAName(r.entry, path, pos).replace(/`/g, ""), 5000); return; }
-    const d = r.hit.def, file = abs(r.entry, d.file);
+    // F12 on `self` goes to the module it is.
+    const self = !r.hit && isSelfAt(r.entry.doc, r.pos) ? moduleAt(r.entry.info, r.entry.rel, r.line) : null;
+    if (!r.hit && !self) { app.toast(notAName(r.entry, path, r.pos).replace(/`/g, ""), 5000); return; }
+    const d = r.hit?.def ?? self, file = abs(r.entry, d.file);
     const lines = await linesOf(file);
     await app.openFile(file, rangeOf(lines, { line: d.line, column: d.column, length: 0 }).start);
   }
@@ -170,7 +208,7 @@ export function initVeerNav(app, formatters) {
   async function references(path, pos) {
     const r = await hitAt(path, pos, true);
     if (!r) return;
-    if (!r.hit) { app.toast(notAName(r.entry, path, pos).replace(/`/g, ""), 5000); return; }
+    if (!r.hit) { app.toast(notAName(r.entry, path, r.pos).replace(/`/g, ""), 5000); return; }
     const d = r.hit.def;
     const { places } = await everyPlace(r.entry, path, d);
     const locs = [];
@@ -187,7 +225,7 @@ export function initVeerNav(app, formatters) {
     if (!b || b.ro) return;
     let r = await hitAt(path, pos, true);
     if (!r) return;
-    if (!r.hit) { app.toast(notAName(r.entry, path, pos).replace(/`/g, ""), 5000); return; }
+    if (!r.hit) { app.toast(notAName(r.entry, path, r.pos).replace(/`/g, ""), 5000); return; }
     const old = r.hit.def;
     const to = (await app.promptText(`Rename ${describe(old)} everywhere`, old.name))?.trim();
     if (!to || to === old.name) return;
@@ -268,6 +306,7 @@ export function initVeerNav(app, formatters) {
     const { line, col } = where(entry.doc, pos);
     const hit = nameAt(entry.info, entry.rel, line, col);
     if (hit) return definitionMarkdown(entry.info, hit.def);
+    if (isSelfAt(entry.doc, pos)) return selfMarkdown(entry.info, entry.rel, line);
     const tool = toolHere(entry, path, pos);
     return tool ? toolMarkdown(tool) : "";
   }
