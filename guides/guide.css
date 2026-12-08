@@ -30,8 +30,8 @@
   --code-bg: #fbfbfa;
   --lust-red: #d9433b; --lust-flow: #b8635c; --lust-value: #8a6a2b; --lust-comment: #3f7f3f; --lust-type: #6f8a69;
   --lust-punct: #9d9d99; --lust-state: #1f8a78; --lust-class: #3566a8; --lust-object: #b35a1f;
-  --veer-struct: #17864f; --veer-flow: #3f9473; --veer-value: #1f6f9a; --veer-comment: #6d8796; --veer-type: #2f7fa8;
-  --veer-state: #2563b8; --veer-class: #1a7f86; --veer-punct: #9d9d99;
+  --veer-struct: #2f7a3e; --veer-flow: #3f9473; --veer-value: #8a6a2b; --veer-comment: #3f7f3f; --veer-type: #d9433b;
+  --veer-state: #d9433b; --veer-class: #1a7f86; --veer-punct: #9d9d99;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -63,8 +63,8 @@
     --code-bg: #1e1e1e;
     --lust-red: #ff5f56; --lust-flow: #f0a39e; --lust-value: #d7ba7d; --lust-comment: #6a9955; --lust-type: #a1b59c;
     --lust-punct: #7c7f83; --lust-state: #4fc4ab; --lust-class: #7fa9dc; --lust-object: #e8935a;
-    --veer-struct: #4fd18a; --veer-flow: #8fd9b6; --veer-value: #74c3ea; --veer-comment: #7f9aa8; --veer-type: #7fb8dc;
-    --veer-state: #7aa9ff; --veer-class: #5cc8cc; --veer-punct: #7c7f83;
+    --veer-struct: #7fc98a; --veer-flow: #8fd9b6; --veer-value: #d7ba7d; --veer-comment: #6a9955; --veer-type: #ff5f56;
+    --veer-state: #ff5f56; --veer-class: #5cc8cc; --veer-punct: #7c7f83;
     color-scheme: dark;
   }
 }
@@ -96,8 +96,8 @@
   --code-bg: #1e1e1e;
   --lust-red: #ff5f56; --lust-flow: #f0a39e; --lust-value: #d7ba7d; --lust-comment: #6a9955; --lust-type: #a1b59c;
   --lust-punct: #7c7f83; --lust-state: #4fc4ab; --lust-class: #7fa9dc; --lust-object: #e8935a;
-  --veer-struct: #4fd18a; --veer-flow: #8fd9b6; --veer-value: #74c3ea; --veer-comment: #7f9aa8; --veer-type: #7fb8dc;
-  --veer-state: #7aa9ff; --veer-class: #5cc8cc; --veer-punct: #7c7f83;
+  --veer-struct: #7fc98a; --veer-flow: #8fd9b6; --veer-value: #d7ba7d; --veer-comment: #6a9955; --veer-type: #ff5f56;
+  --veer-state: #ff5f56; --veer-class: #5cc8cc; --veer-punct: #7c7f83;
   color-scheme: dark;
 }
 /* The Veer guide takes Veer's green as its accent. */
