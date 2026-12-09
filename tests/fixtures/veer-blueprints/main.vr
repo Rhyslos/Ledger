@@ -39,7 +39,7 @@ module Entity {
         string error: "none";
     }
 
-    method K get(Kind(Component) K) {
+    method K get(Blueprint(Component) K) {
         loop (Component part in parts) {
             is part like K? then {
                 return part;
@@ -48,7 +48,7 @@ module Entity {
         return nothing;
     }
 
-    method bool has(Kind(Component) K) {
+    method bool has(Blueprint(Component) K) {
         return get(K) != nothing;
     }
 }
@@ -56,6 +56,6 @@ module Entity {
 Entity other: new Entity;
 other.parts.add(new Health);
 Health h: other.get(Health);
-Kind(Component) k: Mana;
+Blueprint(Component) k: Mana;
 print(h.hp, other.has(Mana), k, other.first, other.error);
 end

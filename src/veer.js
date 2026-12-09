@@ -22,15 +22,16 @@ export const VEER_STRUCTURE = `module assembly data attach state method has new 
   link unlink async tween destroy test export import from all strict end single private static base ability can group`;
 // Questions, loops, jumps, and waiting: the words that steer which code runs, and when (quit ends it).
 export const VEER_FLOW = "is then or either check when loop stop skip return quit not in by try error assert wait await after every over ease first";
-// Kind (Veer 0.20) is a module's name as a value: Kind(Component) K.
-export const VEER_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task Kind";
+// Blueprint (Veer 0.24; called Kind from 0.20 to 0.23) is a module's name as a value:
+// Blueprint(Component) K. Since 0.24 `Kind` is a plain name again, so it isn't one of Veer's words here.
+export const VEER_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task Blueprint";
 // self (Veer 0.21) is a value too: the module whose code is running, so it's coloured as one.
 export const VEER_VALUES = "true false nothing delta dt self";
 // Veer's own modules, used by name: Maths.sqrt(16), Random.int(1, 6), Save.read("slot1"), Ease.Out.
 export const VEER_MODULES = "Maths Random Save Ease";
 
 // Since Veer 0.20 these words have a job in only one place, and are names everywhere else
-// (`int first: 1;`, `string error: "";`, `method bool has(Kind K)`), as `veer info` lists them under
+// (`int first: 1;`, `string error: "";`, `method bool has(Blueprint K)`), as `veer info` lists them under
 // words.inPlace. They're coloured as Veer's words only where they do their job (inPlace below).
 export const VEER_IN_PLACE = "from by over ease then when error all first strict can group has";
 const IN_PLACE = set(VEER_IN_PLACE);
@@ -288,8 +289,9 @@ const veerWords = completeFromList([
 let smart = null;
 /**
  * `hook.dot(ctx, match)` gives suggestions after a dot (or null); `hook.names(ctx)` the names in
- * reach; `hook.kinds(ctx, match)` (optional) the modules that fit when `match` is a call whose
- * first value is a kind (`other.get(`).
+ * reach; `hook.blueprints(ctx, match)` (optional) the modules that fit when `match` is a call whose
+ * first value is a blueprint (`other.get(`); `hook.made(ctx)` (optional) what can follow `new `:
+ * the modules that can be made, and the blueprints in reach (Veer 0.23).
  */
 export const setVeerSmart = (hook) => { smart = hook; };
 const KIND_TYPE = { field: "property", method: "method", event: "event", kept: "property", option: "enum", value: "property", variable: "variable", parameter: "variable", module: "class", assembly: "class", ability: "interface", data: "class", state: "enum" };
@@ -318,28 +320,33 @@ export async function veerComplete(ctx) {
     const dot = lib.text.indexOf(".");
     return { from: lib.from + dot + 1, options: LIB_OPTIONS[lib.text.slice(0, dot)], validFor: /^\w*$/ };
   }
-  // Straight after `other.get(`, when get's first value is a kind (Veer 0.20): the modules that fit.
-  const call = smart?.kinds && !dot ? ctx.matchBefore(/\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\(\s*\w*$/) : null;
-  let kinds = call ? await smart.kinds(ctx, call).catch(() => null) : null;
+  // Straight after `other.get(`, when get's first value is a blueprint (Veer 0.20): the modules that fit.
+  const call = smart?.blueprints && !dot ? ctx.matchBefore(/\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\(\s*\w*$/) : null;
+  let upFront = call ? await smart.blueprints(ctx, call).catch(() => null) : null;
+  if (ctx.aborted) return null;
+  // After `new ` (not `x.new`): the modules that can be made, and from Veer 0.23 the blueprints in
+  // reach (`new b`, `new pool[…]`).
+  const made = !upFront?.length && !dot && smart?.made ? ctx.matchBefore(/(?:^|[^\w.])new\s+\w*$/) : null;
+  if (made) upFront = await smart.made(ctx).catch(() => null);
   if (ctx.aborted) return null;
   // Veer 0.22: a module as an array's key (`loot[`, `loot.get(`, `loot.has(key: `), and the module a
   // save is put back into (`Save.read("game", `). Their values in reach come first.
-  if (!kinds?.length && !dot && smart?.keys) {
+  if (!upFront?.length && !dot && smart?.keys) {
     const key = ctx.matchBefore(/\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:\[|\.get\(|\.(?:has|remove)\(\s*key:)\s*\w*$/);
-    if (key) kinds = await smart.keys(ctx, key).catch(() => null);
+    if (key) upFront = await smart.keys(ctx, key).catch(() => null);
     if (ctx.aborted) return null;
   }
-  const into = !kinds?.length && !dot && smart?.saveInto ? ctx.matchBefore(/\bSave\.read\(\s*"(?:[^"\\]|\\.)*"\s*,\s*\w*$/) : null;
-  if (into) kinds = await smart.saveInto(ctx).catch(() => null);
+  const into = !upFront?.length && !dot && smart?.saveInto ? ctx.matchBefore(/\bSave\.read\(\s*"(?:[^"\\]|\\.)*"\s*,\s*\w*$/) : null;
+  if (into) upFront = await smart.saveInto(ctx).catch(() => null);
   if (ctx.aborted) return null;
   const words = veerWords(ctx);
   const names = smart && words && !dot ? await smart.names(ctx).catch(() => null) : null;
   if (ctx.aborted) return null;
-  if (kinds?.length) {
+  if (upFront?.length) {
     const typed = /\w*$/.exec(ctx.matchBefore(/\w*$/)?.text ?? "")[0];
-    const have = new Set(kinds.map((k) => k.label));
+    const have = new Set(upFront.map((k) => k.label));
     const rest = words ? words.options.filter((o) => !have.has(o.label)) : [];
-    return { from: ctx.pos - typed.length, options: [...smartOptions(kinds, 20), ...rest, ...smartOptions((names ?? []).filter((n) => !have.has(n.label)), 5)], validFor: /^\w*$/ };
+    return { from: ctx.pos - typed.length, options: [...smartOptions(upFront, 20), ...rest, ...smartOptions((names ?? []).filter((n) => !have.has(n.label)), 5)], validFor: /^\w*$/ };
   }
   if (!names?.length) return words;
   const have = new Set(words.options.map((o) => o.label));

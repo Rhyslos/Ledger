@@ -38,7 +38,9 @@ test("Veer's word lists hold the rulebook's words, each in one list", () => {
   const all = [VEER_STRUCTURE, VEER_FLOW, VEER_TYPES, VEER_VALUES, VEER_MODULES].flatMap((s) => s.split(/\s+/).filter(Boolean));
   for (const w of ["module", "assembly", "data", "attach", "state", "method", "has", "new", "lock", "like", "update", "enter", "exit", "event", "send", "link", "unlink", "async", "await", "wait", "after", "every", "tween", "over", "ease", "destroy", "try", "error", "assert", "test", "export", "import", "from", "all", "either", "is", "then", "or", "check", "when", "loop", "stop", "skip", "return", "not", "in", "by", "end", "init", "quit", "strict", "single", "private", "static", "base", "ability", "can", "group", "first"])
     assert.ok(all.includes(w), w);
-  for (const w of ["int", "bigInt", "float", "bool", "string", "Array", "Vector2", "Vector3", "Rotation", "Colour", "Color", "key", "Grid", "Timer", "Cooldown", "Task", "Kind"]) assert.ok(VEER_TYPES.split(" ").includes(w), w);
+  for (const w of ["int", "bigInt", "float", "bool", "string", "Array", "Vector2", "Vector3", "Rotation", "Colour", "Color", "key", "Grid", "Timer", "Cooldown", "Task", "Blueprint"]) assert.ok(VEER_TYPES.split(" ").includes(w), w);
+  // Veer 0.24 renamed Kind to Blueprint, and Kind is a plain name again.
+  assert.ok(!all.includes("Kind"));
   for (const w of ["true", "false", "nothing", "delta", "dt"]) assert.ok(VEER_VALUES.split(" ").includes(w), w);
   for (const w of ["Maths", "Random", "Save", "Ease"]) assert.ok(VEER_MODULES.split(" ").includes(w), w);
   assert.equal(new Set(all).size, all.length, "no word is in two lists");
@@ -134,7 +136,7 @@ test("Veer 0.20's freed words are names outside their place, and Veer's words in
     "        group \"Movement\";",
     "        int group: 2;",
     "    }",
-    "    method bool has(Kind(Component) K) { }",
+    "    method bool has(Blueprint(Component) K) { }",
     "}",
     "check m { when Calm { } }",
     "int when: 3;",
@@ -159,9 +161,28 @@ test("Veer 0.20's freed words are names outside their place, and Veer's words in
   assert.deepEqual(nth("when"), ["veerFlow", "veerPlain"]);
   assert.equal(of(c, "Calm"), "veerState", "when Calm still names an option");
   assert.equal(of(c, "Component"), "veerClass", "can Component: the ability's name");
-  assert.equal(of(c, "Kind"), "veerType");
+  assert.equal(of(c, "Blueprint"), "veerType");
   assert.equal(of(c, "K"), "veerClass");
   assert.equal(of(c, "3"), "veerValue", "int when: 3 doesn't think 3 is an option");
+});
+
+test("Veer 0.24: Blueprint is a type, Kind a plain name of the program's own", () => {
+  const c = colours("state Kind = [Fire, Ice];\nKind k: Kind.Fire;\nArray(Blueprint(Card)) pool: [Undead, LichKing];\nCard c: new pool[0];\nCard top: new (pool.first());\nend");
+  const all = (w) => c.filter(([t]) => t === w).map(([, s]) => s);
+  assert.deepEqual(all("Kind"), ["veerState", "veerClass", "veerClass"], "a state called Kind, then its name as a type and before its option");
+  assert.equal(of(c, "Fire"), "veerState");
+  assert.equal(of(c, "Blueprint"), "veerType");
+  assert.deepEqual(all("new"), ["veerStruct", "veerStruct"]);
+});
+
+test("Veer 0.23's short re-given fields: the name plain, its value and hints as any field's", () => {
+  const c = colours("module LichKing like Card {\n    has { cost: 7 (5..10); attack: 5; }\n}");
+  assert.equal(of(c, "LichKing"), "veerClass");
+  assert.equal(of(c, "Card"), "veerClass");
+  assert.equal(of(c, "has"), "veerStruct");
+  assert.equal(of(c, "cost"), "veerPlain");
+  assert.equal(of(c, "attack"), "veerPlain");
+  assert.equal(of(c, "7"), "veerValue");
 });
 
 test("Veer 0.20's field hints: a range and a tip after the value", () => {

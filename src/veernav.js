@@ -13,8 +13,8 @@ import { veerRel, veerVersion, compareVersions, setVeerSmart } from "./veer.js";
 import {
   VEER_SMART_FROM, VEER_UPDATE, parseVeerInfo, isOldVeerAnswer, unitCol, letterCol, nameAt, placesOf, usedElsewhere,
   definitionMarkdown, toolMarkdown, resolveChain, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
-  describe, parseFormatMistakes, kindSuggestions, selfMarkdown, moduleAt, typedMistakes, loopKeyNote, keyMarkdown,
-  keySuggestions, saveIntoSuggestions,
+  describe, parseFormatMistakes, blueprintSuggestions, selfMarkdown, moduleAt, typedMistakes, loopKeyNote, keyMarkdown,
+  keySuggestions, saveIntoSuggestions, newSuggestions, regivenAt, regivenMarkdown,
 } from "./veerinfo.js";
 
 const PAUSE = 400; // after typing stops, ms
@@ -314,6 +314,12 @@ export function initVeerNav(app, formatters) {
     if (hit) {
       // A loop's key named by its module (Veer 0.22): loop (Goblin g, int n in loot).
       const d = hit.def, own = d.file === entry.rel && d.line <= entry.doc.lines;
+      // A field given a new starting value written short (Veer 0.23): `cost: 7;` in LichKing's has.
+      if (!hit.isDefinition && d.kind === "field") {
+        const at = entry.doc.line(hit.spot.line);
+        const found = regivenAt(entry.info, entry.rel, hit.spot.line, d, entry.doc.sliceString(0, at.from + unitCol(at.text, hit.spot.column)));
+        if (found) return regivenMarkdown(entry.info, d, found);
+      }
       const note = own ? loopKeyNote(entry.info, d, entry.doc.line(d.line).text) : "";
       return definitionMarkdown(entry.info, d) + (note ? "\n\n" + note : "");
     }
@@ -350,7 +356,7 @@ export function initVeerNav(app, formatters) {
       const fresh = entry.doc === ctx.state.doc ? first : null;
       return dotSuggestions(resolveChain(entry.info, entry.rel, line.number, chainText.split("."), fresh));
     },
-    async kinds(ctx, match) {
+    async blueprints(ctx, match) {
       const path = pathOfState(ctx.state);
       if (!path || (await veerSupport()) !== "ok") return null;
       const entry = await quickInfo(path);
@@ -359,7 +365,14 @@ export function initVeerNav(app, formatters) {
       const name = head.pop();
       const line = ctx.state.doc.lineAt(match.from);
       const first = entry.doc === ctx.state.doc && head.length ? { line: line.number, column: letterCol(line.text, match.from - line.from) } : null;
-      return kindSuggestions(entry.info, entry.rel, line.number, head, name, first);
+      return blueprintSuggestions(entry.info, entry.rel, line.number, head, name, first);
+    },
+    async made(ctx) {
+      const path = pathOfState(ctx.state);
+      if (!path || (await veerSupport()) !== "ok") return null;
+      const entry = await quickInfo(path);
+      if (!entry) return null;
+      return newSuggestions(entry.info, entry.rel, ctx.state.doc.lineAt(ctx.pos).number);
     },
     async keys(ctx, match) {
       const path = pathOfState(ctx.state);

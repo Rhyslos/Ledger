@@ -1,0 +1,940 @@
+{
+ "format": 1,
+ "veer": "0.24.0",
+ "file": "main.vr",
+ "files": [
+  "main.vr"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Card",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 2,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "cost",
+     "kind": "field",
+     "type": "int",
+     "definition": 1,
+     "from": "Card"
+    },
+    {
+     "name": "attack",
+     "kind": "field",
+     "type": "int",
+     "definition": 2,
+     "from": "Card"
+    },
+    {
+     "name": "secret",
+     "kind": "field",
+     "type": "int",
+     "definition": 3,
+     "from": "Card",
+     "private": true
+    },
+    {
+     "name": "name",
+     "kind": "method",
+     "type": "method string()",
+     "definition": 4,
+     "from": "Card"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "name": "cost",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 5,
+   "column": 13,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.vr",
+    "from": 2,
+    "to": 13
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 1
+   },
+   "range": [
+    0,
+    10
+   ],
+   "tip": "What it costs to play",
+   "group": "Numbers"
+  },
+  {
+   "id": 2,
+   "name": "attack",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 6,
+   "column": 13,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.vr",
+    "from": 2,
+    "to": 13
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 1
+   },
+   "group": "Numbers"
+  },
+  {
+   "id": 3,
+   "name": "secret",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 7,
+   "column": 21,
+   "endColumn": 27,
+   "visible": {
+    "file": "main.vr",
+    "from": 2,
+    "to": 13
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 4
+   },
+   "group": "Numbers",
+   "private": true
+  },
+  {
+   "id": 4,
+   "name": "name",
+   "kind": "method",
+   "type": "method string()",
+   "file": "main.vr",
+   "line": 10,
+   "column": 19,
+   "endColumn": 23,
+   "visible": {
+    "file": "main.vr",
+    "from": 2,
+    "to": 13
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 5,
+   "name": "Undead",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 15,
+   "column": 8,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "cost",
+     "kind": "field",
+     "type": "int",
+     "definition": 1,
+     "from": "Card",
+     "start": {
+      "kind": "int",
+      "value": 2
+     },
+     "startIn": "Undead",
+     "range": [
+      0,
+      10
+     ],
+     "tip": "What it costs to play",
+     "group": "Numbers"
+    },
+    {
+     "name": "attack",
+     "kind": "field",
+     "type": "int",
+     "definition": 2,
+     "from": "Card"
+    },
+    {
+     "name": "secret",
+     "kind": "field",
+     "type": "int",
+     "definition": 3,
+     "from": "Card",
+     "private": true,
+     "start": {
+      "kind": "int",
+      "value": 9
+     },
+     "startIn": "Undead",
+     "group": "Numbers"
+    },
+    {
+     "name": "name",
+     "kind": "method",
+     "type": "method string()",
+     "definition": 4,
+     "from": "Card"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "LichKing",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 22,
+   "column": 8,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "name",
+     "kind": "method",
+     "type": "method string()",
+     "definition": 7,
+     "from": "LichKing"
+    },
+    {
+     "name": "cost",
+     "kind": "field",
+     "type": "int",
+     "definition": 1,
+     "from": "Card",
+     "start": {
+      "kind": "int",
+      "value": 7
+     },
+     "startIn": "LichKing",
+     "range": [
+      5,
+      10
+     ],
+     "tip": "What it costs to play",
+     "group": "Numbers"
+    },
+    {
+     "name": "attack",
+     "kind": "field",
+     "type": "int",
+     "definition": 2,
+     "from": "Card",
+     "start": {
+      "kind": "int",
+      "value": 5
+     },
+     "startIn": "LichKing",
+     "group": "Numbers"
+    },
+    {
+     "name": "secret",
+     "kind": "field",
+     "type": "int",
+     "definition": 3,
+     "from": "Card",
+     "private": true,
+     "start": {
+      "kind": "int",
+      "value": 9
+     },
+     "startIn": "Undead",
+     "group": "Numbers"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "name",
+   "kind": "method",
+   "type": "method string()",
+   "file": "main.vr",
+   "line": 28,
+   "column": 19,
+   "endColumn": 23,
+   "visible": {
+    "file": "main.vr",
+    "from": 22,
+    "to": 31
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 8,
+   "name": "Deck",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 33,
+   "column": 15,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "single": true,
+   "members": [
+    {
+     "name": "pool",
+     "kind": "field",
+     "type": "Array(Blueprint(Card))",
+     "definition": 9,
+     "from": "Deck"
+    },
+    {
+     "name": "make",
+     "kind": "method",
+     "type": "method K(Blueprint(Card) K)",
+     "definition": 10,
+     "from": "Deck"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "name": "pool",
+   "kind": "field",
+   "type": "Array(Blueprint(Card))",
+   "file": "main.vr",
+   "line": 35,
+   "column": 32,
+   "endColumn": 36,
+   "visible": {
+    "file": "main.vr",
+    "from": 33,
+    "to": 41
+   },
+   "inside": 8,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 10,
+   "name": "make",
+   "kind": "method",
+   "type": "method K(Blueprint(Card) K)",
+   "file": "main.vr",
+   "line": 38,
+   "column": 14,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 33,
+    "to": 41
+   },
+   "inside": 8,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 11,
+   "name": "K",
+   "kind": "parameter",
+   "type": "Blueprint(Card)",
+   "file": "main.vr",
+   "line": 38,
+   "column": 35,
+   "endColumn": 36,
+   "visible": {
+    "file": "main.vr",
+    "from": 38,
+    "to": 40
+   },
+   "inside": 10,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 12,
+   "name": "b",
+   "kind": "variable",
+   "type": "Blueprint(Card)",
+   "file": "main.vr",
+   "line": 43,
+   "column": 17,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 13,
+   "name": "c",
+   "kind": "variable",
+   "type": "Card",
+   "file": "main.vr",
+   "line": 44,
+   "column": 6,
+   "endColumn": 7,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 14,
+   "name": "pool",
+   "kind": "variable",
+   "type": "Array(Blueprint(Card))",
+   "file": "main.vr",
+   "line": 45,
+   "column": 24,
+   "endColumn": 28,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 15,
+   "name": "one",
+   "kind": "variable",
+   "type": "Card",
+   "file": "main.vr",
+   "line": 46,
+   "column": 6,
+   "endColumn": 9,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 16,
+   "name": "top",
+   "kind": "variable",
+   "type": "Card",
+   "file": "main.vr",
+   "line": 47,
+   "column": 6,
+   "endColumn": 9,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 17,
+   "name": "lich",
+   "kind": "variable",
+   "type": "LichKing",
+   "file": "main.vr",
+   "line": 48,
+   "column": 10,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  }
+ ],
+ "uses": [
+  {
+   "file": "main.vr",
+   "line": 15,
+   "column": 20,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 17,
+   "column": 9,
+   "length": 4,
+   "definition": 1
+  },
+  {
+   "file": "main.vr",
+   "line": 18,
+   "column": 9,
+   "length": 6,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 22,
+   "column": 22,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.vr",
+   "line": 24,
+   "column": 9,
+   "length": 4,
+   "definition": 1
+  },
+  {
+   "file": "main.vr",
+   "line": 25,
+   "column": 9,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 35,
+   "column": 25,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 35,
+   "column": 39,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.vr",
+   "line": 35,
+   "column": 47,
+   "length": 8,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 38,
+   "column": 12,
+   "length": 1,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 38,
+   "column": 29,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 39,
+   "column": 20,
+   "length": 1,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 43,
+   "column": 11,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 43,
+   "column": 20,
+   "length": 8,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 44,
+   "column": 1,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 44,
+   "column": 13,
+   "length": 1,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 45,
+   "column": 17,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 45,
+   "column": 30,
+   "length": 4,
+   "definition": 8
+  },
+  {
+   "file": "main.vr",
+   "line": 45,
+   "column": 35,
+   "length": 4,
+   "definition": 9
+  },
+  {
+   "file": "main.vr",
+   "line": 46,
+   "column": 1,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 46,
+   "column": 15,
+   "length": 4,
+   "definition": 14
+  },
+  {
+   "file": "main.vr",
+   "line": 46,
+   "column": 25,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 47,
+   "column": 1,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 47,
+   "column": 16,
+   "length": 4,
+   "definition": 8
+  },
+  {
+   "file": "main.vr",
+   "line": 47,
+   "column": 21,
+   "length": 4,
+   "definition": 9
+  },
+  {
+   "file": "main.vr",
+   "line": 48,
+   "column": 1,
+   "length": 8,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 48,
+   "column": 16,
+   "length": 4,
+   "definition": 8
+  },
+  {
+   "file": "main.vr",
+   "line": 48,
+   "column": 21,
+   "length": 4,
+   "definition": 10
+  },
+  {
+   "file": "main.vr",
+   "line": 48,
+   "column": 26,
+   "length": 8,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 49,
+   "column": 4,
+   "length": 1,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 49,
+   "column": 11,
+   "length": 8,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 50,
+   "column": 11,
+   "length": 1,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 50,
+   "column": 13,
+   "length": 4,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 50,
+   "column": 21,
+   "length": 1,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 50,
+   "column": 23,
+   "length": 4,
+   "definition": 1
+  },
+  {
+   "file": "main.vr",
+   "line": 50,
+   "column": 29,
+   "length": 1,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 50,
+   "column": 31,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 7,
+   "length": 3,
+   "definition": 15
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 11,
+   "length": 4,
+   "definition": 1
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 17,
+   "length": 3,
+   "definition": 15
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 21,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 29,
+   "length": 3,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 33,
+   "length": 4,
+   "definition": 1
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 39,
+   "length": 4,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 44,
+   "length": 4,
+   "definition": 1
+  }
+ ],
+ "links": [],
+ "mistakes": [],
+ "tools": [
+  {
+   "type": "Array",
+   "name": "count",
+   "signature": "method int count(method bool(T item) rule)",
+   "help": "how many items (with a rule: how many it says yes to)",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "first",
+   "signature": "method T first(method bool(T item) rule)",
+   "help": "the first item (with a rule: the first it says yes to), or nothing",
+   "box": false
+  }
+ ],
+ "words": {
+  "kept": [
+   "int",
+   "bigInt",
+   "float",
+   "bool",
+   "string",
+   "Array",
+   "key",
+   "Timer",
+   "Cooldown",
+   "Task",
+   "Grid",
+   "Vector2",
+   "Vector3",
+   "Rotation",
+   "Colour",
+   "Color",
+   "Blueprint",
+   "true",
+   "false",
+   "nothing",
+   "delta",
+   "dt",
+   "print",
+   "end",
+   "lock",
+   "is",
+   "or",
+   "not",
+   "check",
+   "state",
+   "loop",
+   "stop",
+   "skip",
+   "return",
+   "in",
+   "either",
+   "module",
+   "assembly",
+   "method",
+   "new",
+   "like",
+   "destroy",
+   "data",
+   "attach",
+   "update",
+   "enter",
+   "exit",
+   "event",
+   "send",
+   "link",
+   "unlink",
+   "async",
+   "await",
+   "wait",
+   "after",
+   "every",
+   "tween",
+   "try",
+   "assert",
+   "test",
+   "export",
+   "import",
+   "init",
+   "quit",
+   "single",
+   "private",
+   "static",
+   "base",
+   "ability",
+   "self",
+   "Maths",
+   "Random",
+   "Save",
+   "Ease"
+  ],
+  "inPlace": [
+   "from",
+   "by",
+   "over",
+   "ease",
+   "then",
+   "when",
+   "error",
+   "all",
+   "first",
+   "strict",
+   "can",
+   "group",
+   "has"
+  ]
+ }
+}
