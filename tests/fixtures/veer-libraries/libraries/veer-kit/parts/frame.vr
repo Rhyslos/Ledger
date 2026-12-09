@@ -1,0 +1,7 @@
+-- A file of veer-kit's own, named from the library's folder: "parts/frame".
+export single module Frame {
+    method string around(string text) {
+        return "| " + text + " |";
+    }
+}
+end

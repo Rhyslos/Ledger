@@ -411,3 +411,50 @@ test("when used as a name (Veer 0.20 freed it) stays a name beside Veer 0.22's c
   assert.deepEqual(c.filter(([t]) => t === "when").map(([, s]) => s), ["veerPlain", "veerPlain", "veerPlain", "veerPlain", "veerPlain", "veerPlain", "veerPlain", "veerFlow"],
     "only the when alone on its line, as while typing `when …`, is Veer's word");
 });
+
+test("a module that takes a type (Veer 0.25): its type's names are types in its head and body", () => {
+  const c = colours([
+    "module Pool(T) {",
+    "    has {",
+    "        Array(T) free: [];",
+    "    }",
+    "",
+    "    method T take() {",
+    "        T last: free.last();",
+    "        return last;",
+    "    }",
+    "}",
+    "module Deck(T like Card) { }",
+    "module Pair(K, V) {",
+    "    has {",
+    "        K first: nothing;",
+    "    }",
+    "}",
+    "module Targets(T can Hittable) { }",
+    "module Stack(T) like Pool(T) { }",
+    "Pool(Bullet) bullets: new Pool;",
+    "T: 3;",
+  ].join("\n"));
+  const all = (w) => c.filter(([t]) => t === w).map(([, s]) => s);
+  assert.equal(of(c, "Pool"), "veerClass", "the module's own name is a module's");
+  assert.deepEqual(all("T").slice(0, 4), ["veerType", "veerType", "veerType", "veerType"], "T in the head, in Array(T), as what a method gives back and as a variable's type (not an option before its :)");
+  assert.equal(of(c, "Card"), "veerClass", "a limit after like is a module");
+  assert.equal(of(c, "Hittable"), "veerClass", "a limit after can is an ability, coloured as modules are");
+  assert.deepEqual([of(c, "K"), of(c, "V"), of(c, "K", 1)], ["veerType", "veerType", "veerType"], "several types, and their use in the body");
+  assert.deepEqual(all("T").slice(4, 8), ["veerType", "veerType", "veerType", "veerType"], "Deck's, Targets' and Stack's T, and Pool(T) after like");
+  // Outside the module, T is what it always was: a name with a capital.
+  assert.equal(of(c, "Bullet"), "veerClass");
+  assert.equal(all("T").at(-1), "veerState", "after the modules' bodies, T is no longer a type");
+});
+
+test("a number's pattern in text (Veer 0.25) is coloured as one, and a one-line check's : aren't", () => {
+  const c = colours('print("{gold:000} {price:0.00} [{hp:3}] {d:+0} {mood is? Calm: 1 | Angry: 2} {(mood is? Calm: 1 | Angry: 2):00} {x:abc}");');
+  const pats = c.filter(([, s]) => s === "veerPattern").map(([t]) => t);
+  assert.deepEqual(pats, ["000", "0.00", "3", "+0", "00", "abc"], "each pattern after the last : in braces, a wrong one too (Veer says why)");
+  assert.equal(of(c, "gold"), "veerPlain", "the value before the pattern stays code");
+  assert.equal(of(c, "1"), "veerValue", "the one-line check's values are values, not patterns");
+  assert.equal(of(c, "Calm"), "veerState");
+  // Outside text, : sets a value as always.
+  const d = colours("int gold: 7;\nprint(\"\\{x:1\\}\");");
+  assert.ok(!d.some(([, s]) => s === "veerPattern"), "no pattern outside text's braces, nor in written-out braces");
+});

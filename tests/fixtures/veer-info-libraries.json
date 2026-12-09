@@ -1,0 +1,894 @@
+{
+ "format": 1,
+ "veer": "0.25.0",
+ "file": "main.vr",
+ "files": [
+  "main.vr",
+  "libraries/veer-kit/main.vr",
+  "libraries/maths-kit/main.vr",
+  "tools/label.vr",
+  "libraries/veer-kit/parts/frame.vr"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Frame",
+   "kind": "module",
+   "type": "module",
+   "file": "libraries/veer-kit/parts/frame.vr",
+   "line": 2,
+   "column": 22,
+   "endColumn": 27,
+   "visible": {
+    "file": "libraries/veer-kit/parts/frame.vr",
+    "from": 1,
+    "to": 7
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false,
+   "single": true,
+   "members": [
+    {
+     "name": "around",
+     "kind": "method",
+     "type": "method string(string text)",
+     "definition": 1,
+     "from": "Frame"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "name": "around",
+   "kind": "method",
+   "type": "method string(string text)",
+   "file": "libraries/veer-kit/parts/frame.vr",
+   "line": 3,
+   "column": 19,
+   "endColumn": 25,
+   "visible": {
+    "file": "libraries/veer-kit/parts/frame.vr",
+    "from": 2,
+    "to": 6
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 2,
+   "name": "text",
+   "kind": "parameter",
+   "type": "string",
+   "file": "libraries/veer-kit/parts/frame.vr",
+   "line": 3,
+   "column": 33,
+   "endColumn": 37,
+   "visible": {
+    "file": "libraries/veer-kit/parts/frame.vr",
+    "from": 3,
+    "to": 5
+   },
+   "inside": 1,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 3,
+   "name": "twice",
+   "kind": "method",
+   "type": "method int(int n)",
+   "file": "libraries/maths-kit/main.vr",
+   "line": 2,
+   "column": 19,
+   "endColumn": 24,
+   "visible": {
+    "file": "libraries/maths-kit/main.vr",
+    "from": 1,
+    "to": 15
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false
+  },
+  {
+   "id": 4,
+   "name": "n",
+   "kind": "parameter",
+   "type": "int",
+   "file": "libraries/maths-kit/main.vr",
+   "line": 2,
+   "column": 29,
+   "endColumn": 30,
+   "visible": {
+    "file": "libraries/maths-kit/main.vr",
+    "from": 2,
+    "to": 4
+   },
+   "inside": 3,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 5,
+   "name": "secret",
+   "kind": "method",
+   "type": "method int()",
+   "file": "libraries/maths-kit/main.vr",
+   "line": 6,
+   "column": 12,
+   "endColumn": 18,
+   "visible": {
+    "file": "libraries/maths-kit/main.vr",
+    "from": 1,
+    "to": 15
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 6,
+   "name": "Button",
+   "kind": "module",
+   "type": "module",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 8,
+   "column": 15,
+   "endColumn": 21,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 1,
+    "to": 37
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false,
+   "members": [
+    {
+     "name": "text",
+     "kind": "field",
+     "type": "string",
+     "definition": 7,
+     "from": "Button"
+    },
+    {
+     "name": "drawn",
+     "kind": "method",
+     "type": "method string()",
+     "definition": 8,
+     "from": "Button"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "text",
+   "kind": "field",
+   "type": "string",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 10,
+   "column": 16,
+   "endColumn": 20,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 8,
+    "to": 16
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "string",
+    "value": ""
+   }
+  },
+  {
+   "id": 8,
+   "name": "drawn",
+   "kind": "method",
+   "type": "method string()",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 13,
+   "column": 19,
+   "endColumn": 24,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 8,
+    "to": 16
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 9,
+   "name": "Window",
+   "kind": "module",
+   "type": "module",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 18,
+   "column": 15,
+   "endColumn": 21,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 1,
+    "to": 37
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false,
+   "members": [
+    {
+     "name": "title",
+     "kind": "field",
+     "type": "string",
+     "definition": 10,
+     "from": "Window"
+    },
+    {
+     "name": "buttons",
+     "kind": "field",
+     "type": "Array(Button)",
+     "definition": 11,
+     "from": "Window"
+    },
+    {
+     "name": "add",
+     "kind": "method",
+     "type": "method(Button b)",
+     "definition": 12,
+     "from": "Window"
+    },
+    {
+     "name": "show",
+     "kind": "method",
+     "type": "method()",
+     "definition": 14,
+     "from": "Window"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "name": "title",
+   "kind": "field",
+   "type": "string",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 20,
+   "column": 16,
+   "endColumn": 21,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 18,
+    "to": 34
+   },
+   "inside": 9,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "string",
+    "value": ""
+   }
+  },
+  {
+   "id": 11,
+   "name": "buttons",
+   "kind": "field",
+   "type": "Array(Button)",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 21,
+   "column": 23,
+   "endColumn": 30,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 18,
+    "to": 34
+   },
+   "inside": 9,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 12,
+   "name": "add",
+   "kind": "method",
+   "type": "method(Button b)",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 24,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 18,
+    "to": 34
+   },
+   "inside": 9,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 13,
+   "name": "b",
+   "kind": "parameter",
+   "type": "Button",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 24,
+   "column": 23,
+   "endColumn": 24,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 24,
+    "to": 26
+   },
+   "inside": 12,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 14,
+   "name": "show",
+   "kind": "method",
+   "type": "method()",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 28,
+   "column": 12,
+   "endColumn": 16,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 18,
+    "to": 34
+   },
+   "inside": 9,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 15,
+   "name": "Helper",
+   "kind": "module",
+   "type": "module",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 36,
+   "column": 8,
+   "endColumn": 14,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 1,
+    "to": 37
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": []
+  },
+  {
+   "id": 16,
+   "name": "Label",
+   "kind": "module",
+   "type": "module",
+   "file": "tools/label.vr",
+   "line": 2,
+   "column": 15,
+   "endColumn": 20,
+   "visible": {
+    "file": "tools/label.vr",
+    "from": 1,
+    "to": 11
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false,
+   "members": [
+    {
+     "name": "text",
+     "kind": "field",
+     "type": "string",
+     "definition": 17,
+     "from": "Label"
+    },
+    {
+     "name": "shown",
+     "kind": "method",
+     "type": "method string()",
+     "definition": 18,
+     "from": "Label"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "name": "text",
+   "kind": "field",
+   "type": "string",
+   "file": "tools/label.vr",
+   "line": 4,
+   "column": 16,
+   "endColumn": 20,
+   "visible": {
+    "file": "tools/label.vr",
+    "from": 2,
+    "to": 10
+   },
+   "inside": 16,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "string",
+    "value": ""
+   }
+  },
+  {
+   "id": 18,
+   "name": "shown",
+   "kind": "method",
+   "type": "method string()",
+   "file": "tools/label.vr",
+   "line": 7,
+   "column": 19,
+   "endColumn": 24,
+   "visible": {
+    "file": "tools/label.vr",
+    "from": 2,
+    "to": 10
+   },
+   "inside": 16,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 19,
+   "name": "w",
+   "kind": "variable",
+   "type": "Window",
+   "file": "main.vr",
+   "line": 7,
+   "column": 8,
+   "endColumn": 9,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 13
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 20,
+   "name": "b",
+   "kind": "variable",
+   "type": "Button",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 30,
+   "column": 22,
+   "endColumn": 23,
+   "visible": {
+    "file": "libraries/veer-kit/main.vr",
+    "from": 30,
+    "to": 32
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  }
+ ],
+ "uses": [
+  {
+   "file": "main.vr",
+   "line": 3,
+   "column": 8,
+   "length": 6,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 3,
+   "column": 16,
+   "length": 6,
+   "definition": 9
+  },
+  {
+   "file": "main.vr",
+   "line": 5,
+   "column": 8,
+   "length": 5,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 7,
+   "column": 1,
+   "length": 6,
+   "definition": 9
+  },
+  {
+   "file": "main.vr",
+   "line": 7,
+   "column": 15,
+   "length": 6,
+   "definition": 9
+  },
+  {
+   "file": "main.vr",
+   "line": 7,
+   "column": 24,
+   "length": 5,
+   "definition": 10
+  },
+  {
+   "file": "main.vr",
+   "line": 8,
+   "column": 1,
+   "length": 1,
+   "definition": 19
+  },
+  {
+   "file": "main.vr",
+   "line": 8,
+   "column": 3,
+   "length": 3,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 8,
+   "column": 11,
+   "length": 6,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 8,
+   "column": 20,
+   "length": 4,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 9,
+   "column": 1,
+   "length": 1,
+   "definition": 19
+  },
+  {
+   "file": "main.vr",
+   "line": 9,
+   "column": 3,
+   "length": 3,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 9,
+   "column": 11,
+   "length": 6,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 9,
+   "column": 20,
+   "length": 4,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 10,
+   "column": 1,
+   "length": 1,
+   "definition": 19
+  },
+  {
+   "file": "main.vr",
+   "line": 10,
+   "column": 3,
+   "length": 4,
+   "definition": 14
+  },
+  {
+   "file": "main.vr",
+   "line": 11,
+   "column": 7,
+   "length": 5,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 11,
+   "length": 5,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 19,
+   "length": 4,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 34,
+   "length": 5,
+   "definition": 18
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 3,
+   "column": 8,
+   "length": 5,
+   "definition": 0
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 4,
+   "column": 8,
+   "length": 5,
+   "definition": 3
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 14,
+   "column": 16,
+   "length": 5,
+   "definition": 0
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 14,
+   "column": 22,
+   "length": 6,
+   "definition": 1
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 14,
+   "column": 29,
+   "length": 4,
+   "definition": 7
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 21,
+   "column": 15,
+   "length": 6,
+   "definition": 6
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 24,
+   "column": 16,
+   "length": 6,
+   "definition": 6
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 25,
+   "column": 9,
+   "length": 7,
+   "definition": 11
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 25,
+   "column": 21,
+   "length": 1,
+   "definition": 13
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 29,
+   "column": 15,
+   "length": 5,
+   "definition": 0
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 29,
+   "column": 21,
+   "length": 6,
+   "definition": 1
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 29,
+   "column": 28,
+   "length": 5,
+   "definition": 10
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 29,
+   "column": 41,
+   "length": 5,
+   "definition": 3
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 29,
+   "column": 47,
+   "length": 7,
+   "definition": 11
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 30,
+   "column": 15,
+   "length": 6,
+   "definition": 6
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 30,
+   "column": 27,
+   "length": 7,
+   "definition": 11
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 31,
+   "column": 26,
+   "length": 1,
+   "definition": 20
+  },
+  {
+   "file": "libraries/veer-kit/main.vr",
+   "line": 31,
+   "column": 28,
+   "length": 5,
+   "definition": 8
+  },
+  {
+   "file": "libraries/maths-kit/main.vr",
+   "line": 3,
+   "column": 12,
+   "length": 1,
+   "definition": 4
+  },
+  {
+   "file": "libraries/maths-kit/main.vr",
+   "line": 11,
+   "column": 12,
+   "length": 5,
+   "definition": 3
+  },
+  {
+   "file": "tools/label.vr",
+   "line": 8,
+   "column": 19,
+   "length": 4,
+   "definition": 17
+  },
+  {
+   "file": "libraries/veer-kit/parts/frame.vr",
+   "line": 4,
+   "column": 23,
+   "length": 4,
+   "definition": 2
+  }
+ ],
+ "links": [],
+ "mistakes": [
+  {
+   "kind": "hint",
+   "file": "libraries/veer-kit/main.vr",
+   "line": 1,
+   "column": 1,
+   "message": "`strict;` in a library has no effect: only the game's own `main.vr` decides whether problems stop the whole game. It can be left in, or taken out."
+  }
+ ],
+ "tools": [
+  {
+   "type": "Array",
+   "name": "add",
+   "signature": "method add(T value)",
+   "help": "adds to the end, with the next whole-number key",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "count",
+   "signature": "method int count(method bool(T item) rule)",
+   "help": "how many items (with a rule: how many it says yes to)",
+   "box": false
+  }
+ ],
+ "words": {
+  "kept": [
+   "int",
+   "bigInt",
+   "float",
+   "bool",
+   "string",
+   "Array",
+   "key",
+   "Timer",
+   "Cooldown",
+   "Task",
+   "Grid",
+   "Vector2",
+   "Vector3",
+   "Rotation",
+   "Colour",
+   "Color",
+   "Blueprint",
+   "true",
+   "false",
+   "nothing",
+   "delta",
+   "dt",
+   "print",
+   "end",
+   "lock",
+   "is",
+   "or",
+   "not",
+   "check",
+   "state",
+   "loop",
+   "stop",
+   "skip",
+   "return",
+   "in",
+   "either",
+   "module",
+   "assembly",
+   "method",
+   "new",
+   "like",
+   "destroy",
+   "data",
+   "attach",
+   "update",
+   "enter",
+   "exit",
+   "event",
+   "send",
+   "link",
+   "unlink",
+   "async",
+   "await",
+   "wait",
+   "after",
+   "every",
+   "tween",
+   "try",
+   "assert",
+   "test",
+   "export",
+   "import",
+   "init",
+   "quit",
+   "single",
+   "private",
+   "static",
+   "base",
+   "ability",
+   "self",
+   "Maths",
+   "Random",
+   "Save",
+   "Ease"
+  ],
+  "inPlace": [
+   "from",
+   "by",
+   "over",
+   "ease",
+   "then",
+   "when",
+   "error",
+   "all",
+   "first",
+   "strict",
+   "can",
+   "group",
+   "has"
+  ]
+ }
+}

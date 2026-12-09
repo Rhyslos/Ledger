@@ -1,0 +1,1791 @@
+{
+ "format": 1,
+ "veer": "0.25.0",
+ "file": "main.vr",
+ "files": [
+  "main.vr"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Bullet",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 2,
+   "column": 8,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "speed",
+     "kind": "field",
+     "type": "int",
+     "definition": 1,
+     "from": "Bullet"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "name": "speed",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 4,
+   "column": 13,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 2,
+    "to": 6
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 5
+   }
+  },
+  {
+   "id": 2,
+   "name": "Card",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 8,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "cost",
+     "kind": "field",
+     "type": "int",
+     "definition": 3,
+     "from": "Card"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "cost",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 10,
+   "column": 13,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.vr",
+    "from": 8,
+    "to": 12
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 1
+   }
+  },
+  {
+   "id": 4,
+   "name": "Hittable",
+   "kind": "ability",
+   "type": "ability",
+   "file": "main.vr",
+   "line": 14,
+   "column": 9,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "hit",
+     "kind": "method",
+     "type": "method(int damage)",
+     "definition": 5,
+     "from": "Hittable"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "name": "hit",
+   "kind": "method",
+   "type": "method(int damage)",
+   "file": "main.vr",
+   "line": 15,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 14,
+    "to": 16
+   },
+   "inside": 4,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 6,
+   "name": "damage",
+   "kind": "parameter",
+   "type": "int",
+   "file": "main.vr",
+   "line": 15,
+   "column": 20,
+   "endColumn": 26,
+   "visible": {
+    "file": "main.vr",
+    "from": 15,
+    "to": 15
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 7,
+   "name": "Crate",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 18,
+   "column": 8,
+   "endColumn": 13,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "can": [
+    "Hittable"
+   ],
+   "members": [
+    {
+     "name": "hp",
+     "kind": "field",
+     "type": "int",
+     "definition": 8,
+     "from": "Crate"
+    },
+    {
+     "name": "hit",
+     "kind": "method",
+     "type": "method(int damage)",
+     "definition": 9,
+     "from": "Crate"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "hp",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 20,
+   "column": 13,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 18,
+    "to": 26
+   },
+   "inside": 7,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 3
+   }
+  },
+  {
+   "id": 9,
+   "name": "hit",
+   "kind": "method",
+   "type": "method(int damage)",
+   "file": "main.vr",
+   "line": 23,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 18,
+    "to": 26
+   },
+   "inside": 7,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 10,
+   "name": "damage",
+   "kind": "parameter",
+   "type": "int",
+   "file": "main.vr",
+   "line": 23,
+   "column": 20,
+   "endColumn": 26,
+   "visible": {
+    "file": "main.vr",
+    "from": 23,
+    "to": 25
+   },
+   "inside": 9,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 11,
+   "name": "Pool",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 28,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "free",
+     "kind": "field",
+     "type": "Array(T)",
+     "definition": 12,
+     "from": "Pool"
+    },
+    {
+     "name": "add",
+     "kind": "method",
+     "type": "method(T thing)",
+     "definition": 13,
+     "from": "Pool"
+    },
+    {
+     "name": "take",
+     "kind": "method",
+     "type": "method T()",
+     "definition": 15,
+     "from": "Pool"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "name": "free",
+   "kind": "field",
+   "type": "Array(T)",
+   "file": "main.vr",
+   "line": 30,
+   "column": 18,
+   "endColumn": 22,
+   "visible": {
+    "file": "main.vr",
+    "from": 28,
+    "to": 42
+   },
+   "inside": 11,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 13,
+   "name": "add",
+   "kind": "method",
+   "type": "method(T thing)",
+   "file": "main.vr",
+   "line": 33,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 28,
+    "to": 42
+   },
+   "inside": 11,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 14,
+   "name": "thing",
+   "kind": "parameter",
+   "type": "T",
+   "file": "main.vr",
+   "line": 33,
+   "column": 18,
+   "endColumn": 23,
+   "visible": {
+    "file": "main.vr",
+    "from": 33,
+    "to": 35
+   },
+   "inside": 13,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 15,
+   "name": "take",
+   "kind": "method",
+   "type": "method T()",
+   "file": "main.vr",
+   "line": 37,
+   "column": 14,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 28,
+    "to": 42
+   },
+   "inside": 11,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 16,
+   "name": "Deck",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 44,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "cards",
+     "kind": "field",
+     "type": "Array(T)",
+     "definition": 17,
+     "from": "Deck"
+    },
+    {
+     "name": "total",
+     "kind": "method",
+     "type": "method int()",
+     "definition": 18,
+     "from": "Deck"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "name": "cards",
+   "kind": "field",
+   "type": "Array(T)",
+   "file": "main.vr",
+   "line": 46,
+   "column": 18,
+   "endColumn": 23,
+   "visible": {
+    "file": "main.vr",
+    "from": 44,
+    "to": 56
+   },
+   "inside": 16,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 18,
+   "name": "total",
+   "kind": "method",
+   "type": "method int()",
+   "file": "main.vr",
+   "line": 49,
+   "column": 16,
+   "endColumn": 21,
+   "visible": {
+    "file": "main.vr",
+    "from": 44,
+    "to": 56
+   },
+   "inside": 16,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 19,
+   "name": "Targets",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 58,
+   "column": 8,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "all",
+     "kind": "field",
+     "type": "Array(T)",
+     "definition": 20,
+     "from": "Targets"
+    },
+    {
+     "name": "hitAll",
+     "kind": "method",
+     "type": "method()",
+     "definition": 21,
+     "from": "Targets"
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "name": "all",
+   "kind": "field",
+   "type": "Array(T)",
+   "file": "main.vr",
+   "line": 60,
+   "column": 18,
+   "endColumn": 21,
+   "visible": {
+    "file": "main.vr",
+    "from": 58,
+    "to": 68
+   },
+   "inside": 19,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 21,
+   "name": "hitAll",
+   "kind": "method",
+   "type": "method()",
+   "file": "main.vr",
+   "line": 63,
+   "column": 12,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 58,
+    "to": 68
+   },
+   "inside": 19,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 22,
+   "name": "Pair",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 70,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "first",
+     "kind": "field",
+     "type": "K",
+     "definition": 23,
+     "from": "Pair"
+    },
+    {
+     "name": "second",
+     "kind": "field",
+     "type": "V",
+     "definition": 24,
+     "from": "Pair"
+    }
+   ]
+  },
+  {
+   "id": 23,
+   "name": "first",
+   "kind": "field",
+   "type": "K",
+   "file": "main.vr",
+   "line": 72,
+   "column": 11,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.vr",
+    "from": 70,
+    "to": 75
+   },
+   "inside": 22,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "nothing",
+    "value": null
+   }
+  },
+  {
+   "id": 24,
+   "name": "second",
+   "kind": "field",
+   "type": "V",
+   "file": "main.vr",
+   "line": 73,
+   "column": 11,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.vr",
+    "from": 70,
+    "to": 75
+   },
+   "inside": 22,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "nothing",
+    "value": null
+   }
+  },
+  {
+   "id": 25,
+   "name": "BulletPool",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 77,
+   "column": 8,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "size",
+     "kind": "method",
+     "type": "method int()",
+     "definition": 26,
+     "from": "BulletPool"
+    },
+    {
+     "name": "free",
+     "kind": "field",
+     "type": "Array(T)",
+     "definition": 12,
+     "from": "Pool"
+    },
+    {
+     "name": "add",
+     "kind": "method",
+     "type": "method(T thing)",
+     "definition": 13,
+     "from": "Pool"
+    },
+    {
+     "name": "take",
+     "kind": "method",
+     "type": "method T()",
+     "definition": 15,
+     "from": "Pool"
+    }
+   ]
+  },
+  {
+   "id": 26,
+   "name": "size",
+   "kind": "method",
+   "type": "method int()",
+   "file": "main.vr",
+   "line": 78,
+   "column": 16,
+   "endColumn": 20,
+   "visible": {
+    "file": "main.vr",
+    "from": 77,
+    "to": 81
+   },
+   "inside": 25,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 27,
+   "name": "Stack",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 83,
+   "column": 8,
+   "endColumn": 13,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "top",
+     "kind": "method",
+     "type": "method T()",
+     "definition": 28,
+     "from": "Stack"
+    },
+    {
+     "name": "free",
+     "kind": "field",
+     "type": "Array(T)",
+     "definition": 12,
+     "from": "Pool"
+    },
+    {
+     "name": "add",
+     "kind": "method",
+     "type": "method(T thing)",
+     "definition": 13,
+     "from": "Pool"
+    },
+    {
+     "name": "take",
+     "kind": "method",
+     "type": "method T()",
+     "definition": 15,
+     "from": "Pool"
+    }
+   ]
+  },
+  {
+   "id": 28,
+   "name": "top",
+   "kind": "method",
+   "type": "method T()",
+   "file": "main.vr",
+   "line": 84,
+   "column": 14,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.vr",
+    "from": 83,
+    "to": 87
+   },
+   "inside": 27,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 29,
+   "name": "bullets",
+   "kind": "variable",
+   "type": "Pool(Bullet)",
+   "file": "main.vr",
+   "line": 89,
+   "column": 14,
+   "endColumn": 21,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 30,
+   "name": "b",
+   "kind": "variable",
+   "type": "Bullet",
+   "file": "main.vr",
+   "line": 91,
+   "column": 8,
+   "endColumn": 9,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 31,
+   "name": "numbers",
+   "kind": "variable",
+   "type": "Pool(int)",
+   "file": "main.vr",
+   "line": 92,
+   "column": 11,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 32,
+   "name": "deck",
+   "kind": "variable",
+   "type": "Deck(Card)",
+   "file": "main.vr",
+   "line": 95,
+   "column": 12,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 33,
+   "name": "pair",
+   "kind": "variable",
+   "type": "Pair(string, Card)",
+   "file": "main.vr",
+   "line": 96,
+   "column": 20,
+   "endColumn": 24,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 34,
+   "name": "pools",
+   "kind": "variable",
+   "type": "Array(Pool(Bullet))",
+   "file": "main.vr",
+   "line": 97,
+   "column": 21,
+   "endColumn": 26,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 35,
+   "name": "spare",
+   "kind": "variable",
+   "type": "BulletPool",
+   "file": "main.vr",
+   "line": 98,
+   "column": 12,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 36,
+   "name": "pile",
+   "kind": "variable",
+   "type": "Stack(Card)",
+   "file": "main.vr",
+   "line": 100,
+   "column": 13,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 37,
+   "name": "crates",
+   "kind": "variable",
+   "type": "Targets(Crate)",
+   "file": "main.vr",
+   "line": 102,
+   "column": 16,
+   "endColumn": 22,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 38,
+   "name": "gold",
+   "kind": "variable",
+   "type": "int",
+   "file": "main.vr",
+   "line": 104,
+   "column": 5,
+   "endColumn": 9,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 7
+   }
+  },
+  {
+   "id": 39,
+   "name": "price",
+   "kind": "variable",
+   "type": "float",
+   "file": "main.vr",
+   "line": 105,
+   "column": 7,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "float",
+    "value": 3.5
+   }
+  },
+  {
+   "id": 40,
+   "name": "down",
+   "kind": "variable",
+   "type": "int",
+   "file": "main.vr",
+   "line": 106,
+   "column": 5,
+   "endColumn": 9,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 109
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": -7
+   }
+  },
+  {
+   "id": 41,
+   "name": "last",
+   "kind": "variable",
+   "type": "T",
+   "file": "main.vr",
+   "line": 38,
+   "column": 11,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 38,
+    "to": 41
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 42,
+   "name": "sum",
+   "kind": "variable",
+   "type": "int",
+   "file": "main.vr",
+   "line": 50,
+   "column": 13,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.vr",
+    "from": 50,
+    "to": 55
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 43,
+   "name": "c",
+   "kind": "variable",
+   "type": "T",
+   "file": "main.vr",
+   "line": 51,
+   "column": 17,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 51,
+    "to": 53
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 44,
+   "name": "t",
+   "kind": "variable",
+   "type": "T",
+   "file": "main.vr",
+   "line": 64,
+   "column": 17,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 64,
+    "to": 66
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  }
+ ],
+ "uses": [
+  {
+   "file": "main.vr",
+   "line": 18,
+   "column": 18,
+   "length": 8,
+   "definition": 4
+  },
+  {
+   "file": "main.vr",
+   "line": 24,
+   "column": 9,
+   "length": 2,
+   "definition": 8
+  },
+  {
+   "file": "main.vr",
+   "line": 24,
+   "column": 15,
+   "length": 6,
+   "definition": 10
+  },
+  {
+   "file": "main.vr",
+   "line": 34,
+   "column": 9,
+   "length": 4,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 34,
+   "column": 18,
+   "length": 5,
+   "definition": 14
+  },
+  {
+   "file": "main.vr",
+   "line": 38,
+   "column": 17,
+   "length": 4,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 39,
+   "column": 9,
+   "length": 4,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 39,
+   "column": 26,
+   "length": 4,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 40,
+   "column": 16,
+   "length": 4,
+   "definition": 41
+  },
+  {
+   "file": "main.vr",
+   "line": 44,
+   "column": 20,
+   "length": 4,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 51,
+   "column": 22,
+   "length": 5,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 13,
+   "length": 3,
+   "definition": 42
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 20,
+   "length": 1,
+   "definition": 43
+  },
+  {
+   "file": "main.vr",
+   "line": 52,
+   "column": 22,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 54,
+   "column": 16,
+   "length": 3,
+   "definition": 42
+  },
+  {
+   "file": "main.vr",
+   "line": 58,
+   "column": 22,
+   "length": 8,
+   "definition": 4
+  },
+  {
+   "file": "main.vr",
+   "line": 64,
+   "column": 22,
+   "length": 3,
+   "definition": 20
+  },
+  {
+   "file": "main.vr",
+   "line": 65,
+   "column": 13,
+   "length": 1,
+   "definition": 44
+  },
+  {
+   "file": "main.vr",
+   "line": 65,
+   "column": 15,
+   "length": 3,
+   "definition": 5
+  },
+  {
+   "file": "main.vr",
+   "line": 77,
+   "column": 24,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 77,
+   "column": 29,
+   "length": 6,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 79,
+   "column": 16,
+   "length": 4,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 83,
+   "column": 22,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 85,
+   "column": 16,
+   "length": 4,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 89,
+   "column": 1,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 89,
+   "column": 6,
+   "length": 6,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 89,
+   "column": 27,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 90,
+   "column": 1,
+   "length": 7,
+   "definition": 29
+  },
+  {
+   "file": "main.vr",
+   "line": 90,
+   "column": 9,
+   "length": 3,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 90,
+   "column": 17,
+   "length": 6,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 91,
+   "column": 1,
+   "length": 6,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 91,
+   "column": 11,
+   "length": 7,
+   "definition": 29
+  },
+  {
+   "file": "main.vr",
+   "line": 91,
+   "column": 19,
+   "length": 4,
+   "definition": 15
+  },
+  {
+   "file": "main.vr",
+   "line": 92,
+   "column": 1,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 92,
+   "column": 24,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 93,
+   "column": 1,
+   "length": 7,
+   "definition": 31
+  },
+  {
+   "file": "main.vr",
+   "line": 93,
+   "column": 9,
+   "length": 3,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 94,
+   "column": 7,
+   "length": 7,
+   "definition": 31
+  },
+  {
+   "file": "main.vr",
+   "line": 95,
+   "column": 1,
+   "length": 4,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 95,
+   "column": 6,
+   "length": 4,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 95,
+   "column": 22,
+   "length": 4,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 95,
+   "column": 29,
+   "length": 5,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 95,
+   "column": 41,
+   "length": 4,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 95,
+   "column": 51,
+   "length": 4,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 95,
+   "column": 58,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 96,
+   "column": 1,
+   "length": 4,
+   "definition": 22
+  },
+  {
+   "file": "main.vr",
+   "line": 96,
+   "column": 14,
+   "length": 4,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 96,
+   "column": 30,
+   "length": 4,
+   "definition": 22
+  },
+  {
+   "file": "main.vr",
+   "line": 96,
+   "column": 37,
+   "length": 5,
+   "definition": 23
+  },
+  {
+   "file": "main.vr",
+   "line": 97,
+   "column": 7,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 97,
+   "column": 12,
+   "length": 6,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 97,
+   "column": 33,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 98,
+   "column": 1,
+   "length": 10,
+   "definition": 25
+  },
+  {
+   "file": "main.vr",
+   "line": 98,
+   "column": 23,
+   "length": 10,
+   "definition": 25
+  },
+  {
+   "file": "main.vr",
+   "line": 99,
+   "column": 1,
+   "length": 5,
+   "definition": 35
+  },
+  {
+   "file": "main.vr",
+   "line": 99,
+   "column": 7,
+   "length": 3,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 99,
+   "column": 15,
+   "length": 6,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 100,
+   "column": 1,
+   "length": 5,
+   "definition": 27
+  },
+  {
+   "file": "main.vr",
+   "line": 100,
+   "column": 7,
+   "length": 4,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 100,
+   "column": 23,
+   "length": 5,
+   "definition": 27
+  },
+  {
+   "file": "main.vr",
+   "line": 101,
+   "column": 1,
+   "length": 4,
+   "definition": 36
+  },
+  {
+   "file": "main.vr",
+   "line": 101,
+   "column": 6,
+   "length": 3,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 101,
+   "column": 14,
+   "length": 4,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 101,
+   "column": 21,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 102,
+   "column": 1,
+   "length": 7,
+   "definition": 19
+  },
+  {
+   "file": "main.vr",
+   "line": 102,
+   "column": 9,
+   "length": 5,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 102,
+   "column": 28,
+   "length": 7,
+   "definition": 19
+  },
+  {
+   "file": "main.vr",
+   "line": 102,
+   "column": 38,
+   "length": 3,
+   "definition": 20
+  },
+  {
+   "file": "main.vr",
+   "line": 102,
+   "column": 48,
+   "length": 5,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 103,
+   "column": 1,
+   "length": 6,
+   "definition": 37
+  },
+  {
+   "file": "main.vr",
+   "line": 103,
+   "column": 8,
+   "length": 6,
+   "definition": 21
+  },
+  {
+   "file": "main.vr",
+   "line": 107,
+   "column": 9,
+   "length": 4,
+   "definition": 38
+  },
+  {
+   "file": "main.vr",
+   "line": 107,
+   "column": 20,
+   "length": 5,
+   "definition": 39
+  },
+  {
+   "file": "main.vr",
+   "line": 107,
+   "column": 34,
+   "length": 4,
+   "definition": 38
+  },
+  {
+   "file": "main.vr",
+   "line": 107,
+   "column": 44,
+   "length": 4,
+   "definition": 38
+  },
+  {
+   "file": "main.vr",
+   "line": 107,
+   "column": 54,
+   "length": 4,
+   "definition": 40
+  },
+  {
+   "file": "main.vr",
+   "line": 107,
+   "column": 65,
+   "length": 5,
+   "definition": 39
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 9,
+   "length": 4,
+   "definition": 32
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 14,
+   "length": 5,
+   "definition": 18
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 27,
+   "length": 5,
+   "definition": 35
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 33,
+   "length": 4,
+   "definition": 26
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 42,
+   "length": 4,
+   "definition": 36
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 47,
+   "length": 3,
+   "definition": 28
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 53,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 60,
+   "length": 6,
+   "definition": 37
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 67,
+   "length": 3,
+   "definition": 20
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 74,
+   "length": 2,
+   "definition": 8
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 79,
+   "length": 1,
+   "definition": 30
+  },
+  {
+   "file": "main.vr",
+   "line": 108,
+   "column": 81,
+   "length": 5,
+   "definition": 1
+  }
+ ],
+ "links": [],
+ "mistakes": [],
+ "tools": [
+  {
+   "type": "string",
+   "name": "upper",
+   "signature": "method string upper()",
+   "help": "in capitals",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "add",
+   "signature": "method add(T value)",
+   "help": "adds to the end, with the next whole-number key",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "count",
+   "signature": "method int count(method bool(T item) rule)",
+   "help": "how many items (with a rule: how many it says yes to)",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "last",
+   "signature": "method T last()",
+   "help": "the last item, or nothing",
+   "box": false
+  }
+ ],
+ "words": {
+  "kept": [
+   "int",
+   "bigInt",
+   "float",
+   "bool",
+   "string",
+   "Array",
+   "key",
+   "Timer",
+   "Cooldown",
+   "Task",
+   "Grid",
+   "Vector2",
+   "Vector3",
+   "Rotation",
+   "Colour",
+   "Color",
+   "Blueprint",
+   "true",
+   "false",
+   "nothing",
+   "delta",
+   "dt",
+   "print",
+   "end",
+   "lock",
+   "is",
+   "or",
+   "not",
+   "check",
+   "state",
+   "loop",
+   "stop",
+   "skip",
+   "return",
+   "in",
+   "either",
+   "module",
+   "assembly",
+   "method",
+   "new",
+   "like",
+   "destroy",
+   "data",
+   "attach",
+   "update",
+   "enter",
+   "exit",
+   "event",
+   "send",
+   "link",
+   "unlink",
+   "async",
+   "await",
+   "wait",
+   "after",
+   "every",
+   "tween",
+   "try",
+   "assert",
+   "test",
+   "export",
+   "import",
+   "init",
+   "quit",
+   "single",
+   "private",
+   "static",
+   "base",
+   "ability",
+   "self",
+   "Maths",
+   "Random",
+   "Save",
+   "Ease"
+  ],
+  "inPlace": [
+   "from",
+   "by",
+   "over",
+   "ease",
+   "then",
+   "when",
+   "error",
+   "all",
+   "first",
+   "strict",
+   "can",
+   "group",
+   "has"
+  ]
+ }
+}

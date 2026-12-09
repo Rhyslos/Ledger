@@ -1,0 +1,109 @@
+-- Veer 0.25's modules that take a type, and number patterns in text, for Ledger's tests.
+module Bullet {
+    has {
+        int speed: 5;
+    }
+}
+
+module Card {
+    has {
+        int cost: 1;
+    }
+}
+
+ability Hittable {
+    method hit(int damage);
+}
+
+module Crate can Hittable {
+    has {
+        int hp: 3;
+    }
+
+    method hit(int damage) {
+        hp -: damage;
+    }
+}
+
+module Pool(T) {
+    has {
+        Array(T) free: [];
+    }
+
+    method add(T thing) {
+        free.add(thing);
+    }
+
+    method T take() {
+        T last: free.last();
+        free.remove(key: free.count() - 1);
+        return last;
+    }
+}
+
+module Deck(T like Card) {
+    has {
+        Array(T) cards: [];
+    }
+
+    method int total() {
+        int sum: 0;
+        loop (T c in cards) {
+            sum +: c.cost;
+        }
+        return sum;
+    }
+}
+
+module Targets(T can Hittable) {
+    has {
+        Array(T) all: [];
+    }
+
+    method hitAll() {
+        loop (T t in all) {
+            t.hit(1);
+        }
+    }
+}
+
+module Pair(K, V) {
+    has {
+        K first: nothing;
+        V second: nothing;
+    }
+}
+
+module BulletPool like Pool(Bullet) {
+    method int size() {
+        return free.count();
+    }
+}
+
+module Stack(T) like Pool(T) {
+    method T top() {
+        return free.last();
+    }
+}
+
+Pool(Bullet) bullets: new Pool;
+bullets.add(new Bullet);
+Bullet b: bullets.take();
+Pool(int) numbers: new Pool;
+numbers.add(4);
+print(numbers);
+Deck(Card) deck: new Deck { cards: [new Card, new Card { cost: 3 }] };
+Pair(string, Card) pair: new Pair { first: "ace" };
+Array(Pool(Bullet)) pools: [new Pool];
+BulletPool spare: new BulletPool;
+spare.add(new Bullet);
+Stack(Card) pile: new Stack;
+pile.add(new Card { cost: 2 });
+Targets(Crate) crates: new Targets { all: [new Crate] };
+crates.hitAll();
+int gold: 7;
+float price: 3.5;
+int down: -7;
+print("{gold:000} {price:0.00} [{gold:3}] {gold:+0} {down:000} {price:000.0}");
+print("{deck.total():00} {spare.size()} {pile.top().cost} {crates.all[0].hp} {b.speed}");
+end

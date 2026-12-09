@@ -479,6 +479,7 @@ pre.code .copy:hover { color: var(--text); }
 .vr-class { color: var(--veer-class); }
 .vr-type { color: var(--veer-type); }
 .vr-value { color: var(--veer-value); }
+.vr-pattern { color: var(--veer-value); font-weight: 600; }
 .vr-comment { color: var(--veer-comment); font-style: italic; }
 .vr-punct { color: var(--veer-punct); }
 .guide pre.code { max-width: 100%; }
@@ -538,7 +539,7 @@ td pre.code { margin: 0.2em 0; }
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.24: 0.24's <a href="#blueprints">blueprints</a> (called kinds before), 0.23's <a href="#new-blueprint">modules made from a blueprint</a> and <a href="#short-fields">short re-given fields</a>, 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.24.0, and laid out as <code>veer format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.25: 0.25's <a href="#libraries">libraries</a>, <a href="#typed-modules">modules that take a type</a> and <a href="#number-patterns">number patterns in text</a> (nothing written for 0.24 needs changing), 0.24's <a href="#blueprints">blueprints</a> (called kinds before), 0.23's <a href="#new-blueprint">modules made from a blueprint</a> and <a href="#short-fields">short re-given fields</a>, 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.25.0, and laid out as <code>veer format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -584,10 +585,10 @@ ada<span class="vr-punct">.</span>hurt<span class="vr-punct">(</span><span class
 <a href="#basics"><strong>The basics</strong><code>int</code> <code>float</code> <code>string</code> <code>bool</code>, <code>lock</code>, <code>nothing</code></a>
 <a href="#questions"><strong>Questions</strong>which one to use, <code>is … ? then</code>, <code>or</code>, <code>either</code>, <code>??</code>, <code>check lives { when 0 =&gt; … }</code></a>
 <a href="#states"><strong>States</strong><code>state</code>, <code>check</code> / <code>when</code>, <code>in</code></a>
-<a href="#maths"><strong>Maths, text and ranges</strong><code>Maths</code>, <code>"{hp} hp"</code>, <code>1..6</code></a>
+<a href="#maths"><strong>Maths, text and ranges</strong><code>Maths</code>, <code>"{hp} hp"</code>, <code>"{gold:000}"</code>, <code>1..6</code></a>
 <a href="#loops"><strong>Loops and methods</strong><code>loop</code>, <code>stop</code>, <code>skip</code>, <code>method</code>, <code>return</code></a>
 <a href="#arrays"><strong>Arrays and grids</strong><code>Array(int)</code>, keys (modules too), <code>get</code>, <code>find</code>, <code>Grid</code></a>
-<a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>single</code>, <code>private</code>, <code>static</code>, <code>like</code>, <code>base</code>, <code>ability</code>, <code>can</code>, <code>Blueprint</code>, <code>group</code>, <code>assembly</code>, <code>self</code></a>
+<a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>single</code>, <code>private</code>, <code>static</code>, <code>like</code>, <code>base</code>, <code>ability</code>, <code>can</code>, <code>Blueprint</code>, <code>Pool(T)</code>, <code>group</code>, <code>assembly</code>, <code>self</code></a>
 <a href="#data"><strong>Data blocks</strong><code>data</code>, <code>attach</code></a>
 <a href="#method-values"><strong>Methods kept as values</strong><code>method int(int n)</code>, <code>=&gt;</code>, <code>async method()</code></a>
 <a href="#over-time"><strong>Reacting over time</strong><code>update</code>, <code>enter</code>, <code>exit</code>, events, <code>link</code>, <code>quit</code></a>
@@ -595,7 +596,7 @@ ada<span class="vr-punct">.</span>hurt<span class="vr-punct">(</span><span class
 <a href="#game-maths"><strong>Game maths</strong><code>Vector3</code>, <code>Rotation</code>, <code>Colour</code>, <code>Random</code></a>
 <a href="#saving"><strong>Saving</strong><code>Save.write</code>, <code>Save.read</code>, saving a module</a>
 <a href="#problems"><strong>Finding problems</strong><code>strict</code>, <code>try</code>, <code>assert</code>, <code>test</code></a>
-<a href="#sharing"><strong>Sharing between files</strong><code>export</code>, <code>import</code></a>
+<a href="#sharing"><strong>Sharing between files</strong><code>export</code>, <code>import</code>, libraries</a>
 <a href="#commands"><strong>Commands</strong><code>veer run</code>, <code>check</code>, <code>test</code>, debugging, changing code while the game runs</a>
 <a href="#from-lust"><strong>Coming from Lust</strong>what changed, and words from other languages</a>
 </div>
@@ -1324,6 +1325,64 @@ Use { and } for braces
 Level 1
 The forest</code></pre>
 <p>A plain brace in text is written <code>\{</code> and <code>\}</code>. A backslash before any sign means "take this sign as it is", so <code>\"</code> is a quote mark inside text. <strong><code>\n</code> is a new line.</strong> A backslash before any other letter is a mistake.</p>
+</section>
+
+<section id="number-patterns">
+<h3>Number patterns: "{gold:000}"</h3>
+<p>Scores, clocks and prices look best when their numbers line up: <code>007</code>, <code>3.50</code>, <code>01:05</code>. A <code>:</code> after a number inside a text's braces gives it a <strong>pattern</strong>, which says how it's shown (Veer 0.25):</p>
+<pre class="code" data-lang="veer"><code><span class="vr-type">int</span> gold<span class="vr-punct">:</span> <span class="vr-value">7</span><span class="vr-punct">;</span>
+<span class="vr-type">float</span> price<span class="vr-punct">:</span> <span class="vr-value">3.5</span><span class="vr-punct">;</span>
+<span class="vr-type">int</span> damage<span class="vr-punct">:</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+<span class="vr-type">int</span> mins<span class="vr-punct">:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+<span class="vr-type">int</span> secs<span class="vr-punct">:</span> <span class="vr-value">5</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>gold<span class="vr-punct">:</span><span class="vr-pattern">000</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>price<span class="vr-punct">:</span><span class="vr-pattern">0.00</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"[</span><span class="vr-punct">{</span>gold<span class="vr-punct">:</span><span class="vr-pattern">3</span><span class="vr-punct">}</span><span class="vr-value">]"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>price<span class="vr-punct">:</span><span class="vr-pattern">000.0</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>damage<span class="vr-punct">:</span><span class="vr-pattern">+0</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>mins<span class="vr-punct">:</span><span class="vr-pattern">00</span><span class="vr-punct">}</span><span class="vr-value">:</span><span class="vr-punct">{</span>secs<span class="vr-punct">:</span><span class="vr-pattern">00</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>007
+3.50
+[  7]
+003.5
++3
+01:05</code></pre>
+<table>
+<thead><tr><th>Pattern</th><th>Means</th><th>7 shows as</th><th>3.5 shows as</th></tr></thead>
+<tbody>
+<tr><td><code>000</code></td><td>At least that many digits, with zeros in front</td><td><code>007</code></td><td><code>004</code> (rounded)</td></tr>
+<tr><td><code>3</code></td><td>At least that wide, with spaces in front</td><td><code>&nbsp;&nbsp;7</code></td><td><code>&nbsp;&nbsp;4</code></td></tr>
+<tr><td><code>0.00</code></td><td>That many decimals</td><td><code>7.00</code></td><td><code>3.50</code></td></tr>
+<tr><td><code>000.0</code></td><td>Zeros in front and decimals</td><td><code>007.0</code></td><td><code>003.5</code></td></tr>
+<tr><td><code>6.00</code></td><td>A width and decimals</td><td><code>&nbsp;&nbsp;7.00</code></td><td><code>&nbsp;&nbsp;3.50</code></td></tr>
+<tr><td><code>+0</code></td><td>The sign always shown, <code>+</code> for 0 and up</td><td><code>+7</code></td><td><code>+4</code></td></tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Zeros (<code>000</code>) fill the whole part</strong> to that many digits; <strong>a width (<code>3</code>) fills the whole text</strong> with spaces in front, counting the sign and the decimals. A number longer than its pattern is shown whole: <code>12345</code> with <code>00</code> is <code>12345</code>.</li>
+<li><strong>Decimals (<code>.00</code>)</strong> are rounded as <a href="#rounding"><code>.decimals</code></a> rounds. With no decimals in the pattern, a <code>float</code> is rounded to a whole number, and an <code>int</code> with decimals gets zeros (<code>7.0</code>).</li>
+<li><strong>The sign comes first,</strong> before the zeros: <code>-7</code> with <code>000</code> is <code>-007</code>, as <code>.padded(3)</code> gives. <strong><code>+</code> first</strong> shows a <code>+</code> in front of 0 and numbers above it (<code>+3</code>, <code>+0</code>), handy for damage and score changes; negative numbers keep their <code>-</code>.</li>
+<li><strong>Only numbers take a pattern.</strong> <code>nothing</code> shows as no text, as it always does in text.</li>
+<li><strong>A one-line check keeps its own <code>:</code>s:</strong> <code>"{mood is? Calm: 1 | Angry: 2}"</code> has no pattern. To give one a pattern, put it in brackets: <code>"{(mood is? Calm: 1 | Angry: 2):00}"</code>. A <code>:</code> is a pattern's only when it's the last one in the braces, outside brackets and texts, with no question before it.</li>
+</ul>
+<pre class="code" data-lang="veer"><code><span class="vr-state">state</span> <span class="vr-state">Mood</span> <span class="vr-punct">=</span> <span class="vr-punct">[</span><span class="vr-state">Calm</span><span class="vr-punct">,</span> <span class="vr-state">Angry</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+<span class="vr-class">Mood</span> mood<span class="vr-punct">:</span> <span class="vr-class">Mood</span><span class="vr-punct">.</span><span class="vr-state">Angry</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>mood <span class="vr-flow">is</span><span class="vr-flow">?</span> <span class="vr-state">Calm</span><span class="vr-punct">:</span> <span class="vr-value">1</span> <span class="vr-punct">|</span> <span class="vr-state">Angry</span><span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span><span class="vr-punct">(</span>mood <span class="vr-flow">is</span><span class="vr-flow">?</span> <span class="vr-state">Calm</span><span class="vr-punct">:</span> <span class="vr-value">1</span> <span class="vr-punct">|</span> <span class="vr-state">Angry</span><span class="vr-punct">:</span> <span class="vr-value">2</span><span class="vr-punct">)</span><span class="vr-punct">:</span><span class="vr-pattern">00</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>2
+02</code></pre>
+<p><strong>Mistakes, each with the fix:</strong> a pattern on text, a <code>bool</code> or a module (a value from a plain <code>Array</code> is checked while running instead), zeros and a width mixed (<code>007</code>), thousands split with <code>,</code> (not in Veer yet), and anything else after the <code>:</code>, which lists the forms:</p>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-type">string</span> name<span class="vr-punct">:</span> <span class="vr-value">"Ada"</span><span class="vr-punct">;</span>
+<span class="vr-type">int</span> gold<span class="vr-punct">:</span> <span class="vr-value">7</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>name<span class="vr-punct">:</span><span class="vr-pattern">000</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span><span class="vr-value">"</span><span class="vr-punct">{</span>gold<span class="vr-punct">:</span><span class="vr-pattern">007</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 3: `name` is text, so `:000` can't format it. Patterns are for numbers: `"{gold:000}"` gives `007`, `"{price:0.00}"` gives `3.50`. For text, write `{name}` without a pattern.
+main.vr, line 4: `007` mixes zeros and a width. Write zeros for zeros in front (`000`), or a width for spaces in front (`3`), not both. A number's pattern after `:` is written with `000` (at least that many digits, zeros in front: `007`), or a width like `3` (spaces in front: `  7`), then `.00` for that many decimals (`0.00` gives `3.50`), and `+` first to always show the sign (`+0` gives `+3`).
+Nothing was run.</code></pre>
+<p>In Ledger, a pattern is coloured on its own inside the braces, and resting the mouse on it says what it does, with examples (<code>:000</code>: "Padded with zeros to 3 digits. <code>7</code> → <code>"007"</code>").</p>
 </section>
 
 <section id="how-values-look">
@@ -2595,6 +2654,127 @@ print<span class="vr-punct">(</span>h<span class="vr-punct">.</span>hp<span clas
 <span class="vr-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 8: `new` makes a module from a template's name or from a blueprint, and `pool` is an `Array(Blueprint(Card))`, not a blueprint. To make a module from one of its blueprints, name the item, `new pool[0]`, or put a call that gives one in brackets: `new (pool.first())`.
 Nothing was run.</code></pre>
+</section>
+
+<section id="typed-modules">
+<h3>Modules that take a type: module Pool(T)</h3>
+<p>Some modules are the same whatever they hold: a pool of bullets and a pool of coins, a deck of cards, a pair of anything. Rather than writing one for each, a module can <strong>take a type</strong>, written in brackets after its name (Veer 0.25). Inside it, the name in the brackets, <code>T</code> here, stands for that type anywhere a type goes:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Bullet</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> speed<span class="vr-punct">:</span> <span class="vr-value">5</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Pool</span><span class="vr-punct">(</span><span class="vr-type">T</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-type">T</span><span class="vr-punct">)</span> free<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">add</span><span class="vr-punct">(</span><span class="vr-type">T</span> thing<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        free<span class="vr-punct">.</span>add<span class="vr-punct">(</span>thing<span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-type">T</span> <span class="vr-name">take</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-type">T</span> last<span class="vr-punct">:</span> free<span class="vr-punct">.</span>last<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        free<span class="vr-punct">.</span>remove<span class="vr-punct">(</span>key<span class="vr-punct">:</span> free<span class="vr-punct">.</span>count<span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">-</span> <span class="vr-value">1</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-flow">return</span> last<span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Pool</span><span class="vr-punct">(</span><span class="vr-class">Bullet</span><span class="vr-punct">)</span> bullets<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Pool</span><span class="vr-punct">;</span>
+bullets<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-struct">new</span> <span class="vr-class">Bullet</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-class">Bullet</span> b<span class="vr-punct">:</span> bullets<span class="vr-punct">.</span>take<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>b<span class="vr-punct">.</span>speed<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-class">Pool</span><span class="vr-punct">(</span><span class="vr-type">int</span><span class="vr-punct">)</span> numbers<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Pool</span><span class="vr-punct">;</span>
+numbers<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-value">4</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>numbers<span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>5
+Pool(int) { free: [4] }</code></pre>
+<ul>
+<li><strong>The type is given where it's used,</strong> in brackets after the module's name: <code>Pool(Bullet)</code> for a variable, a field, a method's value or what it gives back, and inside other types, <code>Array(Pool(Bullet))</code>. Any type fits: <code>Pool(int)</code>, <code>Pool(Array(string))</code>, a data block, a state.</li>
+<li><strong><code>new Pool</code> takes its type from where it goes:</strong> the variable (<code>Pool(Bullet) bullets: new Pool;</code>), a field, the method's value it's given to, what a method gives back, or an array's items. <code>new Pool(Bullet)</code> isn't written: the type goes on the variable. Braces work as always, with <code>T</code> filled in: <code>new Pool { free: [b] }</code>.</li>
+<li><strong>What comes out is known before running:</strong> <code>bullets.take()</code> gives a <code>Bullet</code>, so <code>Bullet b: bullets.take();</code> is checked as any other line. Inside the module, only another <code>T</code> or <code>nothing</code> fits a <code>T</code>, so what it gives back is always the type it was given.</li>
+<li><strong>More than one type,</strong> split by <code>,</code>: <code>module Pair(K, V)</code>, used as <code>Pair(string, Card)</code>.</li>
+<li><strong>Shown as text with its type,</strong> <code>Pool(int) { free: [4] }</code>, and saved like any module.</li>
+</ul>
+<p><strong>A limit</strong> says which types fit, as a <a href="#blueprints">blueprint</a>'s does: <code>T like Card</code> takes only <code>Card</code> or a module built on it, and <code>T can Hittable</code> only a module that can <code>Hittable</code>. Inside, a <code>T</code> then has what every one of them has, so its fields and methods can be used:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Card</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> cost<span class="vr-punct">:</span> <span class="vr-value">1</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Deck</span><span class="vr-punct">(</span><span class="vr-type">T</span> <span class="vr-struct">like</span> <span class="vr-class">Card</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-type">T</span><span class="vr-punct">)</span> cards<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-type">int</span> <span class="vr-name">total</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-type">int</span> sum<span class="vr-punct">:</span> <span class="vr-value">0</span><span class="vr-punct">;</span>
+        <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-type">T</span> c <span class="vr-flow">in</span> cards<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+            sum <span class="vr-punct">+:</span> c<span class="vr-punct">.</span>cost<span class="vr-punct">;</span>
+        <span class="vr-punct">}</span>
+        <span class="vr-flow">return</span> sum<span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Deck</span><span class="vr-punct">(</span><span class="vr-class">Card</span><span class="vr-punct">)</span> hand<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Deck</span> <span class="vr-punct">{</span> cards<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-struct">new</span> <span class="vr-class">Card</span><span class="vr-punct">,</span> <span class="vr-struct">new</span> <span class="vr-class">Card</span> <span class="vr-punct">{</span> cost<span class="vr-punct">:</span> <span class="vr-value">3</span> <span class="vr-punct">}</span><span class="vr-punct">]</span> <span class="vr-punct">}</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>hand<span class="vr-punct">.</span>total<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>4</code></pre>
+<p><strong>Building on one:</strong> <code>module BulletPool like Pool(Bullet) { … }</code> builds on a filled-in one, and <code>module Stack(T) like Pool(T) { … }</code> takes a type and builds on the module filled in with it:</p>
+<pre class="code" data-lang="veer"><code><span class="vr-struct">module</span> <span class="vr-class">Pool</span><span class="vr-punct">(</span><span class="vr-type">T</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-type">T</span><span class="vr-punct">)</span> free<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">add</span><span class="vr-punct">(</span><span class="vr-type">T</span> thing<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        free<span class="vr-punct">.</span>add<span class="vr-punct">(</span>thing<span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Stack</span><span class="vr-punct">(</span><span class="vr-type">T</span><span class="vr-punct">)</span> <span class="vr-struct">like</span> <span class="vr-class">Pool</span><span class="vr-punct">(</span><span class="vr-type">T</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-type">T</span> <span class="vr-name">top</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> free<span class="vr-punct">.</span>last<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">module</span> <span class="vr-class">Scores</span> <span class="vr-struct">like</span> <span class="vr-class">Pool</span><span class="vr-punct">(</span><span class="vr-type">int</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-type">int</span> <span class="vr-name">best</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> free<span class="vr-punct">.</span>max<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Stack</span><span class="vr-punct">(</span><span class="vr-type">string</span><span class="vr-punct">)</span> words<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Stack</span><span class="vr-punct">;</span>
+words<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-value">"hi"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+words<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-value">"there"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>words<span class="vr-punct">.</span>top<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-class">Scores</span> s<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Scores</span><span class="vr-punct">;</span>
+s<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-value">3</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+s<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-value">9</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>s<span class="vr-punct">.</span>best<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>there
+9</code></pre>
+<p><strong>Limits for now:</strong> an assembly can't take a type yet, a <code>single</code> module can't (it's one thing), and abilities don't take types. A type's name (<code>T</code>) can't be one the program already uses for a state, module, data block or ability.</p>
+<p><strong>Mistakes, each with the fix:</strong> the module used without its type (<code>Pool p</code>), the wrong number of types, a type given to a module that takes none, a limit not kept (<code>Deck(Rock)</code>), <code>new Pool</code> where nothing says which type (<code>print(new Pool)</code>), and a <code>T</code> without a limit used as a module:</p>
+<pre class="code" data-lang="veer" data-check="mistake"><code><span class="vr-struct">module</span> <span class="vr-class">Box</span><span class="vr-punct">(</span><span class="vr-type">T</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">T</span> thing<span class="vr-punct">:</span> <span class="vr-value">nothing</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-type">int</span> <span class="vr-name">health</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> thing<span class="vr-punct">.</span>hp<span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-class">Box</span> b<span class="vr-punct">:</span> <span class="vr-value">nothing</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 7: `thing` is a `T`, which could be any type, like `int`, so it has no `.hp` to read. To use a module's fields and methods on it, limit the type with the module every one is built on: `module Box(T like Goblin)`, or with an ability: `(T can Hittable)`.
+main.vr, line 11: `Box` takes a type, given in brackets after its name: `Box(int)`. Write the type the variable holds that way, like `Box(int) p: new Box;`.
+Nothing was run.</code></pre>
+<p>In Ledger, the type's names (<code>T</code>) are coloured as types in the module's head and body. Resting the mouse on <code>bullets</code> shows <code>Pool(Bullet)</code> with <code>T</code> filled in (<code>take</code> gives a <code>Bullet</code>), on <code>T</code> what it is and its limit, and the suggestions after <code>bullets.</code> have <code>T</code> filled in too.</p>
 </section>
 
 <section id="assemblies">
@@ -4014,12 +4194,100 @@ Run!</code></pre>
 <ul>
 <li><strong><code>export all;</code></strong> at the top of a file exports everything in it, and <strong><code>import all from "enemies";</code></strong> imports everything a file exports.</li>
 <li><strong>A file is named without its ending,</strong> from the project folder, with <code>/</code> between folders: <code>import Path from "tools/paths";</code>.</li>
-<li><strong>The project folder</strong> is the nearest folder holding a <code>main.vr</code>, from the file's own folder upwards.</li>
+<li><strong>The project folder</strong> is the nearest folder holding a <code>main.vr</code>, from the file's own folder upwards (a <a href="#libraries">library</a>'s files are the game's around them).</li>
 <li><strong>An exported variable is shared:</strong> every file that imports it sees, and can change, the same value.</li>
 <li>Importing something that isn't exported is a mistake, and the message says which file to add <code>export</code> to. Using something from another file without importing it says which file it's in and how to bring it in.</li>
 <li>Two files can each keep something of their own with the same name.</li>
 <li><strong>A single module used from other files</strong> is exported like any module: <code>export single module Input { … }</code>, then <code>Input.isHeld(…)</code> where it's imported. Abilities are shared the same way, and a module's <a href="#private">private</a> parts stay private in every file.</li>
 </ul>
+</section>
+
+<section id="libraries">
+<h3>Libraries: code shared between games</h3>
+<p>A <strong>library</strong> is Veer code made to be used in many games: someone else's buttons and windows, or your own maths tools (Veer 0.25). It's a folder with its own <code>main.vr</code>, which exports what the library shares. A game keeps its libraries in a <strong><code>libraries</code> folder next to its <code>main.vr</code></strong>, one folder each, copied in whole, and brings one in with the same <code>import</code>, by its name:</p>
+<pre class="code" data-lang="text"><code>game/
+  main.vr
+  libraries/
+    maths-kit/
+      main.vr          export method int twice(…)
+    veer-kit/
+      main.vr          export module Button, export module Window
+      parts/frame.vr   the library's own file</code></pre>
+<pre class="code" data-lang="veer" data-file="libraries/maths-kit/main.vr" data-group="library"><code><span class="vr-struct">export</span> <span class="vr-struct">method</span> <span class="vr-type">int</span> <span class="vr-name">twice</span><span class="vr-punct">(</span><span class="vr-type">int</span> n<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-flow">return</span> n <span class="vr-punct">*</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">method</span> <span class="vr-type">int</span> <span class="vr-name">secret</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-flow">return</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="veer" data-file="libraries/veer-kit/parts/frame.vr" data-group="library"><code><span class="vr-struct">export</span> <span class="vr-struct">single</span> <span class="vr-struct">module</span> <span class="vr-class">Frame</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">method</span> <span class="vr-type">string</span> <span class="vr-name">around</span><span class="vr-punct">(</span><span class="vr-type">string</span> text<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        <span class="vr-flow">return</span> <span class="vr-value">"| "</span> <span class="vr-punct">+</span> text <span class="vr-punct">+</span> <span class="vr-value">" |"</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="veer" data-file="libraries/veer-kit/main.vr" data-group="library"><code><span class="vr-struct">import</span> <span class="vr-class">Frame</span> <span class="vr-struct">from</span> <span class="vr-value">"parts/frame"</span><span class="vr-punct">;</span>
+<span class="vr-struct">import</span> twice <span class="vr-struct">from</span> <span class="vr-value">"maths-kit"</span><span class="vr-punct">;</span>
+
+<span class="vr-struct">export</span> <span class="vr-struct">module</span> <span class="vr-class">Button</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">string</span> text<span class="vr-punct">:</span> <span class="vr-value">""</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">export</span> <span class="vr-struct">module</span> <span class="vr-class">Window</span> <span class="vr-punct">{</span>
+    <span class="vr-struct">has</span> <span class="vr-punct">{</span>
+        <span class="vr-type">string</span> title<span class="vr-punct">:</span> <span class="vr-value">""</span><span class="vr-punct">;</span>
+        <span class="vr-type">Array</span><span class="vr-punct">(</span><span class="vr-class">Button</span><span class="vr-punct">)</span> buttons<span class="vr-punct">:</span> <span class="vr-punct">[</span><span class="vr-punct">]</span><span class="vr-punct">;</span>
+    <span class="vr-punct">}</span>
+
+    <span class="vr-struct">method</span> <span class="vr-name">show</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+        print<span class="vr-punct">(</span><span class="vr-class">Frame</span><span class="vr-punct">.</span>around<span class="vr-punct">(</span>title<span class="vr-punct">)</span> <span class="vr-punct">+</span> <span class="vr-value">" x</span><span class="vr-punct">{</span>twice<span class="vr-punct">(</span>buttons<span class="vr-punct">.</span>count<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">}</span><span class="vr-value">"</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-flow">loop</span> <span class="vr-punct">(</span><span class="vr-class">Button</span> b <span class="vr-flow">in</span> buttons<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+            print<span class="vr-punct">(</span><span class="vr-value">"  "</span> <span class="vr-punct">+</span> <span class="vr-class">Frame</span><span class="vr-punct">.</span>around<span class="vr-punct">(</span>b<span class="vr-punct">.</span>text<span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+        <span class="vr-punct">}</span>
+    <span class="vr-punct">}</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="veer" data-file="main.vr" data-group="library"><code><span class="vr-struct">import</span> <span class="vr-class">Button</span><span class="vr-punct">,</span> <span class="vr-class">Window</span> <span class="vr-struct">from</span> <span class="vr-value">"veer-kit"</span><span class="vr-punct">;</span>
+<span class="vr-struct">import</span> <span class="vr-struct">all</span> <span class="vr-struct">from</span> <span class="vr-value">"maths-kit"</span><span class="vr-punct">;</span>
+
+<span class="vr-class">Window</span> shop<span class="vr-punct">:</span> <span class="vr-struct">new</span> <span class="vr-class">Window</span> <span class="vr-punct">{</span> title<span class="vr-punct">:</span> <span class="vr-value">"Shop"</span> <span class="vr-punct">}</span><span class="vr-punct">;</span>
+shop<span class="vr-punct">.</span>buttons<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-struct">new</span> <span class="vr-class">Button</span> <span class="vr-punct">{</span> text<span class="vr-punct">:</span> <span class="vr-value">"Buy"</span> <span class="vr-punct">}</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+shop<span class="vr-punct">.</span>buttons<span class="vr-punct">.</span>add<span class="vr-punct">(</span><span class="vr-struct">new</span> <span class="vr-class">Button</span> <span class="vr-punct">{</span> text<span class="vr-punct">:</span> <span class="vr-value">"Sell"</span> <span class="vr-punct">}</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+shop<span class="vr-punct">.</span>show<span class="vr-punct">(</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+print<span class="vr-punct">(</span>twice<span class="vr-punct">(</span><span class="vr-value">21</span><span class="vr-punct">)</span><span class="vr-punct">)</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>| Shop | x4
+  | Buy |
+  | Sell |
+42</code></pre>
+<ul>
+<li><strong>A name with no <code>/</code> is a library</strong> when the game has one of that name in <code>libraries/</code>; otherwise it's a file, as always, so games written before 0.25 work as they did.</li>
+<li><strong>A library shares what its <code>main.vr</code> exports,</strong> as any file does. A library spread over files puts what it shares in <code>main.vr</code>. Importing anything else from it is a mistake that lists what it shares.</li>
+<li><strong>A library's own files name each other from the library's folder:</strong> in <code>libraries/veer-kit/main.vr</code>, <code>"parts/frame"</code> is <code>libraries/veer-kit/parts/frame.vr</code>. That way it works unchanged in any game it's copied into. A library can't import the game's own files.</li>
+<li><strong>A library can use another</strong> by its name, found in the game's <code>libraries/</code> folder (veer-kit uses maths-kit above): each library is in a game once, however many use it, and libraries are never inside each other.</li>
+<li><strong>A library's top-of-the-file code</strong> runs once, when it's first imported, in the order files are imported, as any file's does.</li>
+<li><strong><code>strict;</code> is the game's to say:</strong> only the game's own <code>main.vr</code> decides it. A library's <code>strict;</code> has no effect, and <code>veer check</code> gives a hint saying so.</li>
+<li><strong>Checking a library's file on its own</strong> (as Ledger does when you open one) checks it as part of the game around it. <code>veer format</code> and <code>veer test</code> on the game's folder go through its libraries too, and the debugger and changing code while the game runs work in a library's files as in any other.</li>
+</ul>
+<p><strong>Mistakes, each with the fix:</strong> a library that isn't there ("<code>veer-kit</code> isn't in this project's <code>libraries/</code> folder, … copy the library's folder to <code>libraries/veer-kit/</code>"), a library folder without a <code>main.vr</code>, a file and a library of the same name (<code>veer-kit.vr</code> beside <code>main.vr</code>, and <code>libraries/veer-kit/</code>), a library's file named by its path, and asking for something the library keeps to itself:</p>
+<pre class="code" data-lang="veer" data-file="libraries/maths-kit/main.vr" data-group="library-mistake"><code><span class="vr-struct">export</span> <span class="vr-struct">method</span> <span class="vr-type">int</span> <span class="vr-name">twice</span><span class="vr-punct">(</span><span class="vr-type">int</span> n<span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-flow">return</span> n <span class="vr-punct">*</span> <span class="vr-value">2</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+
+<span class="vr-struct">method</span> <span class="vr-type">int</span> <span class="vr-name">secret</span><span class="vr-punct">(</span><span class="vr-punct">)</span> <span class="vr-punct">{</span>
+    <span class="vr-flow">return</span> <span class="vr-value">3</span><span class="vr-punct">;</span>
+<span class="vr-punct">}</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="veer" data-file="main.vr" data-group="library-mistake" data-check="mistake"><code><span class="vr-struct">import</span> twice<span class="vr-punct">,</span> secret <span class="vr-struct">from</span> <span class="vr-value">"maths-kit"</span><span class="vr-punct">;</span>
+<span class="vr-struct">import</span> <span class="vr-class">Thing</span> <span class="vr-struct">from</span> <span class="vr-value">"libraries/maths-kit/main"</span><span class="vr-punct">;</span>
+<span class="vr-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.vr, line 1: `secret` is a method in the library `maths-kit`, which keeps it to itself: a library shares only what its `main.vr` exports. It shares `twice`.
+main.vr, line 2: A library is brought in by its name, and shares what its `main.vr` exports: `import … from "maths-kit";`.
+Nothing was run.</code></pre>
+<p>In Ledger, the <code>libraries</code> folder has a library icon in the explorer and each library in it a small <strong>library</strong> label. After <code>from "</code> the suggestions offer the libraries in the game's <code>libraries/</code> folder, and after <code>import </code> (with <code>from "veer-kit"</code> written after it) what that library shares; <kbd>F12</kbd> on a name it shares goes into the library's file, and on <code>"veer-kit"</code> opens its <code>main.vr</code>. Run, Check, the Tests panel, debugging, Format and changing the running game all work in a library's files, which are checked as part of the game.</p>
 </section>
 </section>
 
@@ -4039,7 +4307,7 @@ Run!</code></pre>
 <tr><td><code>veer check main.vr</code></td><td>Only looks for mistakes, without running; hints come after them</td></tr>
 <tr><td><code>veer check --json main.vr</code></td><td>The same, written for editors such as Ledger (each entry says whether it's a mistake or a hint)</td></tr>
 <tr><td><code>veer test hero.vr</code></td><td>Runs the tests in a file</td></tr>
-<tr><td><code>veer test tests</code></td><td>Runs the tests in every file in a folder, and the folders in it</td></tr>
+<tr><td><code>veer test tests</code></td><td>Runs the tests in every file in a folder, and the folders in it (a game's <code>libraries/</code> too)</td></tr>
 <tr><td><code>veer format hero.vr</code></td><td>Lays the file (or every file in a folder) out the standard way, without changing what it does; a file with mistakes is left as it is (Veer 0.14)</td></tr>
 <tr><td><code>veer format --check tests</code></td><td>Lists the files that would change, changing nothing</td></tr>
 <tr><td><code>veer info main.vr</code></td><td>What every name in the program is, as JSON for editors such as Ledger: where it's defined, its type, and every use (Veer 0.14)</td></tr>
@@ -4063,19 +4331,20 @@ Run!</code></pre>
 <tr><td>See hints</td><td>In <strong>Problems</strong> too, in the lighter info style, and not counted as mistakes</td></tr>
 <tr><td>See problems while the game runs</td><td>In the output as they happen; click the place named to go to its line</td></tr>
 <tr><td>Run tests</td><td>The <strong>Tests</strong> panel</td></tr>
-<tr><td>Go to where a name is defined</td><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+click it; <kbd>Shift</kbd>+<kbd>F12</kbd> lists every place it's used</td></tr>
+<tr><td>Go to where a name is defined</td><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+click it, into a <a href="#libraries">library</a>'s files too; on the name after <code>from</code> (<code>"veer-kit"</code>), it opens that library's <code>main.vr</code> or that file; <kbd>Shift</kbd>+<kbd>F12</kbd> lists every place it's used</td></tr>
 <tr><td>Rename a name everywhere</td><td><kbd>F2</kbd>: in every file that uses it, and only that name, not others spelled the same</td></tr>
-<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a blueprint in plain words; on a <a href="#short-fields">short re-given field</a> (<code>cost: 7;</code>), that it's Card's <code>cost</code>, re-given here, with its type (<kbd>F12</kbd> goes to Card's field); on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Veer's own tools, how they're written and what they do (on <code>Save.read</code> and <code>Save.write</code>, what saving a module does); on <code>key</code>, what a key can hold; on <code>g</code> in <code>loop (Goblin g, int n in loot)</code>, that it's each key</td></tr>
-<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its blueprint, after <code>new </code> the modules that can be made and the blueprints you have, after <code>loot[</code> or <code>loot.get(</code> the modules you have, as keys, and after <code>Save.read("game", </code> the modules a save can be put back into</td></tr>
+<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a blueprint in plain words; on a <a href="#short-fields">short re-given field</a> (<code>cost: 7;</code>), that it's Card's <code>cost</code>, re-given here, with its type (<kbd>F12</kbd> goes to Card's field); on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Veer's own tools, how they're written and what they do (on <code>Save.read</code> and <code>Save.write</code>, what saving a module does); on <code>key</code>, what a key can hold; on <code>g</code> in <code>loop (Goblin g, int n in loot)</code>, that it's each key; on a variable of a <a href="#typed-modules">module that takes a type</a>, the module with <code>T</code> filled in (<code>Pool(Bullet)</code>: <code>take</code> gives a <code>Bullet</code>), and on <code>T</code> what it is and its limit; on a <a href="#number-patterns">number pattern</a> (<code>{gold:000}</code>), what it does, with examples</td></tr>
+<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its blueprint, after <code>new </code> the modules that can be made and the blueprints you have, after <code>loot[</code> or <code>loot.get(</code> the modules you have, as keys, after <code>Save.read("game", </code> the modules a save can be put back into, after <code>bullets.</code> (a <code>Pool(Bullet)</code>) its parts with <code>T</code> filled in, after <code>from "</code> the libraries in the game's <code>libraries/</code> folder, and after <code>import </code> what the library named after <code>from</code> shares</td></tr>
 <tr><td>Write a block</td><td>Typing <code>{</code> straight after a word or <code>)</code> puts a space before it (<code>then {</code>), and its <code>}</code> comes with a space between, <code>{ }</code>, as an empty block is written; <kbd>Enter</kbd> between <code>{</code> and <code>}</code> puts the cursor on a new line inside, with the <code>}</code> on its own line below</td></tr>
 <tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving). From Veer 0.21.1, <code>veer format</code> lays blocks out the same way as Ledger types them: a block with something in it always on its own lines, an empty <code>{ }</code> kept on one</td></tr>
 <tr><td>Write a <code>check</code></td><td>Type <code>check</code> and pick a ready-made one from the suggestions: on a value (<code>when 0 =&gt; …; or =&gt; { }</code>) or with questions (<code>when hp &lt;= 0 =&gt; …; or =&gt; …;</code>); <kbd>Tab</kbd> goes from one gap to the next</td></tr>
 <tr><td>Debug: pause at a line and look at the values</td><td><kbd>F9</kbd> sets a breakpoint, <kbd>Shift</kbd>+<kbd>F9</kbd> starts (see <a href="#debugging">Debugging</a>)</td></tr>
 <tr><td>Change the game while it runs</td><td>Save a <code>.vr</code> file of the game (see <a href="#reload">Changing code while the game runs</a>)</td></tr>
+<tr><td>Use a library</td><td>Copy its folder into the game's <code>libraries/</code> folder (marked with a library icon, and each library in it with a <strong>library</strong> label), then <code>import … from "its-name";</code>. Run, Check, Tests, Debug and Format work in a library's files, checked as part of the game</td></tr>
 <tr><td>Install or update Veer</td><td>Settings › Veer</td></tr>
 </tbody>
 </table>
-<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (Veer 0.17 to show what's private, static or single, Veer 0.20 for hints, blueprints and the freed words, Veer 0.22 for modules as keys and saving modules, and Veer 0.23 for <code>new</code> from a blueprint and short re-given fields), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
+<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (Veer 0.17 to show what's private, static or single, Veer 0.20 for hints, blueprints and the freed words, Veer 0.22 for modules as keys and saving modules, Veer 0.23 for <code>new</code> from a blueprint and short re-given fields, and Veer 0.25 for libraries and modules that take a type), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
 </section>
 
 <section id="debugging">
@@ -4217,6 +4486,9 @@ Nothing was run.</code></pre>
 <tr><td><code>catch</code>, <code>throw</code></td><td><a href="#try"><code>error</code></a>, <a href="#assert"><code>assert</code></a></td></tr>
 <tr><td><code>void</code></td><td>Nothing in front of a method that gives nothing back</td></tr>
 <tr><td><code>GetComponent&lt;Health&gt;()</code>, generics, <code>typeof(Health)</code></td><td><a href="#blueprints"><code>get(Health)</code></a>, with <code>method K get(Blueprint(Component) K)</code></td></tr>
+<tr><td><code>class Pool&lt;T&gt;</code>, generics, <code>where T : Card</code></td><td><a href="#typed-modules"><code>module Pool(T)</code></a>, used as <code>Pool(Bullet)</code>; <code>module Deck(T like Card)</code></td></tr>
+<tr><td><code>string.Format("{0:000}")</code>, <code>f"{price:.2f}"</code>, <code>printf("%03d")</code></td><td><a href="#number-patterns"><code>"{gold:000}"</code>, <code>"{price:0.00}"</code></a></td></tr>
+<tr><td>packages, crates, npm, <code>require("kit")</code></td><td><a href="#libraries">a <code>libraries/</code> folder</a>, and <code>import … from "kit";</code></td></tr>
 </tbody>
 </table>
 <p>These words are still fine as names, except <code>static</code>, <code>private</code> and <code>self</code>, which Veer uses itself: <code>int match: 3;</code> and a method called <code>switch</code> work as usual. Written as <code>this.hp</code> in a module's code, <code>this</code> gets a mistake saying Veer writes it <code>self</code>.</p>

@@ -7,7 +7,9 @@
 //
 // How the guide marks its examples (all on the <pre>):
 //   <pre data-lang="veer">                   must pass `veer check`
-//   data-file="enemies.vr"                   its file's name (main.vr when there's none)
+//   data-file="enemies.vr"                   its file's name (main.vr when there's none), with its
+//                                            folders when it's in one: data-file="libraries/
+//                                            veer-kit/main.vr" puts a library in the project
 //   data-group="sharing"                     blocks with the same group are files of one project,
 //                                            checked together; the last one is the one run
 //   data-check="mistake"                     shows a mistake on purpose: `veer check` must find one,

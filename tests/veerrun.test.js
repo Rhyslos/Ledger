@@ -2,7 +2,7 @@
 // The outputs here are what Veer 0.9 and 0.10 really print. Run with: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseVeerCheck, veerSeverity, veerCheckSummary, parseVeerTests, veerFailure, veerTestsIn, veerFolders, veerRoot, veerRel, pickVeer, VEER_OWN, VEER_MISSING } from "../src/veer.js";
+import { parseVeerCheck, veerSeverity, veerCheckSummary, parseVeerTests, veerFailure, veerTestsIn, veerFolders, veerRoot, veerLibraryFolder, veerRel, pickVeer, VEER_OWN, VEER_MISSING } from "../src/veer.js";
 import { ansiToHtml } from "../src/ansi.js";
 
 // ---------- veer check --json ----------
@@ -181,6 +181,34 @@ test("project folder: the nearest folder up with a main.vr", () => {
   // A project inside a project: the nearest main.vr wins, as in Veer.
   mains.add("C:/game/tools");
   assert.equal(veerRoot("C:/game/tools/x.vr", (d) => mains.has(d)), "C:/game/tools");
+});
+
+test("project folder: a library's files (Veer 0.25) are the game's around them, as Veer names them", () => {
+  const mains = new Set(["C:/game", "C:/game/libraries/veer-kit", "C:/game/libraries/maths-kit", "/home/me/game", "/home/me/game/libraries/kit"]);
+  const has = (d) => mains.has(d);
+  assert.equal(veerRoot("C:/game/libraries/veer-kit/main.vr", has), "C:/game", "the library's own main.vr");
+  assert.equal(veerRoot("C:/game/libraries/veer-kit/parts/frame.vr", has), "C:/game", "a file deeper in the library");
+  assert.equal(veerRoot("C:/game/libraries/maths-kit/main.vr", has), "C:/game");
+  assert.equal(veerRoot("/home/me/game/libraries/kit/main.vr", has), "/home/me/game");
+  assert.equal(veerRel("C:/game", "C:/game/libraries/veer-kit/parts/frame.vr"), "libraries/veer-kit/parts/frame.vr", "named from the game, as veer check is given it");
+  // A library being written on its own, outside any game, is a project of its own.
+  assert.equal(veerRoot("C:/work/libraries/kit/main.vr", (d) => d === "C:/work/libraries/kit"), "C:/work/libraries/kit");
+  assert.equal(veerRoot("C:/kit/main.vr", (d) => d === "C:/kit"), "C:/kit");
+  // A drive's top folder holding the game.
+  assert.equal(veerRoot("C:/libraries/kit/a.vr", (d) => d === "C:/" || d === "C:/libraries/kit"), "C:/");
+  // Only a folder called libraries: a game inside a game stays its own.
+  assert.equal(veerRoot("C:/game/tools/main.vr", (d) => d === "C:/game" || d === "C:/game/tools"), "C:/game/tools");
+});
+
+test("explorer: a Veer game's libraries folder, and each library in it (Veer 0.25)", () => {
+  const has = (d) => d === "C:/game";
+  assert.equal(veerLibraryFolder("C:/game/libraries", has), "libraries");
+  assert.equal(veerLibraryFolder("C:/game/libraries/veer-kit", has), "library");
+  assert.equal(veerLibraryFolder("C:\\game\\libraries\\veer-kit\\", has), "library");
+  assert.equal(veerLibraryFolder("C:/game/libraries/veer-kit/parts", has), null, "a folder inside a library is a plain folder");
+  assert.equal(veerLibraryFolder("C:/web/libraries", () => false), null, "a libraries folder with no main.vr beside it isn't Veer's");
+  assert.equal(veerLibraryFolder("C:/web/libraries/x", () => false), null);
+  assert.equal(veerLibraryFolder("C:/game/tools", has), null);
 });
 
 test("project folder: with no main.vr anywhere, the file's own folder", () => {

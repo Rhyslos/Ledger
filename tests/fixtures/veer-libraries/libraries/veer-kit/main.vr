@@ -1,0 +1,37 @@
+strict;
+-- veer-kit's main.vr: what it exports is what the library shares.
+import Frame from "parts/frame";
+import twice from "maths-kit";
+
+print("veer-kit is ready");
+
+export module Button {
+    has {
+        string text: "";
+    }
+
+    method string drawn() {
+        return Frame.around(text);
+    }
+}
+
+export module Window {
+    has {
+        string title: "";
+        Array(Button) buttons: [];
+    }
+
+    method add(Button b) {
+        buttons.add(b);
+    }
+
+    method show() {
+        print(Frame.around(title) + " x{twice(buttons.count())}");
+        loop (Button b in buttons) {
+            print("  " + b.drawn());
+        }
+    }
+}
+
+module Helper { }
+end
