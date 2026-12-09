@@ -458,6 +458,7 @@ pre.code .copy:hover { color: var(--text); }
 .vr-class { color: var(--veer-class); }
 .vr-type { color: var(--veer-type); }
 .vr-value { color: var(--veer-value); }
+.vr-pattern { color: var(--veer-value); font-weight: 600; }
 .vr-comment { color: var(--veer-comment); font-style: italic; }
 .vr-punct { color: var(--veer-punct); }
 .guide pre.code { max-width: 100%; }

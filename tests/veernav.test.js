@@ -4,7 +4,7 @@
 // the real one when it can be found (VEER=path/to/veer npm test), on tests/fixtures/veer-project.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync, mkdtempSync, cpSync, rmSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdtempSync, cpSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -61,6 +61,8 @@ function fakeLedger({ root, program = "veer", run, answers = {} }) {
       if (cmd === "tool_info") return program ? program : null;
       if (cmd === "read_file") return readFileSync(a.path, "utf8");
       if (cmd === "run_capture") return run(a);
+      if (cmd === "list_dir") return readdirSync(a.path, { withFileTypes: true }).map((e) => ({ name: e.name, is_dir: e.isDirectory(), path: join(a.path, e.name) }));
+      if (cmd === "file_stats") return a.paths.map((p) => (existsSync(p) ? 1 : null));
       throw new Error("not here: " + cmd);
     },
     open(path, text) {
@@ -362,4 +364,70 @@ test("with veer: Format lays the unsaved text out, and with mistakes leaves it a
   app.saveHooks.forEach((h) => h(path, app.S.bufs.get(path)));
   assert.equal(app.said.problems.get("veer format").size, 0);
   assert.ok(existsSync(path));
+}));
+
+// ---------- Veer 0.25: number patterns, modules that take a type, libraries ----------
+test("a number's pattern: hover and Ctrl K say what it does, without asking veer", async () => {
+  const st = {};
+  const app = fakeLedger({ root: "/p", run: pretend021(st) });
+  const text = 'int gold: 7;\nprint("Gold: {gold:000} {gold:abc}");\nend\n';
+  const path = app.open("/p/main.vr", text);
+  assert.match(await app.nav.info(path, text.indexOf(":000") + 2), /^\*\*Number pattern `:000`\*\* — Padded with zeros to 3 digits\./);
+  assert.match(await app.nav.info(path, text.indexOf(":000")), /Number pattern/, "on its : too");
+  assert.match(await app.nav.info(path, text.indexOf(":abc") + 1), /Not a number's pattern/);
+  assert.equal(st.asked ?? 0, 0, "veer info wasn't needed");
+  setVeerSmart(null);
+});
+
+const skip025 = version && compareVersions(version, "0.25.0") >= 0 ? false : "Veer 0.25 or newer isn't installed here (set VEER to its path to run this)";
+function withFixture(name, fn) {
+  return async () => {
+    const d = slash(mkdtempSync(join(tmpdir(), "ledger-veernav-")));
+    cpSync(new URL(`./fixtures/${name}/`, import.meta.url), d, { recursive: true });
+    try { await fn(d); } finally { rmSync(d, { recursive: true, force: true }); setVeerSmart(null); }
+  };
+}
+
+test("with veer: a module that takes a type: hover fills in T, and so do suggestions after bullets.", { skip: skip025 }, withFixture("veer-typed", async (d) => {
+  const app = fakeLedger({ root: d, program: VEER, run: realRun() });
+  const path = app.open(`${d}/main.vr`);
+  const text = app.S.bufs.get(path).state.doc.toString();
+  assert.match(await app.nav.info(path, text.indexOf("bullets: new")), /^`bullets — variable, Pool\(Bullet\)`[\s\S]*`take` \(`method Bullet\(\)`\)/);
+  assert.match(await app.nav.info(path, text.indexOf("Pool(T)") + 5), /^`T — a type Pool takes`/);
+  assert.match(await app.nav.info(path, text.indexOf("take();") + 1), /On this `Pool\(Bullet\)`: `take — method, method Bullet\(\)`/);
+  assert.match(await app.nav.info(path, text.indexOf("module Pool") + 8), /Takes a type: `Pool\(T\)`/);
+  // Suggestions after bullets. (typed, not saved).
+  const base = text.replace(/end\n$/, "");
+  app.type(path, base + "bullets.");
+  const r = await veerComplete(new CompletionContext(app.S.bufs.get(path).state, base.length + 8, false));
+  assert.equal(r.options.find((o) => o.label === "take").detail, "method Bullet()");
+}));
+
+test("with veer: libraries: F12 into one, suggestions of libraries and what they share, a library's file from the game", { skip: skip025 }, withFixture("veer-libraries", async (d) => {
+  const app = fakeLedger({ root: d, program: VEER, run: realRun() });
+  const path = app.open(`${d}/main.vr`);
+  const text = app.S.bufs.get(path).state.doc.toString();
+  // F12 on a name a library shares opens the library's file at it.
+  await app.nav.definition(path, text.indexOf("Window from") + 1);
+  assert.equal(app.said.opened.at(-1)?.path, `${d}/libraries/veer-kit/main.vr`, app.said.toasts.join("|"));
+  assert.equal(app.said.opened.at(-1).path, `${d}/libraries/veer-kit/main.vr`);
+  // F12 on the library's name in quotes opens its main.vr; on a file's, the file.
+  await app.nav.definition(path, text.indexOf('"veer-kit"') + 3);
+  assert.equal(app.said.opened.at(-1).path, `${d}/libraries/veer-kit/main.vr`);
+  await app.nav.definition(path, text.indexOf('"tools/label"') + 3);
+  assert.equal(app.said.opened.at(-1).path, `${d}/tools/label.vr`);
+  app.type(path, 'import x from "nowhere";\n' + text);
+  await app.nav.definition(path, 17);
+  assert.match(app.said.toasts.at(-1), /no library or file called nowhere.*libraries\/nowhere\/main\.vr/);
+  // Suggestions: the libraries after from ", and what veer-kit shares after import.
+  const sugg = async (p, doc, pos) => {
+    app.type(p, doc);
+    return (await veerComplete(new CompletionContext(app.S.bufs.get(p).state, pos, true)))?.options.map((o) => o.label) ?? [];
+  };
+  assert.deepEqual(await sugg(path, 'import x from "";\nend\n', 15), ["maths-kit", "veer-kit"]);
+  assert.deepEqual(await sugg(path, 'import  from "veer-kit";\nend\n', 7), ["Button", "Window", "all"]);
+  assert.deepEqual(await sugg(path, 'import  from "maths-kit";\nend\n', 7), ["twice"], "a library's own, not exported, isn't offered");
+  // Inside a library, its own name isn't offered.
+  const kit = app.open(`${d}/libraries/veer-kit/main.vr`);
+  assert.deepEqual(await sugg(kit, 'import x from "";\nend\n', 15), ["maths-kit"]);
 }));

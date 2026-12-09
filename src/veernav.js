@@ -9,12 +9,13 @@
 // again only when the text has changed since. An older Veer without these commands gets a plain
 // message once you ask for one of them, and is otherwise left alone.
 import { hoverTooltip, EditorView } from "@codemirror/view";
-import { veerRel, veerVersion, compareVersions, setVeerSmart } from "./veer.js";
+import { veerRel, veerVersion, compareVersions, setVeerSmart, veerPatterns, patternMarkdown } from "./veer.js";
 import {
   VEER_SMART_FROM, VEER_UPDATE, parseVeerInfo, isOldVeerAnswer, unitCol, letterCol, nameAt, placesOf, usedElsewhere,
   definitionMarkdown, toolMarkdown, resolveChain, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
   describe, parseFormatMistakes, blueprintSuggestions, selfMarkdown, moduleAt, typedMistakes, loopKeyNote, keyMarkdown,
-  keySuggestions, saveIntoSuggestions, newSuggestions, regivenAt, regivenMarkdown,
+  keySuggestions, saveIntoSuggestions, newSuggestions, regivenAt, regivenMarkdown, addTypeParams, typeParamAt,
+  typeParamMarkdown, sharedNames, importTarget, filledTypesIn,
 } from "./veerinfo.js";
 
 const PAUSE = 400; // after typing stops, ms
@@ -66,7 +67,25 @@ export function initVeerNav(app, formatters) {
     const r = await invoke("run_capture", { cwd: root, program: app.veerProgram(), args, input: text ?? undefined, timeoutMs: 15000 }).catch((e) => ({ code: -1, out: "", err: String(e) }));
     const info = parseVeerInfo(r.out);
     if (!info && isOldVeerAnswer(r.err + r.out)) support.set(app.veerProgram(), Promise.resolve("old"));
+    if (info) await withTypeParams(info, root, rel, text);
     return info;
+  }
+  // Modules that take a type (Veer 0.25): veer info doesn't say what a module takes, so each
+  // module's head (`module Pool(T)`) is read from its line: the text given for the file asked
+  // about, the editor's text for an open file, else the disk (kept until a Veer file is saved).
+  const diskLines = new Map(); // absolute path -> Promise<lines | null>
+  async function withTypeParams(info, root, rel, text) {
+    const files = new Set(info.definitions.filter((d) => (d.kind === "module" || d.kind === "assembly") && d.inside == null).map((d) => d.file));
+    const lines = new Map();
+    for (const f of files) {
+      if (f === rel && text != null) { lines.set(f, text.split("\n")); continue; }
+      const p = norm(join(root, f));
+      const open = S.bufs.get(p);
+      if (open) { lines.set(f, open.state.doc.toString().split("\n")); continue; }
+      if (!diskLines.has(p)) diskLines.set(p, linesOf(p));
+      lines.set(f, await diskLines.get(p));
+    }
+    addTypeParams(info, (f, l) => lines.get(f)?.[l - 1] ?? null);
   }
 
   /** The info for an open Veer file's text as it is now: from the cache when the text hasn't changed. */
@@ -138,6 +157,8 @@ export function initVeerNav(app, formatters) {
     typedShown.delete(path);
     app.setProblems(FORMAT_SOURCE, new Map()); // the check on save speaks for the file now
     for (const p of cache.keys()) if (p !== path) cache.delete(p);
+    diskLines.clear();
+    shared.clear();
   });
 
   /** The project's main.vr as Veer reads it from the disk, for uses in files the open one doesn't import. */
@@ -192,8 +213,43 @@ export function initVeerNav(app, formatters) {
       : "Put the cursor on a name your program defines (a variable, a method, a module, a field…).";
   };
 
+  // ---------- libraries (Veer 0.25) ----------
+  const shared = new Map(); // the imported file's absolute path -> Promise<what it shares>
+  /** The libraries in a game's libraries/ folder: its folders, by name. */
+  async function libraryNames(root) {
+    const list = await invoke("list_dir", { path: join(root, "libraries") }).catch(() => []);
+    return list.filter((e) => e.is_dir).map((e) => e.name);
+  }
+  /** The file `import … from "name"` brings in, from the project folder (importTarget), when it's there. */
+  async function importFile(root, path, name) {
+    const libs = new Set(await libraryNames(root));
+    const target = importTarget(name, veerRel(root, path), (n) => libs.has(n));
+    if (!target) return null;
+    const [stat] = await invoke("file_stats", { paths: [join(root, target)] }).catch(() => [null]);
+    return stat != null ? target : null;
+  }
+  /** The name in quotes after `from` at `pos` on an import line (`"veer-kit"`), or null. */
+  function importNameAt(doc, pos) {
+    const line = doc.lineAt(pos), i = pos - line.from;
+    const m = /^\s*import\b.*?\bfrom\s+"([^"]*)"/.exec(line.text);
+    if (!m) return null;
+    const start = m[0].length - m[1].length - 1;
+    return i >= start - 1 && i <= m[0].length ? m[1] : null;
+  }
+
   // ---------- go to definition (F12, Ctrl+click) ----------
   async function definition(path, pos) {
+    // F12 on the name after `from` opens what it brings in: a library's main.vr, or a file.
+    const b = S.bufs.get(path);
+    const at = pos ?? (b && (app.view.state === b.state ? app.view.state.selection.main.head : b.state.selection.main.head));
+    const name = b && at != null ? importNameAt(b.state.doc, at) : null;
+    if (name) {
+      const { root } = await app.veerProjectOf(path);
+      const target = await importFile(root, path, name);
+      if (target) { await app.openFile(norm(join(root, target))); return; }
+      app.toast(`There's no library or file called ${name} here. A library goes in this game's libraries/ folder, as libraries/${name}/main.vr.`, 7000);
+      return;
+    }
     const r = await hitAt(path, pos, true);
     if (!r) return;
     // F12 on `self` goes to the module it is.
@@ -303,10 +359,20 @@ export function initVeerNav(app, formatters) {
     while (e < t.length && /\w/.test(t[e])) e++;
     return s === e ? null : { from: line.from + s, to: line.from + e };
   }
+  /** A number's pattern in text at `pos` (Veer 0.25: the `000` in "{gold:000}"), as { from, to, text }, or null. */
+  function patternAt(doc, pos) {
+    const line = doc.lineAt(pos), i = pos - line.from;
+    const p = veerPatterns(line.text).find((x) => x.to > x.from && i >= x.colon && i < x.to);
+    return p ? { from: line.from + p.colon, to: line.from + p.to, text: p.text } : null;
+  }
   /** Markdown for the name at `pos`: what it is and its type, or a ready-made tool's signature and help. */
   async function markdownAt(path, pos) {
     const b = S.bufs.get(path);
-    if (!isVeer(b) || !wordRange(b.state.doc, pos)) return "";
+    if (!isVeer(b)) return "";
+    // A number's pattern needs no veer: what it does is read from the pattern itself.
+    const pat = patternAt(b.state.doc, pos);
+    if (pat) return patternMarkdown(pat.text);
+    if (!wordRange(b.state.doc, pos)) return "";
     const entry = await infoFor(path);
     if (!entry || entry.doc !== S.bufs.get(path)?.state.doc) return "";
     const { line, col } = where(entry.doc, pos);
@@ -321,16 +387,35 @@ export function initVeerNav(app, formatters) {
         if (found) return regivenMarkdown(entry.info, d, found);
       }
       const note = own ? loopKeyNote(entry.info, d, entry.doc.line(d.line).text) : "";
-      return definitionMarkdown(entry.info, d) + (note ? "\n\n" + note : "");
+      return definitionMarkdown(entry.info, d) + (note ? "\n\n" + note : "") + filledNote(entry, hit, pos);
     }
     if (isSelfAt(entry.doc, pos)) return selfMarkdown(entry.info, entry.rel, line);
+    // A type a module takes (Veer 0.25): T in module Pool(T), and all through Pool's body.
+    const w = wordRange(entry.doc, pos);
+    const param = w && typeParamAt(entry.info, entry.rel, line, entry.doc.sliceString(w.from, w.to));
+    if (param) return typeParamMarkdown(entry.info, param);
     if (isKeyTypeAt(entry.doc, pos)) return keyMarkdown(entry.info.veer);
     const tool = toolHere(entry, path, pos);
     return tool ? toolMarkdown(tool, entry.info.veer) : "";
   }
+  /**
+   * A member after a dot on a module that takes a type (Veer 0.25): `bullets.take` is Pool's
+   * `method T()`, and here, on a Pool(Bullet), `method Bullet()`. "" when nothing's filled in.
+   */
+  function filledNote(entry, hit, pos) {
+    if (!entry.info.typed || hit.isDefinition || hit.def.inside == null) return "";
+    const w = wordRange(entry.doc, pos), c = w && chainBefore(entry.doc, w.from);
+    if (!c) return "";
+    const found = resolveChain(entry.info, entry.rel, entry.doc.lineAt(w.from).number, c.chain, c.first);
+    const m = found?.members?.find((x) => x.name === hit.def.name && x.definition === hit.def.id);
+    if (!m || m.type === hit.def.type || !found.of?.filledIn) return "";
+    return `\n\nOn this \`${found.of.filledIn}\`: \`${hit.def.name} — ${hit.def.kind}, ${m.type}\`.`;
+  }
   const hover = (path) => hoverTooltip(async (v, pos) => {
     if ((await veerSupport()) !== "ok") return null;
     const md = await markdownAt(path, pos);
+    const pat = md && patternAt(v.state.doc, pos);
+    if (pat) return { pos: pat.from, end: pat.to, above: true, create: () => ({ dom: app.renderMd(md, "veer") }) };
     const w = md && wordRange(v.state.doc, pos);
     if (!w) return null;
     return { pos: w.from, end: w.to, above: true, create: () => ({ dom: app.renderMd(md, "veer") }) };
@@ -392,6 +477,27 @@ export function initVeerNav(app, formatters) {
       const entry = await quickInfo(path);
       if (!entry) return null;
       return saveIntoSuggestions(entry.info, entry.rel, ctx.state.doc.lineAt(ctx.pos).number);
+    },
+    // Libraries (Veer 0.25): after `from "`, the folders in the game's libraries/ folder.
+    async libraries(ctx) {
+      const path = pathOfState(ctx.state);
+      if (!path) return null;
+      const { root } = await app.veerProjectOf(path);
+      const own = /^libraries\/([^/]+)\//.exec(veerRel(root, path))?.[1];
+      return (await libraryNames(root)).filter((n) => n !== own).map((n) => ({ label: n, detail: "library", kind: "module", info: `libraries/${n}/: what its main.vr exports`, insert: n }));
+    },
+    // After `import ` in `import … from "veer-kit";`: what that library (or file) shares.
+    async shared(ctx, name) {
+      const path = pathOfState(ctx.state);
+      if (!path || (await veerSupport()) !== "ok") return null;
+      const { root } = await app.veerProjectOf(path);
+      const target = await importFile(root, path, name);
+      if (!target) return null;
+      const key = norm(join(root, target));
+      if (!shared.has(key)) shared.set(key, runInfo(root, target, null).then((info) => sharedNames(info, target)).catch(() => null));
+      const r = await shared.get(key);
+      if (!r) shared.delete(key);
+      return r;
     },
     async names(ctx) {
       const path = pathOfState(ctx.state);

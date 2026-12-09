@@ -1,0 +1,15 @@
+-- maths-kit: a library sharing one method.
+export method int twice(int n) {
+    return n * 2;
+}
+
+method int secret() {
+    return 3;
+}
+
+test "twice doubles" {
+    assert twice(4) == 8;
+}
+
+print("maths-kit is ready");
+end

@@ -1,0 +1,13 @@
+-- A game using two libraries copied into its libraries/ folder (Veer 0.25), for Ledger's tests.
+-- veer-kit uses maths-kit, and its own files name each other from the library's folder.
+import Button, Window from "veer-kit";
+import all from "maths-kit";
+import Label from "tools/label";
+
+Window w: new Window { title: "Shop" };
+w.add(new Button { text: "Buy" });
+w.add(new Button { text: "Sell" });
+w.show();
+print(twice(21));
+print(new Label { text: "done" }.shown());
+end

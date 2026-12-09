@@ -55,7 +55,7 @@ import { ansiToHtml, esc } from "./ansi.js";
 import { LANGS, langOf, dotOf, fenceLanguage } from "./langs.js";
 import { Keymap, keyString } from "./keys.js";
 import { settings, DEFAULTS, loadSettings, setSetting, initSettings, settingsHtml, applySettingsFind, wireSettings, isRecording, refreshSettingsTools, openInBrowser, browserApp, INSTALLS, INSTALL_FOR, installTool, findVeer, veerProgram } from "./settings.js";
-import { veerFolders, veerRoot, veerRel, parseVeerCheck, veerSeverity, veerCheckSummary, VEER_MISSING, veerVersion, compareVersions } from "./veer.js";
+import { veerFolders, veerRoot, veerLibraryFolder, veerRel, parseVeerCheck, veerSeverity, veerCheckSummary, VEER_MISSING, veerVersion, compareVersions } from "./veer.js";
 import { VeerRun, veerStrict, reloadNotice, reloadReport, reloadFiles, VEER_RELOAD_FROM, VEER_RELOAD_UPDATE, VEER_NOTHING_RUNNING } from "./veerreload.js";
 import { APP_NAME } from "./app.js";
 import { bracketColors, indentGuides, stickyScroll } from "./editorx.js";
@@ -2193,6 +2193,8 @@ function aggregateDirs() {
 function dirCounts(d) { return dirAgg.get(d) || { e: 0, w: 0 }; }
 const cntHtml = ({ e, w }, dirty) => (e ? `<span class="cnt e">${e}</span>` : w ? `<span class="cnt w">${w}</span>` : dirty ? `<span class="cnt" aria-label="unsaved">●</span>` : "");
 
+// A Veer game's libraries (Veer 0.25): its libraries/ folder, and each library in it, beside a main.vr.
+const veerHasMain = (dir) => !!S.kids.get(dir)?.some((k) => !k.dir && k.name === "main.vr");
 function nodeHtml(n, depth) {
   const pad = 4 + depth * 14;
   const cur = S.sel === n.path;
@@ -2201,7 +2203,10 @@ function nodeHtml(n, depth) {
     const open = S.open.has(n.path);
     const c = dirCounts(n.path);
     const gd = app.treeDecor?.(n.path, true);
-    let h = `<button class="node folder${DIMMED.has(n.name) ? " dim" : ""}${c.e ? " err" : c.w ? " warn" : ""}${cur ? " sel" : ""}${treeClip?.cut && treeClip.path === n.path ? " cut" : ""}${gd && !c.e && !c.w ? " " + gd.cls : ""}" ${common} style="padding-left:${pad}px" data-dir="${esc(n.path)}" aria-expanded="${open}"><span class="chev${open ? " open" : ""}">${CHEV}</span>${fileIcons() ? iconHtml(n.path, true, open, n.media) : `<span class="ico">${ICON_FOLDER}</span>`}<span class="lbl">${esc(n.name)}</span>${open ? "" : cntHtml(c)}</button>`;
+    const lib = veerLibraryFolder(n.path, veerHasMain);
+    const icon = lib ? iconHtml(parent(n.path) + "/lib", true, open) : iconHtml(n.path, true, open, n.media);
+    const tag = lib === "library" ? `<span class="tag" title="A Veer library: import it by its name, import … from &quot;${esc(n.name)}&quot;;">library</span>` : "";
+    let h = `<button class="node folder${DIMMED.has(n.name) ? " dim" : ""}${c.e ? " err" : c.w ? " warn" : ""}${cur ? " sel" : ""}${treeClip?.cut && treeClip.path === n.path ? " cut" : ""}${gd && !c.e && !c.w ? " " + gd.cls : ""}" ${common} style="padding-left:${pad}px" data-dir="${esc(n.path)}" aria-expanded="${open}"><span class="chev${open ? " open" : ""}">${CHEV}</span>${fileIcons() ? icon : `<span class="ico">${ICON_FOLDER}</span>`}<span class="lbl">${esc(n.name)}</span>${tag}${open ? "" : cntHtml(c)}</button>`;
     if (open) {
       const kids = S.kids.get(n.path);
       h += `<div role="group">` + (kids ? (kids.length ? kids.map((k) => nodeHtml(k, depth + 1)).join("") : `<div class="hint" style="padding:2px 0 4px ${pad + 32}px">Empty</div>`) : `<div class="hint" style="padding:2px 0 4px ${pad + 32}px">Loading…</div>`) + `</div>`;

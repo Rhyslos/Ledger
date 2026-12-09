@@ -1,0 +1,11 @@
+-- The game's own file, beside the libraries: named from the project folder as always.
+export module Label {
+    has {
+        string text: "";
+    }
+
+    method string shown() {
+        return "[{text}]";
+    }
+}
+end

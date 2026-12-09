@@ -303,6 +303,19 @@ export function definitionMarkdown(info, def) {
   } else if (makes && def.kind !== "method" && blueprintOf(info, /^Array\((.*)\)$/.exec(type.trim())?.[1]) !== undefined) {
     what.push(`\`new ${def.name}[0]\` makes a module from one of its blueprints.`);
   }
+  // Modules that take a type (Veer 0.25): what one takes, and a filled-in one's members with it put in.
+  if (def.takes?.length) {
+    const lim = def.takes.filter((t) => t.like || t.can).map((t) => (t.like ? `\`${t.name}\` must be ${t.like} or a module built on it` : `\`${t.name}\` must be a module that can ${t.can}`));
+    what.push(`Takes ${def.takes.length === 1 ? "a type" : `${def.takes.length} types`}: \`${headText(def)}\`. Give ${def.takes.length === 1 ? "it" : "them"} where it's used, as \`${def.name}(${def.takes.map((t) => t.like ?? "Bullet").join(", ")}) x: new ${def.name};\`: \`new ${def.name}\` takes its type from the variable.${lim.length ? ` ${lim.join("; ")}.` : ""}`);
+  }
+  if (def.kind !== "module" && def.kind !== "assembly") {
+    for (const t of filledTypesIn(info, type).slice(0, 2)) {
+      const f = filledIn(info, t);
+      const put = [...f.map].map(([k, v]) => `\`${k}\` as \`${v}\``).join(", ");
+      const list = f.members.filter((m) => m.kind !== "kept" && m.static !== true).slice(0, 8).map((m) => `\`${m.name}\` (\`${m.type}\`)`);
+      what.push(`\`${t}\` is ${f.def.name} with ${put}${list.length ? `: ${andList(list)}` : ""}.`);
+    }
+  }
   const gives = /^(?:async\s+)?method\s+(.+?)\(/.exec(type)?.[1];
   const named = [...type.matchAll(new RegExp(`\\b${word}(?:\\(\\w+\\))?\\s+(\\w+)`, "g"))].map((m) => m[1]);
   if (gives && named.some((k) => new RegExp(`\\b${k}\\b`).test(gives))) what.push("Called with a module's name, it gives back that very module (or `nothing`), known before running.");
@@ -369,9 +382,177 @@ const HOLDS = new Set(["module", "assembly", "data", "state"]);
 const VALUE_KINDS = new Set(["module", "assembly", "ability", "data"]);
 /** What a value of this type has after its dot: a module's, ability's or data block's definition (with members), or null. */
 const typeDef = (info, type) => {
-  const base = typeBase(type);
-  return base && base === String(type).trim() ? info.definitions.find((d) => d.name === base && VALUE_KINDS.has(d.kind)) ?? null : null;
+  const t = String(type ?? "").trim(), base = typeBase(t);
+  if (!base) return null;
+  const def = info.definitions.find((d) => d.name === base && VALUE_KINDS.has(d.kind) && d.inside == null) ?? null;
+  if (!def) return null;
+  // A module that takes a type (Veer 0.25), filled in: Pool(Bullet) has Pool's members with T as Bullet.
+  if (base !== t) {
+    const filled = filledIn(info, t);
+    return filled ? { ...def, members: filled.members, filledIn: t } : null;
+  }
+  // A module built on a filled-in one (module BulletPool like Pool(Bullet)) has those members filled in too.
+  return info.typed && def.members ? { ...def, members: fillMembers(info, def, new Map()) } : def;
 };
+
+// ----- modules that take a type (Veer 0.25) -----
+// `veer info` lists a module that takes a type once, with its members typed `T`, and gives a
+// variable its filled-in type (`Pool(Bullet)`), but doesn't say what a module takes, so its head is
+// read from the code (moduleHead), and addTypeParams marks each module with what it takes.
+
+/** The pieces of a list split by commas outside brackets: "Bullet, Array(int)" → ["Bullet", "Array(int)"]. */
+function topSplit(s) {
+  const parts = [];
+  let depth = 0, start = 0;
+  for (let i = 0; i <= s.length; i++) {
+    const c = s[i];
+    if (c === "(") depth++;
+    else if (c === ")") depth--;
+    else if ((c === "," && depth === 0) || i === s.length) { const p = s.slice(start, i).trim(); if (p) parts.push(p); start = i + 1; }
+  }
+  return parts;
+}
+/** What's inside the brackets opening at `s[i]`, and the index just after them; null when they don't close. */
+function bracketed(s, i) {
+  if (s[i] !== "(") return null;
+  let depth = 0;
+  for (let j = i; j < s.length; j++) {
+    if (s[j] === "(") depth++;
+    else if (s[j] === ")" && --depth === 0) return { inside: s.slice(i + 1, j), end: j + 1 };
+  }
+  return null;
+}
+/** A type split into its name and the types given in its brackets: "Pool(Bullet)" → { base: "Pool", args: ["Bullet"] }. */
+export function splitType(type) {
+  const t = String(type ?? "").trim();
+  const m = /^[A-Za-z_]\w*/.exec(t);
+  if (!m) return null;
+  const b = bracketed(t, m[0].length);
+  return { base: m[0], args: b && b.end === t.length ? topSplit(b.inside) : [] };
+}
+
+/**
+ * A module's head, read from the line it's written on (`column`: where its name starts, in letters):
+ * `module Pool(T)`, `module Deck(T like Card)`, `module Targets(T can Hittable)`, `module Pair(K, V)`,
+ * `module BulletPool like Pool(Bullet)`. Gives { takes: [{ name, like, can }], like: { name, args } | null }.
+ */
+export function moduleHead(text, column) {
+  const s = String(text ?? "").slice(unitCol(text, column));
+  const name = /^[A-Za-z_]\w*/.exec(s);
+  if (!name) return null;
+  let i = name[0].length;
+  const takes = [];
+  const own = bracketed(s, s.slice(i).search(/\S/) + i);
+  if (own && /^\s*\(/.test(s.slice(i))) {
+    for (const p of topSplit(own.inside)) {
+      const m = /^([A-Za-z_]\w*)(?:\s+(like|can)\s+([A-Za-z_]\w*))?$/.exec(p);
+      if (m) takes.push({ name: m[1], ...(m[2] ? { [m[2]]: m[3] } : {}) });
+    }
+    i = own.end;
+  }
+  const like = /^\s*like\s+([A-Za-z_]\w*)/.exec(s.slice(i));
+  let likeHead = null;
+  if (like) {
+    const at = i + like[0].length, b = /^\(/.test(s.slice(at)) ? bracketed(s, at) : null;
+    likeHead = { name: like[1], args: b ? topSplit(b.inside) : [] };
+  }
+  return { takes, like: likeHead };
+}
+
+/**
+ * Marks each module with what it takes (`takes`) and the filled-in module it's built on (`likeHead`),
+ * reading each module's head with `lineOf(file, line)` (its text, or null when it can't be read).
+ * Sets `info.typed` when any module takes a type or builds on a filled-in one. Gives the info.
+ */
+export function addTypeParams(info, lineOf) {
+  if (!info) return info;
+  for (const d of info.definitions) {
+    if ((d.kind !== "module" && d.kind !== "assembly") || d.inside != null) continue;
+    const text = lineOf(d.file, d.line);
+    const head = text == null ? null : moduleHead(text, d.column);
+    if (!head) continue;
+    if (head.takes.length) { d.takes = head.takes; info.typed = true; }
+    if (head.like) { d.likeHead = head.like; if (head.like.args.length) info.typed = true; }
+  }
+  return info;
+}
+
+/** A type with names put in for others: fillType("Array(T)", T → Bullet) → "Array(Bullet)". Once, so a filled-in name isn't filled again. */
+export function fillType(type, map) {
+  if (!map?.size) return String(type ?? "");
+  return String(type ?? "").replace(/\b[A-Za-z_]\w*\b/g, (w) => (map.has(w) ? map.get(w) : w));
+}
+const moduleNamed = (info, name) => info.definitions.find((d) => d.name === name && (d.kind === "module" || d.kind === "assembly") && d.inside == null) ?? null;
+/** A module's members with its types filled in (`map`: its own names → the types given), and those it gets through like, through each filled-in module up the chain. */
+function fillMembers(info, def, map) {
+  return (def.members ?? []).map((m) => {
+    let holder = def, cur = map;
+    for (let i = 0; i < 16 && holder && holder.name !== m.from && holder.likeHead; i++) {
+      const next = moduleNamed(info, holder.likeHead.name);
+      if (!next) break;
+      const nm = new Map();
+      (next.takes ?? []).forEach((t, k) => nm.set(t.name, fillType(holder.likeHead.args[k] ?? t.name, cur)));
+      holder = next;
+      cur = nm;
+    }
+    const type = fillType(m.type, cur);
+    return type === m.type ? m : { ...m, type };
+  });
+}
+/** A filled-in module's type (`Pool(Bullet)`): { def, map, members } with T filled in, or null when it isn't one. */
+export function filledIn(info, type) {
+  const sp = splitType(type);
+  if (!sp?.args.length) return null;
+  const def = moduleNamed(info, sp.base);
+  if (!def?.takes?.length || def.takes.length !== sp.args.length) return null;
+  const map = new Map(def.takes.map((t, i) => [t.name, sp.args[i]]));
+  return { def, map, members: fillMembers(info, def, map) };
+}
+/** Every filled-in module named in a type, outermost first: "Array(Pool(Bullet))" → ["Pool(Bullet)"]. */
+export function filledTypesIn(info, type) {
+  const t = String(type ?? ""), out = [];
+  for (const m of t.matchAll(/\b([A-Za-z_]\w*)\(/g)) {
+    const b = bracketed(t, m.index + m[1].length);
+    if (!b) continue;
+    const whole = t.slice(m.index, b.end);
+    if (filledIn(info, whole) && !out.includes(whole)) out.push(whole);
+  }
+  return out;
+}
+/** The module that takes a type named `name` at a line (in its head or its body), and that type: { module, param }, or null. */
+export function typeParamAt(info, file, line, name) {
+  if (!info?.typed) return null;
+  file = slash(file);
+  const inside = moduleAt(info, file, line);
+  for (const d of info.definitions) {
+    if (!d.takes || d.file !== file) continue;
+    if (d.line !== line && d !== inside) continue;
+    const param = d.takes.find((t) => t.name === name);
+    if (param) return { module: d, param };
+  }
+  return null;
+}
+/** A module's head as written: "Pool(T)", "Deck(T like Card)". */
+const headText = (def) => `${def.name}(${def.takes.map((t) => t.name + (t.like ? ` like ${t.like}` : t.can ? ` can ${t.can}` : "")).join(", ")})`;
+/** What hover says about a type a module takes (`T` in `module Pool(T)`). */
+export function typeParamMarkdown(info, found) {
+  const { module: m, param: p } = found;
+  const limit = p.like ? `With its limit, \`like ${p.like}\`, a \`${p.name}\` is always ${p.like} or a module built on it, so it has what every one of them has: its fields and methods can be used here.`
+    : p.can ? `With its limit, \`can ${p.can}\`, a \`${p.name}\` is always a module that can ${p.can}, so ${p.can}'s methods can be used here.`
+    : `With no limit, a \`${p.name}\` could be any type, even \`int\`, so it has no fields or methods to use. To use them, give it one: \`${p.name} like Card\` or \`${p.name} can Hittable\`.`;
+  // An example from the program itself: the first place it's used filled in.
+  const used = info?.definitions.flatMap((d) => filledTypesIn(info, d.type)).find((t) => splitType(t)?.base === m.name);
+  const k = m.takes.indexOf(p), given = used ? splitType(used).args[k] : null;
+  const example = used ? ` \`${used}\` makes every \`${p.name}\` in it ${/^[aeiouAEIOU]/.test(given) ? "an" : "a"} \`${given}\`.` : "";
+  return `\`${p.name} — a type ${m.name} takes\`\n\nWritten \`${headText(m)}\`, and filled in where ${m.name} is used, in brackets after its name.${example} Inside, only another \`${p.name}\` or \`nothing\` fits one, so what ${m.name} gives back is always the type it was given.\n\n${limit}`;
+}
+/** A type a module takes, at a line, used as the limit it has: `T` in `module Deck(T like Card)` → Card (or Hittable for `can`). */
+function limitAt(info, file, line, type) {
+  const t = String(type ?? "").trim();
+  if (!/^[A-Za-z_]\w*$/.test(t)) return null;
+  const found = typeParamAt(info, file, line, t);
+  return found ? found.param.like ?? found.param.can ?? null : null;
+}
 
 /**
  * The module (or assembly) whose own code holds this line of this file, found from its fields'
@@ -453,7 +634,7 @@ function followChain(info, file, line, cur, chain) {
   for (const name of chain.slice(1)) {
     let members;
     if (cur.def) members = cur.def.members;
-    else members = typeDef(info, cur.type)?.members;
+    else members = typeDef(info, limitAt(info, file, line, cur.type) ?? cur.type)?.members;
     const m = members?.find((x) => x.name === name);
     if (m) { cur = m.definition != null && HOLDS.has(info.byId.get(m.definition)?.kind) ? { def: info.byId.get(m.definition) } : { type: m.type }; continue; }
     const base = typeBase(cur.type);
@@ -465,7 +646,7 @@ function followChain(info, file, line, cur, chain) {
   if (cur.def?.kind === "state") return { members: (cur.def.members ?? []).filter((m) => !m.name.includes(".")), of: cur.def };
   const here = moduleAt(info, file, line);
   if (cur.def) return { members: reachable(info, cur.def.members ?? [], cur.def, !cur.self, here), of: cur.def };
-  const td = typeDef(info, cur.type);
+  const td = typeDef(info, limitAt(info, file, line, cur.type) ?? cur.type);
   if (td) return { members: reachable(info, td.members ?? [], td, false, here), of: td };
   const base = typeBase(cur.type);
   const tools = info.tools.filter((t) => !t.box && t.type === base);
@@ -713,4 +894,32 @@ export function parseFormatMistakes(text) {
     if (m) out.push({ line: Math.max(1, +m[1]), column: m[2] ? Math.max(1, +m[2]) : 0, message: m[3] });
   }
   return out;
+}
+
+// ----- libraries and import (Veer 0.25) -----
+
+/**
+ * The names a file shares (`veer info` run on it): what it exports at its top, as suggestions after
+ * `import ` in `import … from "veer-kit";`. A library shares what its main.vr exports.
+ */
+export function sharedNames(info, file) {
+  if (!info) return [];
+  file = slash(file);
+  const seen = new Set();
+  return info.definitions.filter((d) => d.file === file && d.inside == null && d.exported && !seen.has(d.name) && seen.add(d.name))
+    .map((d) => ({ label: d.name, detail: d.type === d.kind ? d.kind : `${d.kind}, ${d.type}`, kind: d.kind, info: "Shared by it", insert: d.name }));
+}
+
+/**
+ * Where `import … from "name"` looks (Veer 0.25), from the project folder: a library's main.vr when
+ * the game has `libraries/<name>/` (`hasLibrary(name)`), else a file named from the project folder,
+ * or, for a file inside a library, from the library's own folder. `from` is the importing file's
+ * path from the project folder. Gives the path from the project folder, with its `.vr`.
+ */
+export function importTarget(name, from, hasLibrary) {
+  const n = String(name ?? "").replace(/\\/g, "/").replace(/\.vr$/, "");
+  if (!n) return null;
+  if (!n.includes("/") && hasLibrary(n)) return `libraries/${n}/main.vr`;
+  const lib = /^libraries\/([^/]+)\//.exec(slash(from));
+  return lib ? `libraries/${lib[1]}/${n}.vr` : `${n}.vr`;
 }

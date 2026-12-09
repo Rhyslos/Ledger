@@ -58,6 +58,7 @@ const VT = {
   plain: Tag.define(),
   state: Tag.define(),      // state, a state's name, its options: Calm, GameState.MainMenu
   cls: Tag.define(),        // modules and other names with a capital: Dog, Maths
+  pattern: Tag.define(),    // a number's pattern in text (Veer 0.25): the 000 in "{gold:000}"
 };
 export const veerStyle = HighlightStyle.define([
   { tag: VT.structure, color: "var(--veer-struct)", fontWeight: "500" },
@@ -67,6 +68,7 @@ export const veerStyle = HighlightStyle.define([
   { tag: VT.cls, color: "var(--veer-class)" },
   { tag: VT.type, color: "var(--veer-type)" },
   { tag: VT.value, color: "var(--veer-value)" },
+  { tag: VT.pattern, color: "var(--veer-value)", fontWeight: "600" },
   { tag: VT.comment, color: "var(--veer-comment)", fontStyle: "italic" },
   { tag: VT.punct, color: "var(--veer-punct)" },
   { tag: VT.plain, color: "var(--ink)" },
@@ -83,13 +85,22 @@ export const veerMode = {
   // (after when, update, enter, exit). text: inside "text". holes: for each { value } open
   // inside text, how many plain { } are open inside it. prev: the word just before (or "?"), for
   // the words that are Veer's only in their place (then after a question, all after await…).
-  startState: () => ({ depth: 0, def: null, after: null, prev: null, opts: null, option: false, text: false, holes: [] }),
-  copyState: (s) => ({ ...s, holes: [...s.holes] }),
-  tokenTable: { veerStruct: VT.structure, veerFlow: VT.flow, veerName: VT.name, veerType: VT.type, veerValue: VT.value, veerComment: VT.comment, veerPunct: VT.punct, veerPlain: VT.plain, veerState: VT.state, veerClass: VT.cls },
+  // tp: the names a module takes as types (Veer 0.25: T in module Pool(T)), coloured as types in its
+  // head and body; tpHead: "open" before the ( of module Pool(, "in" inside it, "after" up to the
+  // module's {; tpBody: the depth of that module's body. pattern: where a number's pattern in text
+  // ends ("{gold:000}"), once its : is read.
+  startState: () => ({ depth: 0, def: null, after: null, prev: null, opts: null, option: false, text: false, holes: [], tp: [], tpHead: null, tpBody: null, pattern: null }),
+  copyState: (s) => ({ ...s, holes: [...s.holes], tp: [...s.tp] }),
+  tokenTable: { veerStruct: VT.structure, veerFlow: VT.flow, veerName: VT.name, veerType: VT.type, veerValue: VT.value, veerComment: VT.comment, veerPunct: VT.punct, veerPlain: VT.plain, veerState: VT.state, veerClass: VT.cls, veerPattern: VT.pattern },
   token(stream, st) {
     // Text stays on one line: a new line starts outside it.
-    if (stream.sol()) { st.text = false; st.holes = []; }
+    if (stream.sol()) { st.text = false; st.holes = []; st.pattern = null; }
     if (st.text) return textPart(stream, st);
+    if (st.pattern != null) {
+      const end = st.pattern;
+      st.pattern = null;
+      if (stream.pos < end) { stream.pos = end; return "veerPattern"; }
+    }
     if (stream.eatSpace()) return null;
     if (stream.match("--")) { stream.skipToEnd(); return "veerComment"; }
     if (stream.eat('"')) { st.text = true; return textPart(stream, st, true); }
@@ -107,9 +118,16 @@ export const veerMode = {
     // One when can name several options: when Calm, Busy { … }
     // (also on one line: check mood { when Calm, Busy => …; }), but a comma inside its block isn't.
     if (ch === "," && /(?:^|[{;}])\s*when\s+[A-Z][\w.]*(?:\s*,\s*[A-Z][\w.]*)*$/.test(stream.string.slice(0, stream.start))) st.option = true;
+    // A number's pattern after the last : in a text's braces (Veer 0.25): "{gold:000}".
+    if (ch === ":" && st.holes.length) {
+      const p = veerPatterns(stream.string).find((x) => x.colon === stream.start);
+      if (p && p.to > p.from) st.pattern = p.to;
+      return "veerPunct";
+    }
     if (ch === "{" || ch === "[") {
       if (ch === "{" && st.holes.length) { st.holes[st.holes.length - 1]++; return "veerPunct"; }
       st.depth++;
+      if (ch === "{" && st.tpHead === "after") { st.tpHead = null; st.tpBody = st.depth; }
       if (ch === "[" && st.def === "list" && st.opts == null) st.opts = st.depth;
       if (st.def !== "list") st.def = null;
       return "veerPunct";
@@ -123,10 +141,14 @@ export const veerMode = {
       }
       st.depth = Math.max(0, st.depth - 1);
       if (st.opts != null && st.depth < st.opts) { st.opts = null; st.def = null; }
+      if (st.tpBody != null && st.depth < st.tpBody) { st.tp = []; st.tpBody = null; }
       return "veerPunct";
     }
     if (ch === "?") { st.prev = "?"; return "veerFlow"; }
     if (ch === ".") { st.after = "."; return "veerPunct"; }
+    if (ch === "(" && st.tpHead === "open") st.tpHead = "in";
+    else if (ch === ")" && st.tpHead === "in") st.tpHead = "after";
+    else if (ch === ";" && st.tpHead) { st.tpHead = null; st.tp = []; }
     if (ch === "(" || ch === ")" || ch === ";") { st.def = null; return "veerPunct"; }
     return "veerPunct";
   },
@@ -156,6 +178,105 @@ function textPart(stream, st, opened = false) {
     if (ch === '"') { st.text = false; break; }
   }
   return "veerValue";
+}
+
+// ----- number patterns in text (Veer 0.25) -----
+
+/**
+ * The number patterns on a line of Veer: `"{gold:000}"`, `"{price:0.00}"`, `"{hp:3}"`, `"{d:+0}"`.
+ * A `:` in a text's braces gives a pattern when it's the last `:` there, outside brackets and texts,
+ * not part of `+:` and the like, and no `?` comes before it (so a one-line check's `:`s stay its
+ * own), as Veer's RULEBOOK says. Each is { colon, from, to, text }: the `:`'s index, and the
+ * pattern's, from just after the `:` to the `}` (indexes into the line, in UTF-16 units).
+ */
+export function veerPatterns(line) {
+  const s = String(line ?? ""), out = [];
+  // stack: what each open thing is. "text", or a hole: { paren, brace, colon, question }.
+  const stack = [];
+  let i = 0;
+  const top = () => stack[stack.length - 1];
+  while (i < s.length) {
+    const c = s[i], t = top();
+    if (t === "text") {
+      if (c === "\\") { i += 2; continue; }
+      if (c === '"') stack.pop();
+      else if (c === "{") stack.push({ start: i, paren: 0, brace: 0, colon: -1, question: -1 });
+      i++;
+      continue;
+    }
+    // Code: at the top of the line, or inside a text's braces.
+    if (c === "-" && s[i + 1] === "-") break;
+    if (c === '"') { stack.push("text"); i++; continue; }
+    if (t) {
+      if (c === "(" || c === "[") t.paren++;
+      else if (c === ")" || c === "]") t.paren--;
+      else if (c === "{") t.brace++;
+      else if (c === "}") {
+        if (t.brace > 0) t.brace--;
+        else {
+          stack.pop();
+          if (t.colon >= 0 && (t.question < 0 || t.question > t.colon)) out.push({ colon: t.colon, from: t.colon + 1, to: i, text: s.slice(t.colon + 1, i) });
+        }
+      } else if (t.paren === 0 && t.brace === 0) {
+        if (c === "?" && t.question < 0) t.question = i;
+        else if (c === ":" && !/[-+*/:]/.test(s[i - 1] ?? "") && s[i + 1] !== ":") t.colon = i;
+      }
+    }
+    i++;
+  }
+  return out;
+}
+
+/**
+ * A number's pattern read (Veer 0.25): { plus, zeros, width, decimals }, or { problem } in plain
+ * words when Veer won't take it. `+` first shows the sign always; zeros (`000`) pad the whole part
+ * with zeros; a width (`3`) pads the whole text with spaces in front; `.00` gives decimals.
+ */
+export function readPattern(text) {
+  const p = String(text ?? "").trim();
+  if (/,/.test(p)) return { problem: `\`${p}\` asks for thousands split with \`,\`, which Veer's patterns don't do yet.` };
+  const m = /^(\+)?(?:(0+)|([1-9]\d*))?(?:\.(0+))?$/.exec(p);
+  if (!m || !p || p === "+") {
+    if (/^\+?0+[1-9]/.test(p)) return { problem: `\`${p}\` mixes zeros and a width. Write zeros for zeros in front (\`000\`), or a width for spaces in front (\`3\`), not both.` };
+    return { problem: `\`${p}\` isn't a number's pattern.` };
+  }
+  const zeros = m[2] ? m[2].length : 0, width = m[3] ? +m[3] : 0, decimals = m[4] ? m[4].length : 0;
+  if (zeros > 99 || width > 99 || decimals > 99) return { problem: `\`${p}\` asks for more than 99 places; Veer's patterns go up to 99.` };
+  return { plus: !!m[1], zeros, width, decimals };
+}
+
+/** A number shown with a pattern read by readPattern, as Veer shows it (for hover's examples; no halves). */
+export function applyPattern(n, pat) {
+  const neg = n < 0 && Math.abs(n) >= 0.5 * 10 ** -pat.decimals;
+  let body = Math.abs(n).toFixed(pat.decimals);
+  const [whole, dec] = body.split(".");
+  body = whole.padStart(pat.zeros, "0") + (dec != null ? "." + dec : "");
+  const out = (neg ? "-" : pat.plus ? "+" : "") + body;
+  return out.padStart(pat.width, " ");
+}
+
+/** What hover says about a number's pattern (Veer 0.25), in plain words with examples. */
+export function patternMarkdown(text) {
+  const p = readPattern(text);
+  const forms = "A pattern is written with zeros (`000`: at least that many digits, zeros in front), or a width (`3`: spaces in front), then `.00` for that many decimals, and `+` first to always show the sign.";
+  if (p.problem) return `**Not a number's pattern**\n\n${p.problem} ${forms}`;
+  const parts = [];
+  if (p.zeros > 1) parts.push(`padded with zeros to ${p.zeros} digits`);
+  if (p.width) parts.push(`at least ${p.width} wide, with spaces in front`);
+  if (p.decimals) parts.push(`shown with ${p.decimals} decimal${p.decimals === 1 ? "" : "s"}`);
+  if (p.plus) parts.push("the sign always shown");
+  const head = parts.join(", ") || "shown as a whole number";
+  const show = (n) => `\`${String(n).includes(".") ? n.toFixed(1) : n}\` → \`"${applyPattern(n, p)}"\``;
+  const samples = p.decimals ? [3.5, 7] : [7];
+  if (p.plus || p.zeros > 1 || p.width) samples.push(-7);
+  if (p.plus) samples.push(0);
+  const notes = [];
+  if (p.zeros > 1 || p.width) notes.push("A number longer than the pattern is shown whole.");
+  if (p.zeros > 1) notes.push("The sign comes first, before the zeros.");
+  if (p.width) notes.push("The width counts the sign and the decimals.");
+  if (p.decimals) notes.push("Rounded as `.decimals` rounds; a whole number gets zeros.");
+  else notes.push("With no decimals in the pattern, a `float` is rounded to a whole number.");
+  return `**Number pattern \`:${String(text).trim()}\`** — ${head[0].toUpperCase() + head.slice(1)}.\n\n${samples.map(show).join(", ")}\n\n${notes.join(" ")}${notes.length ? " " : ""}Only numbers take a pattern.`.trim();
 }
 
 /**
@@ -218,6 +339,10 @@ function word(w, stream, st, after, prev) {
     return "veerState";
   }
   if (st.def === "state") { st.def = "list"; return "veerState"; }
+  // A module that takes a type (Veer 0.25): module Pool(T), module Deck(T like Card). The names in its
+  // brackets are types, there and all through its body (Array(T) free, method T take()).
+  if (st.tpHead === "in" && st.def !== "type" && !W.structure.has(w)) { st.tp.push(w); return "veerType"; }
+  if (st.tp.includes(w) && !W.structure.has(w)) return "veerType";
   // A freed word used as a name (Veer 0.20): first, error, has(…) and the rest, outside their place.
   if (IN_PLACE.has(w) && !inPlace(w, stream, st, prev)) {
     if (st.def === "fn" && stream.match(/^\s*\(/, false)) { st.def = null; return "veerName"; }
@@ -238,7 +363,12 @@ function word(w, stream, st, after, prev) {
   if (w === "key" && stream.match(/^\s*:(?!:)/, false)) return "veerPlain";
   if (W.types.has(w)) return "veerType";
   if (W.modules.has(w)) return "veerClass";
-  if (st.def === "type") { st.def = null; return "veerClass"; } // module Dog, attach Move: Pose
+  if (st.def === "type") {
+    // module Pool( takes a type: what's in its brackets are its type's names.
+    if (prev === "module" && stream.match(/^\s*\(/, false)) { st.tpHead = "open"; st.tp = []; st.tpBody = null; }
+    st.def = null;
+    return "veerClass"; // module Dog, attach Move: Pose
+  }
   // An option named before its value: mood is? Calm: "relaxed" | Busy: "busy", and attach's Idle: { … }.
   if (capital(w) && !linkLine && stream.match(/^\s*:(?!:)/, false)) return "veerState";
   // …and several options sharing one value: mood is? Calm, Busy: "fine" | Angry: "furious".
@@ -291,10 +421,12 @@ let smart = null;
  * `hook.dot(ctx, match)` gives suggestions after a dot (or null); `hook.names(ctx)` the names in
  * reach; `hook.blueprints(ctx, match)` (optional) the modules that fit when `match` is a call whose
  * first value is a blueprint (`other.get(`); `hook.made(ctx)` (optional) what can follow `new `:
- * the modules that can be made, and the blueprints in reach (Veer 0.23).
+ * the modules that can be made, and the blueprints in reach (Veer 0.23); `hook.libraries(ctx)` (optional)
+ * the libraries after `from "`, and `hook.shared(ctx, name)` what the library or file `name` shares
+ * (Veer 0.25).
  */
 export const setVeerSmart = (hook) => { smart = hook; };
-const KIND_TYPE = { field: "property", method: "method", event: "event", kept: "property", option: "enum", value: "property", variable: "variable", parameter: "variable", module: "class", assembly: "class", ability: "interface", data: "class", state: "enum" };
+const KIND_TYPE = { keyword: "keyword", field: "property", method: "method", event: "event", kept: "property", option: "enum", value: "property", variable: "variable", parameter: "variable", module: "class", assembly: "class", ability: "interface", data: "class", state: "enum" };
 /** veerinfo.js's suggestions as the editor's: methods fill in their values to tab through. */
 export function smartOptions(list, boost = 0) {
   return list.map((s) => {
@@ -309,7 +441,33 @@ export function smartOptions(list, boost = 0) {
  * Veer 0.14 to ask, Maths., Random., Save. and Ease. still offer what's in them.
  */
 export async function veerComplete(ctx) {
-  const dot = ctx.matchBefore(/\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\.\w*$/);
+  // Libraries (Veer 0.25): after `from "` in an import, the libraries in the game's libraries/ folder.
+  const libs = smart?.libraries ? ctx.matchBefore(/\bimport\b[^"]*\bfrom\s+"[\w\-./]*$/) : null;
+  if (libs) {
+    const r = await smart.libraries(ctx).catch(() => null);
+    if (ctx.aborted) return null;
+    const typed = /[\w\-./]*$/.exec(libs.text)[0];
+    return r?.length ? { from: ctx.pos - typed.length, options: smartOptions(r, 20), validFor: /^[\w\-./]*$/ } : null;
+  }
+  // …and after `import ` (with `from "veer-kit"` further on the line), what that library or file shares.
+  const imp = smart?.shared ? ctx.matchBefore(/^\s*import\s+(?:\w+\s*,\s*)*\w*$/) : null;
+  if (imp) {
+    const line = ctx.state.doc.lineAt(ctx.pos);
+    const from = /^\w*(?:\s*,\s*\w+)*\s+from\s+"([^"]+)"/.exec(line.text.slice(ctx.pos - line.from));
+    if (from) {
+      const r = await smart.shared(ctx, from[1]).catch(() => null);
+      if (ctx.aborted) return null;
+      const typed = /\w*$/.exec(imp.text)[0];
+      const listed = new Set(line.text.replace(/\bfrom\b.*$/, "").replace(/^\s*import\s+/, "").split(/\s*,\s*/).map((x) => x.trim()));
+      listed.delete(typed);
+      const left = (r ?? []).filter((s) => !listed.has(s.label));
+      if (left.length) {
+        const all = left.length > 1 && /^\s*import\s+\w*$/.test(imp.text) ? [{ label: "all", detail: "everything it shares", kind: "keyword", insert: "all" }] : [];
+        return { from: ctx.pos - typed.length, options: smartOptions([...left, ...all], 20), validFor: /^\w*$/ };
+      }
+    }
+  }
+  const dot =ctx.matchBefore(/\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\.\w*$/);
   if (dot && smart) {
     const r = await smart.dot(ctx, dot).catch(() => null);
     if (ctx.aborted) return null;
@@ -396,7 +554,35 @@ export function veerFolders(path) {
  */
 export function veerRoot(path, hasMain) {
   const dirs = veerFolders(path);
-  return dirs.find(hasMain) ?? dirs[0] ?? ".";
+  const found = dirs.find(hasMain);
+  if (found == null) return dirs[0] ?? ".";
+  // A library (Veer 0.25) has its own main.vr, but a file of one inside a game's `libraries/`
+  // folder is named from the game around it, as Veer itself does: game/libraries/veer-kit/… is
+  // the game's when game/ holds a main.vr.
+  const game = libraryGame(found);
+  return game != null && dirs.includes(game) && hasMain(game) ? game : found;
+}
+
+/** The folder a library folder (`game/libraries/veer-kit`) sits in, `game`, or null when it isn't one. */
+function libraryGame(dir) {
+  const m = /^(.*)\/libraries\/[^/]+$/.exec(String(dir).replace(/\\/g, "/").replace(/\/$/, ""));
+  if (!m) return null;
+  return m[1] === "" ? "/" : /^[A-Za-z]:$/.test(m[1]) ? m[1] + "/" : m[1];
+}
+
+/**
+ * What a folder is in a Veer game (Veer 0.25), for the explorer: "libraries" for the game's
+ * `libraries/` folder, "library" for a library in it, or null. `hasMain(folder)` says whether a
+ * folder holds a main.vr, so a `libraries` folder in some other kind of project is left alone.
+ */
+export function veerLibraryFolder(path, hasMain) {
+  const p = String(path).replace(/\\/g, "/").replace(/\/$/, "");
+  const up = (x) => x.slice(0, Math.max(0, x.lastIndexOf("/")));
+  const name = p.slice(p.lastIndexOf("/") + 1);
+  if (name.toLowerCase() === "libraries" && hasMain(up(p))) return "libraries";
+  const parent = up(p);
+  if (parent.slice(parent.lastIndexOf("/") + 1).toLowerCase() === "libraries" && hasMain(up(parent))) return "library";
+  return null;
 }
 
 /** A path from the project folder, the way veer is given it and names files back. */
