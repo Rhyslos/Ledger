@@ -1,6 +1,6 @@
 {
  "format": 1,
- "veer": "0.22.1",
+ "veer": "0.24.0",
  "file": "main.vr",
  "files": [
   "main.vr"
@@ -802,7 +802,7 @@
    "Rotation",
    "Colour",
    "Color",
-   "Kind",
+   "Blueprint",
    "true",
    "false",
    "nothing",

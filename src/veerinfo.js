@@ -227,8 +227,22 @@ export function saveIntoSuggestions(info, file, line) {
   ];
 }
 
-/** The modules a kind can name (Veer 0.20): `Kind` any module, `Kind(Component)` those that fit Component. */
-export function kindFits(info, of) {
+/**
+ * The word a Veer writes for a module's name as a value: `Blueprint` from Veer 0.24, `Kind` from
+ * 0.20 to 0.23 (Veer's decision 177 renamed it, and `Kind` is a plain name again). An unknown Veer is new.
+ */
+export const blueprintWord = (veer) => (atLeast(veer, "0.24.0") ? "Blueprint" : "Kind");
+/**
+ * What a blueprint type can name: `Blueprint(Component)` → "Component", a plain `Blueprint` → null
+ * (any module), and undefined when the type isn't a blueprint. An older Veer's `Kind…` counts.
+ */
+export function blueprintOf(info, type) {
+  const m = new RegExp(`^${blueprintWord(info?.veer)}(?:\\((\\w+)\\))?$`).exec(String(type ?? "").trim());
+  return m ? m[1] ?? null : undefined;
+}
+
+/** The modules a blueprint can name (Veer 0.20): `Blueprint` any module, `Blueprint(Component)` those that fit Component. */
+export function blueprintFits(info, of) {
   const templates = info.definitions.filter((d) => (d.kind === "module" || d.kind === "assembly") && d.single !== true && d.inside == null);
   if (!of) return templates;
   const target = info.definitions.find((d) => d.name === of && (d.kind === "ability" || d.kind === "module" || d.kind === "assembly") && d.inside == null);
@@ -238,15 +252,15 @@ export function kindFits(info, of) {
   return templates.filter((d) => d === target || d.members?.some((m) => m.from === of));
 }
 
-/** A kind's type in plain words: "a module's name: Health, or any that can Component". */
-export function kindWords(info, type) {
-  const of = /^Kind(?:\((\w+)\))?$/.exec(String(type ?? "").trim())?.[1] ?? null;
-  if (!of) return "a module's name: any module";
+/** A blueprint's type in plain words: "a blueprint, naming Health, Mana, or any module that can Component". */
+export function blueprintWords(info, type) {
+  const of = blueprintOf(info, type) ?? null;
+  if (!of) return "a blueprint, naming any module";
   const target = info?.definitions.find((d) => d.name === of && d.inside == null && ["ability", "module", "assembly"].includes(d.kind));
-  const fits = info ? kindFits(info, of).map((d) => d.name).filter((n) => n !== of) : [];
+  const fits = info ? blueprintFits(info, of).map((d) => d.name).filter((n) => n !== of) : [];
   const some = fits.slice(0, 6).join(", ") + (fits.length > 6 ? ", …" : "");
-  if (target?.kind === "module" || target?.kind === "assembly") return `a module's name: ${of}${some ? `, ${some}` : ""}, or any built on ${of} with like`;
-  return `a module's name: ${some ? `${some}, or ` : ""}any that can ${of}`;
+  if (target?.kind === "module" || target?.kind === "assembly") return `a blueprint, naming ${of}${some ? `, ${some}` : ""}, or any module built on ${of} with like`;
+  return `a blueprint, naming ${some ? `${some}, or ` : ""}any module that can ${of}`;
 }
 
 /** The abilities a module has, or an ability builds on, in words: "Hittable", "Burnable and Hittable". */
@@ -276,13 +290,22 @@ export function definitionMarkdown(info, def) {
   }
   if (typeof def.group === "string" && def.group) what.push(`Under **${def.group}** in a Properties panel.`);
   if (Array.isArray(def.range) && def.range.length === 2) what.push(`A Properties panel's slider goes from ${def.range[0]} to ${def.range[1]}; Veer never holds the value to it.`);
-  // Kinds (Veer 0.20), each read plainly.
-  const kinds = [...new Set(String(def.type ?? "").match(/\bKind(?:\(\w+\))?/g) ?? [])];
-  for (const k of kinds) what.push(`\`${k}\` is ${kindWords(info, k)}, written as it is (no quotes).`);
-  if (def.kind === "parameter" && kinds.length) what.push(`Inside its method, \`${def.name}\` also stands for the module named, as a type.`);
-  const gives = /^(?:async\s+)?method\s+(.+?)\(/.exec(String(def.type ?? ""))?.[1];
-  const kindNames = [...String(def.type ?? "").matchAll(/\bKind(?:\(\w+\))?\s+(\w+)/g)].map((m) => m[1]);
-  if (gives && kindNames.some((k) => new RegExp(`\\b${k}\\b`).test(gives))) what.push("Called with a module's name, it gives back that very module (or `nothing`), known before running.");
+  // Blueprints (Veer 0.20's kinds, renamed in 0.24), each read plainly.
+  const word = blueprintWord(info?.veer), type = String(def.type ?? "");
+  const blueprints = [...new Set(type.match(new RegExp(`\\b${word}(?:\\(\\w+\\))?`, "g")) ?? [])];
+  for (const k of blueprints) what.push(`\`${k}\` is ${blueprintWords(info, k)}: a module's name, written as it is (no quotes).`);
+  // What `new` makes from it (Veer 0.23).
+  const makes = atLeast(info?.veer, "0.23.0");
+  if (def.kind === "parameter" && blueprints.length) what.push(`Inside its method, \`${def.name}\` also stands for the module named, as a type${makes ? `, and \`new ${def.name}\` makes exactly one` : ""}.`);
+  else if (makes && def.kind !== "method" && blueprintOf(info, type) !== undefined) {
+    const of = blueprintOf(info, type);
+    what.push(`\`new ${def.name}\` makes a module from it${of ? `, kept as a ${of}` : ""}; ask what it really is with \`is … like …?\`.`);
+  } else if (makes && def.kind !== "method" && blueprintOf(info, /^Array\((.*)\)$/.exec(type.trim())?.[1]) !== undefined) {
+    what.push(`\`new ${def.name}[0]\` makes a module from one of its blueprints.`);
+  }
+  const gives = /^(?:async\s+)?method\s+(.+?)\(/.exec(type)?.[1];
+  const named = [...type.matchAll(new RegExp(`\\b${word}(?:\\(\\w+\\))?\\s+(\\w+)`, "g"))].map((m) => m[1]);
+  if (gives && named.some((k) => new RegExp(`\\b${k}\\b`).test(gives))) what.push("Called with a module's name, it gives back that very module (or `nothing`), known before running.");
   return `\`${summary(def)}\`\n\n${whereIs(info, def)}${def.exported ? " (exported)" : ""}${def.locked ? " (locked: can't be given a new value)" : ""}` +
     (what.length ? "\n\n" + what.join(" ") : "");
 }
@@ -513,7 +536,7 @@ export function toolAfter(info, file, line, chain, name, first) {
   return found?.tools?.find((t) => t.name === name) ?? null;
 }
 
-/** A method's values' types, from its type or signature: "method K(Kind(Component) K, int n)" → ["Kind(Component)", "int"]. */
+/** A method's values' types, from its type or signature: "method K(Blueprint(Component) K, int n)" → ["Blueprint(Component)", "int"]. */
 export function paramTypes(sig) {
   const names = paramNames(sig);
   if (!names) return null;
@@ -536,12 +559,12 @@ export function paramTypes(sig) {
 }
 
 /**
- * The modules that fit a method's first value when it takes a kind (Veer 0.20): for
- * `other.get(` with `method K get(Kind(Component) K)`, the modules that can Component, as
+ * The modules that fit a method's first value when it takes a blueprint (Veer 0.20): for
+ * `other.get(` with `method K get(Blueprint(Component) K)`, the modules that can Component, as
  * suggestions. `chain` is the names before the method (`["other"]`, or `[]` for a method called by
- * its name alone inside its module). Gives [] when the first value isn't a kind.
+ * its name alone inside its module). Gives [] when the first value isn't a blueprint.
  */
-export function kindSuggestions(info, file, line, chain, name, first) {
+export function blueprintSuggestions(info, file, line, chain, name, first) {
   if (!info) return [];
   let type = null;
   if (chain.length) {
@@ -552,10 +575,74 @@ export function kindSuggestions(info, file, line, chain, name, first) {
     const here = d ? null : moduleAt(info, file, line);
     type = d?.type ?? here?.members?.find((m) => m.name === name && m.kind === "method")?.type ?? null;
   }
-  const kind = paramTypes(type)?.[0];
-  if (!kind || !/^Kind(?:\(\w+\))?$/.test(kind)) return [];
-  const of = /\((\w+)\)/.exec(kind)?.[1] ?? null;
-  return kindFits(info, of).map((d) => ({ label: d.name, detail: kind, kind: d.kind, info: d.can?.length ? `Can ${andList(abilitiesOf(d))}` : "", insert: d.name }));
+  const want = paramTypes(type)?.[0];
+  const of = blueprintOf(info, want);
+  if (of === undefined) return [];
+  return blueprintFits(info, of).map((d) => ({ label: d.name, detail: want, kind: d.kind, info: d.can?.length ? `Can ${andList(abilitiesOf(d))}` : "", insert: d.name }));
+}
+
+/** An array of blueprints' type (`Array(Blueprint(Card))`): what its blueprints can name, as blueprintOf says. */
+const arrayOfBlueprints = (info, type) => blueprintOf(info, /^Array\((.*)\)$/.exec(String(type ?? "").trim())?.[1]);
+
+/**
+ * What can follow `new ` (Veer 0.23): the modules that can be made (templates, not single modules),
+ * then the values in reach holding a blueprint (`new b`), and arrays of them as `pool[…]`
+ * (`new pool[0]`). Before Veer 0.23, only the modules.
+ */
+export function newSuggestions(info, file, line) {
+  if (!info) return [];
+  const modules = blueprintFits(info, null).map((d) => ({ label: d.name, detail: d.kind, kind: d.kind, info: d.can?.length ? `Can ${andList(abilitiesOf(d))}` : "", insert: d.name }));
+  if (!atLeast(info.veer, "0.23.0")) return modules;
+  const values = [];
+  for (const d of namesHere(info, file, line)) {
+    if (!["variable", "parameter", "field"].includes(d.kind)) continue;
+    const of = blueprintOf(info, d.type);
+    if (of !== undefined) values.push({ label: d.name, detail: d.type, kind: d.kind, info: `Makes a module from this blueprint${of ? `, kept as a ${of}` : ""}`, insert: d.name });
+    else if (arrayOfBlueprints(info, d.type) !== undefined) values.push({ label: d.name, detail: d.type, kind: d.kind, info: "Makes a module from one of its blueprints: name the item", insert: `${d.name}[\${1:0}]` });
+  }
+  return [...modules, ...values];
+}
+
+/**
+ * A field given a new starting value written short (Veer 0.23): `cost: 7;` in the `has` of
+ * `module LichKing like Card`. `veer info` gives it no definition of its own: its name is a use of
+ * Card's field (`def`), and LichKing's member for that field carries the starting value given there
+ * (`start`, with `startIn` naming LichKing). `before` is the file's text up to the name. Gives
+ * { module, member } (LichKing and its member), or null when the name isn't one (a field given in
+ * `new Card { cost: 3 }`, or used in code).
+ */
+export function regivenAt(info, file, line, def, before) {
+  if (!info || def?.kind !== "field" || def.inside == null) return null;
+  // The { the name is inside must be a has's: text and comments left out, braces counted back.
+  const text = String(before ?? "").split("\n").map((l) => l.replace(/"(?:[^"\\]|\\.)*"?/g, "''").replace(/--.*$/, "")).join("\n");
+  let depth = 0, open = -1;
+  for (let i = text.length - 1; i >= 0; i--) {
+    if (text[i] === "}") depth++;
+    else if (text[i] === "{") { if (depth === 0) { open = i; break; } depth--; }
+  }
+  if (open < 0 || !/\bhas\s*$/.test(text.slice(0, open))) return null;
+  // The module it's in: the nearest one written above it in this file.
+  file = slash(file);
+  const here = info.definitions.filter((d) => (d.kind === "module" || d.kind === "assembly") && d.inside == null && d.file === file && d.line <= line)
+    .sort((a, b) => b.line - a.line)[0];
+  const member = here?.members?.find((m) => m.definition === def.id && m.startIn === here.name);
+  return member ? { module: here, member } : null;
+}
+
+/**
+ * What hover says about a short re-given field (regivenAt's `found`): Card's `cost`, re-given here,
+ * with its type, its starting value and hints there, and what it keeps from Card.
+ */
+export function regivenMarkdown(info, def, found) {
+  const { module: here, member: m } = found;
+  const owner = info.byId.get(def.inside)?.name ?? m.from ?? "the module it's built on";
+  const shown = summary({ ...def, start: m.start, range: m.range, tip: m.tip, group: m.group });
+  const start = startText(m.start);
+  const kept = [`its type, \`${def.type}\``, def.private === true && "`private`", def.locked && "`lock`"].filter(Boolean);
+  const what = [`${owner}'s \`${def.name}\`, re-given here: a ${here.name} starts with ${start ? `\`${start}\`` : "the value written here"}. It keeps ${andList(kept)} from ${owner}, and its hints for a Properties panel unless it writes its own.`];
+  if (typeof m.group === "string" && m.group) what.push(`Under **${m.group}** in a Properties panel.`);
+  if (Array.isArray(m.range) && m.range.length === 2) what.push(`A Properties panel's slider goes from ${m.range[0]} to ${m.range[1]}; the starting value must be inside it.`);
+  return `\`${shown}\`\n\n${what.join(" ")}\n\nWritten in ${owner}: ${def.file}, line ${def.line} (F12 goes there).`;
 }
 
 // ----- renaming -----

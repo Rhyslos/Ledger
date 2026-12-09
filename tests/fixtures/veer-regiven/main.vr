@@ -1,0 +1,53 @@
+-- Veer 0.23: fields given a new starting value written short, and modules made from blueprints.
+module Card {
+    has {
+        group "Numbers";
+        int cost: 1 (0..10, "What it costs to play");
+        int attack: 1;
+        private int secret: 4;
+    }
+
+    method string name() {
+        return "a card";
+    }
+}
+
+module Undead like Card {
+    has {
+        cost: 2;
+        secret: 9;
+    }
+}
+
+module LichKing like Undead {
+    has {
+        cost: 7 (5..10);
+        attack: 5;
+    }
+
+    method string name() {
+        return "the Lich King";
+    }
+}
+
+single module Deck {
+    has {
+        Array(Blueprint(Card)) pool: [Undead, LichKing];
+    }
+
+    method K make(Blueprint(Card) K) {
+        return new K;
+    }
+}
+
+Blueprint(Card) b: LichKing;
+Card c: new b;
+Array(Blueprint(Card)) pool: Deck.pool;
+Card one: new pool[1] { attack: 2 };
+Card top: new (Deck.pool.first());
+LichKing lich: Deck.make(LichKing);
+is c like LichKing? then {
+    print(c.name(), c.cost, c.attack);
+}
+print(one.cost, one.attack, top.cost, lich.cost);
+end

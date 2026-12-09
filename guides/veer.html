@@ -3,7 +3,7 @@
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.22: 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's kinds, hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.22.1, and laid out as <code>veer format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.24: 0.24's <a href="#blueprints">blueprints</a> (called kinds before), 0.23's <a href="#new-blueprint">modules made from a blueprint</a> and <a href="#short-fields">short re-given fields</a>, 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.24.0, and laid out as <code>veer format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -51,12 +51,12 @@ Ada has 8 hp left, and feels Grumpy.
 <div class="cards">
 <a href="#start"><strong>Getting started</strong>Install Veer, a first program, mistakes</a>
 <a href="#basics"><strong>The basics</strong><code>int</code> <code>float</code> <code>string</code> <code>bool</code>, <code>lock</code>, <code>nothing</code></a>
-<a href="#questions"><strong>Questions</strong><code>is … ? then</code>, <code>or</code>, <code>either</code>, <code>??</code>, <code>check lives { when 0 =&gt; … }</code></a>
+<a href="#questions"><strong>Questions</strong>which one to use, <code>is … ? then</code>, <code>or</code>, <code>either</code>, <code>??</code>, <code>check lives { when 0 =&gt; … }</code></a>
 <a href="#states"><strong>States</strong><code>state</code>, <code>check</code> / <code>when</code>, <code>in</code></a>
 <a href="#maths"><strong>Maths, text and ranges</strong><code>Maths</code>, <code>"{hp} hp"</code>, <code>1..6</code></a>
 <a href="#loops"><strong>Loops and methods</strong><code>loop</code>, <code>stop</code>, <code>skip</code>, <code>method</code>, <code>return</code></a>
 <a href="#arrays"><strong>Arrays and grids</strong><code>Array(int)</code>, keys (modules too), <code>get</code>, <code>find</code>, <code>Grid</code></a>
-<a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>single</code>, <code>private</code>, <code>static</code>, <code>like</code>, <code>base</code>, <code>ability</code>, <code>can</code>, <code>Kind</code>, <code>group</code>, <code>assembly</code>, <code>self</code></a>
+<a href="#modules"><strong>Modules</strong><code>module</code>, <code>has</code>, <code>new</code>, <code>single</code>, <code>private</code>, <code>static</code>, <code>like</code>, <code>base</code>, <code>ability</code>, <code>can</code>, <code>Blueprint</code>, <code>group</code>, <code>assembly</code>, <code>self</code></a>
 <a href="#data"><strong>Data blocks</strong><code>data</code>, <code>attach</code></a>
 <a href="#method-values"><strong>Methods kept as values</strong><code>method int(int n)</code>, <code>=&gt;</code>, <code>async method()</code></a>
 <a href="#over-time"><strong>Reacting over time</strong><code>update</code>, <code>enter</code>, <code>exit</code>, events, <code>link</code>, <code>quit</code></a>
@@ -243,7 +243,7 @@ none
 <tr><td><code>key</code></td><td>An array's key: text, a state's option or a whole number</td><td><a href="#array-loops">Arrays</a></td></tr>
 <tr><td><code>Grid(int)</code></td><td>Values in rows and columns</td><td><a href="#grids">Grids</a></td></tr>
 <tr><td>a module's name</td><td>A thing made from a module</td><td><a href="#modules">Modules</a></td></tr>
-<tr><td><code>Kind</code>, <code>Kind(Component)</code></td><td>A module's name, as a value: any module, or one that fits <code>Component</code></td><td><a href="#kinds">Kinds</a></td></tr>
+<tr><td><code>Blueprint</code>, <code>Blueprint(Component)</code></td><td>A module's name, as a value: any module, or one that fits <code>Component</code></td><td><a href="#blueprints">Blueprints</a></td></tr>
 <tr><td>a data block's name</td><td>A group of plain values, copied when handed over</td><td><a href="#data">Data blocks</a></td></tr>
 <tr><td><code>method int(int n)</code></td><td>A method kept as a value</td><td><a href="#method-values">Methods kept as values</a></td></tr>
 <tr><td><code>Vector2</code>, <code>Vector3</code></td><td>Two or three numbers: a place, a direction or a speed</td><td><a href="#vectors">Vectors</a></td></tr>
@@ -319,7 +319,23 @@ Ada joins the race
 
 <section class="chapter" id="questions">
 <h2>Questions and choices</h2>
-<p>Veer has no <code>if</code>. A check is a question: it starts with <code>is</code> and ends with <code>?</code>. When one value, or a row of questions, decides between several things, <a href="#check-values"><code>check</code></a> lays them out one <code>when</code> to a line.</p>
+<p>Veer has no <code>if</code>. A check is a question: it starts with <code>is</code> and ends with <code>?</code>. When one value, or a row of questions, decides between several things, <a href="#check-values"><code>check</code></a> 
+<section id="which-one">
+<h3>Which one do I use?</h3>
+<p>Veer has a few ways to choose. Each fits one job:</p>
+<table>
+<thead><tr><th>You want to…</th><th>Use</th></tr></thead>
+<tbody>
+<tr><td>run code if something is true</td><td><a href="#is-then"><code>is … ? then { } or { }</code></a></td></tr>
+<tr><td>pick between two values</td><td><a href="#either"><code>either a? x or y</code></a></td></tr>
+<tr><td>get a value from a state, on one line</td><td><a href="#one-line-check"><code>mood is? Calm: … | Busy: …</code></a></td></tr>
+<tr><td>run code for each option of a state</td><td><a href="#check"><code>check mood { when Calm { … } }</code></a></td></tr>
+<tr><td>switch on a number or text</td><td><a href="#check-values"><code>check lives { when 0 =&gt; …; or =&gt; …; }</code></a></td></tr>
+<tr><td>pick from several questions</td><td><a href="#check-questions"><code>check { when hp &lt;= 0 =&gt; …; or =&gt; …; }</code></a></td></tr>
+</tbody>
+</table>
+<p>The two for states check that every option is thought of, so adding an option to a state later points at each place that needs it. The last two need <code>or =&gt;</code> at the end, for everything their <code>when</code>s don't name.</p>
+</section>
 
 <section id="is-then">
 <h3>is … ? then</h3>
@@ -1332,7 +1348,7 @@ The shop stays open
 <tr><td><code>int tile: tiles[x, y] ?? 0;</code> (might be outside)</td><td><code>int tile: tiles.get(x, y, 0);</code></td></tr>
 </tbody>
 </table>
-<p>Reading a key that's there, even one holding <code>nothing</code>, is as before. A module or data block called <code>Kind</code> needs another name now, and <code>all(…)</code> and <code>first(…)</code> without <code>await</code> in front are calls to a method of that name.</p>
+<p>Reading a key that's there, even one holding <code>nothing</code>, is as before. From Veer 0.20 to 0.23 nothing could be called <code>Kind</code> (since 0.24 it's a name again, and the word is <a href="#blueprints"><code>Blueprint</code></a>), and <code>all(…)</code> and <code>first(…)</code> without <code>await</code> in front are calls to a method of that name.</p>
 </div>
 </section>
 
@@ -1883,11 +1899,77 @@ Merlin is a wizard, with 5 mana
 <li>A method with the same name replaces the Hero's, and must have the same values and give back the same type.</li>
 <li>A Wizard fits anywhere a Hero is asked for: <code>Hero merlin: new Wizard;</code>.</li>
 <li><strong><code>is merlin like Wizard?</code></strong> says yes when it's a Wizard, or built on one. <strong>In its <code>then</code> block, <code>merlin</code> counts as a Wizard,</strong> so a Wizard's own fields and methods can be used: <code>merlin.mana</code>. That holds as long as the block doesn't give <code>merlin</code> another value, and the question is just that one (not joined with <code>&amp;&amp;</code>), about a variable named on its own (not a field like <code>party.leader</code>).</li>
-<li>A Wizard can give a Hero's field a different start by writing it again with the same type: <code>has { int hp: 6; }</code>.</li>
+<li>A Wizard can give a Hero's field a different start with its name and value alone, <code>has { hp: 6; }</code> (Veer 0.23): see <a href="#short-fields">Giving a field a new start</a>. Written again with its type, <code>has { int hp: 6; }</code>, works too.</li>
 <li>Each module decides for itself whether it's a template or single: <code>single module Boss like Enemy</code> is one of a kind even though Enemy is a template.</li>
 <li><strong>Nothing is built on a single module:</strong> it has no copies to share with, so <code>module Pup like Game</code>, when Game is single, is a mistake that says to make Game a template first.</li>
 <li>A Wizard's own version of a method can still run the Hero's, with <a href="#base"><code>base</code></a>.</li>
 </ul>
+
+<section id="short-fields">
+<h3>Giving a field a new start: has { cost: 7; }</h3>
+<p>A module built on another often wants the same fields with different starting values: every card has a cost, an attack and a health, and the Lich King's are bigger. In its <code>has</code>, a field the module it's built on already has is <strong>written short, with its name and value alone</strong> (Veer 0.23):</p>
+<pre data-lang="veer">
+module Card {
+    has {
+        group "Numbers";
+        int cost: 1 (0..10, "What it costs to play");
+        int attack: 1;
+        int health: 1;
+    }
+}
+
+module LichKing like Card {
+    has {
+        cost: 7 (5..10);
+        attack: 5;
+        health: 7;
+    }
+}
+
+module Ghoul like LichKing {
+    has {
+        health: 3;
+    }
+}
+
+Card plain: new Card;
+Card lich: new LichKing;
+Card ghoul: new Ghoul;
+print(plain.cost, lich.cost, lich.attack, lich.health);
+print(ghoul.cost, ghoul.attack, ghoul.health);
+end
+</pre>
+<pre data-lang="text" data-output>
+1 7 5 7
+7 5 3
+</pre>
+<ul>
+<li><strong>It's the same field,</strong> not a new one: it keeps its type, <code>private</code> and <code>lock</code> from the module where it's written with its type (Card), so none of that is said twice.</li>
+<li><strong>It works however far up the field is,</strong> and the nearest module giving it a start wins: a Ghoul, built on LichKing, which is built on Card, has the Lich King's cost and attack and its own health.</li>
+<li><strong>Its <a href="#field-hints">hints</a> are kept piece by piece:</strong> the range, the tip and the group come from Card, unless it writes its own. <code>cost: 7 (5..10);</code> gives a new range and keeps Card's tip, "What it costs to play", and its group, Numbers. The starting value must be inside whichever range it has: <code>cost: 12;</code> is a mistake, as Card's range stops at 10.</li>
+<li><strong>Written with its type,</strong> <code>int cost: 7;</code>, it works as before: its type must be Card's, and it says everything itself, its hints too.</li>
+<li>Only a module built on another can do this. In a module built on nothing, a field needs its type.</li>
+<li>In Ledger, resting the mouse on <code>cost</code> in LichKing says it's Card's <code>cost</code>, re-given here, with its type, its new start and the hints it has (<code>cost — field, int = 7, 5 to 10, "What it costs to play"</code>), and <kbd>F12</kbd> goes to Card's field. Renaming Card's <code>cost</code> renames the short ones too.</li>
+</ul>
+<p>A name Card doesn't have is a mistake, with the nearest name it does have, and how to add a new field instead:</p>
+<pre data-lang="veer" data-check="mistake">
+module Card {
+    has {
+        int cost: 1;
+    }
+}
+
+module LichKing like Card {
+    has {
+        cots: 7;
+    }
+}
+end
+</pre>
+<pre data-lang="text" data-output>
+main.vr, line 9: `cots` isn't one of Card's fields, so it can't be given a new starting value here. Did you mean `cost`? To add a new field, give its type: `int cots: 7;`.
+Nothing was run.
+</pre>
 </section>
 
 <section id="base">
@@ -2069,9 +2151,9 @@ Rocks can't be hit
 </ul>
 </section>
 
-<section id="kinds">
-<h3>Kinds: a module's name as a value</h3>
-<p>Sometimes a method needs to be told <em>which kind</em> of thing to look for: "give me this entity's Health". A <strong><code>Kind</code></strong> holds a module's name, written as it is, with no quotes. In a method's head, <code>Kind K</code> lets <code>K</code> stand for that module's type in the rest of the head and inside the method, so the method can give back exactly the kind it was asked for:</p>
+<section id="blueprints">
+<h3>Blueprints: a module's name as a value</h3>
+<p>Sometimes a method needs to be told <em>which module</em> to look for: "give me this entity's Health". A <strong><code>Blueprint</code></strong> holds a module's name, written as it is, with no quotes: the plan a module is made from. In a method's head, <code>Blueprint K</code> lets <code>K</code> stand for that module's type in the rest of the head and inside the method, so the method can give back exactly the module it was asked for:</p>
 <pre data-lang="veer">
 ability Component {
     method string label();
@@ -2100,7 +2182,7 @@ module Entity {
         Array(Component) parts: [];
     }
 
-    method K get(Kind(Component) K) {
+    method K get(Blueprint(Component) K) {
         loop (Component part in parts) {
             is part like K? then {
                 return part;
@@ -2109,7 +2191,7 @@ module Entity {
         return nothing;
     }
 
-    method bool has(Kind(Component) K) {
+    method bool has(Blueprint(Component) K) {
         return get(K) != nothing;
     }
 }
@@ -2121,8 +2203,8 @@ Health h: hero.get(Health);      -- known to be a Health before running
 print(h.hp);
 print(hero.has(Health), hero.has(Mana));
 
-Kind(Component) k: Mana;
-print(k, k == Mana);
+Blueprint(Component) b: Mana;
+print(b, b == Mana);
 end
 </pre>
 <pre data-lang="text" data-output>
@@ -2131,14 +2213,14 @@ true false
 Mana true
 </pre>
 <ul>
-<li><strong><code>Kind</code> takes any module; <code>Kind(Component)</code> only those that fit <code>Component</code>:</strong> for an ability, the modules that can it; for a module, that module or one built on it with <a href="#like"><code>like</code></a>.</li>
+<li><strong><code>Blueprint</code> takes any module; <code>Blueprint(Component)</code> only those that fit <code>Component</code>:</strong> for an ability, the modules that can it; for a module, that module or one built on it with <a href="#like"><code>like</code></a>.</li>
 <li><strong>Called with a module's name written as it is</strong> (<code>hero.get(Health)</code>), the call gives exactly that module, a <code>Health</code>, so <code>h.hp</code> works with no check while running.</li>
 <li><strong>Inside the method, <code>K</code> is its own type:</strong> it has what <code>Component</code> has, and only a value asked first with <code>is part like K?</code> fits a <code>K</code>. So what <code>get</code> gives back is always the module it was asked for.</li>
 <li><strong>What it gives back may be <code>nothing</code>,</strong> as any module value may: when there's no Health, ask first, <code>is h != nothing? then { … }</code>.</li>
-<li><strong>Kinds can be kept:</strong> <code>Kind(Component) k: Mana;</code>, <code>Array(Kind(Component)) kinds: [Health, Mana];</code>, compared with <code>==</code> and printed as the module's name. A call given a kept kind gives the broad type: <code>Component c: hero.get(k);</code>.</li>
+<li><strong>Blueprints can be kept:</strong> <code>Blueprint(Component) b: Mana;</code>, <code>Array(Blueprint(Component)) blueprints: [Health, Mana];</code>, compared with <code>==</code> and printed as the module's name. A call given a kept blueprint gives the broad type: <code>Component c: hero.get(b);</code>. And a module can be <a href="#new-blueprint">made from one</a> with <code>new</code>.</li>
 <li><code>has</code>, <code>all</code> and <code>first</code> are fine as method names: they're <a href="#freed-words">names outside their place</a>.</li>
-<li>A kind isn't saved, nor kept in a data block: it names one of the program's modules, which only lives while it runs. An ability or a single module can't be a kind, and <code>new K</code> is a mistake: a module is made from its own name.</li>
-<li>In Ledger, resting the mouse on <code>K</code> or <code>get</code> says it plainly ("a module's name: Health, Mana, or any that can Component"), and after <code>hero.get(</code> the suggestions offer the modules that fit.</li>
+<li><strong>A blueprint is saved</strong> by its module's name (<a href="#save">Save</a>), but isn't kept in a data block: it names one of the program's modules, which only lives while it runs. An ability or a single module can't be a blueprint: a blueprint names a template, something more can be made from.</li>
+<li>In Ledger, resting the mouse on <code>K</code> or <code>get</code> says it plainly ("a blueprint, naming Health, Mana, or any module that can Component"), and after <code>hero.get(</code> the suggestions offer the modules that fit.</li>
 </ul>
 <p>Every mistake says how to put it right. Here, the name in quotes:</p>
 <pre data-lang="veer" data-check="mistake">
@@ -2157,7 +2239,7 @@ module Entity {
         Array(Component) parts: [];
     }
 
-    method K get(Kind(Component) K) {
+    method K get(Blueprint(Component) K) {
         loop (Component part in parts) {
             is part like K? then {
                 return part;
@@ -2173,6 +2255,143 @@ end
 </pre>
 <pre data-lang="text" data-output>
 main.vr, line 27: `e.get` takes the name of a module, written as it is, with no quotes: `e.get(Health)`. `"Health"` is text.
+Nothing was run.
+</pre>
+<div class="note">
+<p><strong>Changing your code from Veer 0.20 to 0.23.</strong> A blueprint was called a <code>Kind</code> until Veer 0.24. Only the word changed: replace the whole word <code>Kind</code> with <code>Blueprint</code> in your <code>.vr</code> files, and everything works as before.</p>
+<table>
+<thead><tr><th>Veer 0.20 to 0.23</th><th>Veer 0.24 and newer</th></tr></thead>
+<tbody>
+<tr><td><code>Kind</code></td><td><code>Blueprint</code></td></tr>
+<tr><td><code>Kind(Card) k: LichKing;</code></td><td><code>Blueprint(Card) k: LichKing;</code></td></tr>
+<tr><td><code>Array(Kind(Card)) pool: [Skeleton, LichKing];</code></td><td><code>Array(Blueprint(Card)) pool: [Skeleton, LichKing];</code></td></tr>
+<tr><td><code>method K get(Kind(Component) K)</code></td><td><code>method K get(Blueprint(Component) K)</code></td></tr>
+<tr><td><code>method bool has(Kind K)</code></td><td><code>method bool has(Blueprint K)</code></td></tr>
+</tbody>
+</table>
+<p><code>veer check</code> points at every place still written the old way, with the fix: "<code>Kind</code> is now written <code>Blueprint</code> (Veer 0.24): <code>Blueprint(Card) b: …;</code>." <code>Kind</code> is an ordinary name again, so a state, module or variable can be called <code>Kind</code> (<code>state Kind = [Fire, Ice];</code>). Saves are unchanged: a saved blueprint is still its module's name.</p>
+</div>
+</section>
+
+<section id="new-blueprint">
+<h3>Making modules from a blueprint: new</h3>
+<p>A card game draws a random card from a deck; a spawner makes whichever enemy the level asks for. <code>new</code> makes a module from a blueprint kept in a variable or an array, as well as from a module's own name (Veer 0.23):</p>
+<pre data-lang="veer">
+module Card {
+    has {
+        int cost: 1;
+        int attack: 1;
+        int health: 1;
+    }
+
+    method string name() {
+        return "a card";
+    }
+}
+
+module Skeleton like Card {
+    has {
+        attack: 2;
+    }
+
+    method string name() {
+        return "a skeleton";
+    }
+}
+
+module LichKing like Card {
+    has {
+        cost: 7;
+        attack: 5;
+        health: 7;
+    }
+
+    method string name() {
+        return "the Lich King";
+    }
+}
+
+Array(Blueprint(Card)) pool: [Skeleton, LichKing];
+
+Card first: new pool[0];
+Card drawn: new pool[Random.int(0, pool.count() - 1)];
+Blueprint(Card) b: LichKing;
+Card c: new b;
+Card tough: new b { health: 10 };
+Card last: new (pool.last());
+
+print(first.name(), first.attack);
+print(c.name(), c.cost, c.attack, c.health);
+print(tough.health, last.name());
+
+is c like LichKing? then {
+    print("It really is a LichKing");
+}
+end
+</pre>
+<pre data-lang="text" data-output>
+a skeleton 2
+the Lich King 7 5 7
+10 the Lich King
+It really is a LichKing
+</pre>
+<ul>
+<li><strong>It's made just as <code>new LichKing</code> would make it:</strong> its starting values, its <code>init</code>, and <code>enter</code> for the option its state starts in.</li>
+<li><strong>Its type is the broad one,</strong> what every module the blueprint might name fits: <code>Card</code>, for a <code>Blueprint(Card)</code>. To use what only a Lich King has, ask what it really is: <code>is c like LichKing? then { … }</code>.</li>
+<li><strong>What goes after <code>new</code>:</strong> a lone name is a module's name when there's a module called so, and otherwise the value of that name (<code>new b</code>). An item of an array of blueprints goes straight after (<code>new pool[0]</code>). Anything else that gives a blueprint goes in brackets: <code>new (pool.last())</code>, <code>new (pick())</code>.</li>
+<li><strong>Fields in braces</strong> (<code>new b { health: 10 }</code>) are those of the broad type, Card's. A plain <code>Blueprint</code> doesn't say which fields its module has, so braces with one are a mistake: write <code>Blueprint(Card)</code>. A plain <code>Blueprint</code> gives a value checked when it's put into a typed place: <code>Card c: new b;</code> stops plainly while running when <code>b</code> names a module that isn't a Card.</li>
+<li><strong>A blueprint of an ability</strong> (<code>Blueprint(Playable)</code>) makes a <code>Playable</code>, without braces: an ability lists only methods.</li>
+</ul>
+<p><strong>Inside a method taking <code>Blueprint K</code>, <code>new K</code> makes exactly a <code>K</code>:</strong></p>
+<pre data-lang="veer">
+ability Component {
+    method string label();
+}
+
+module Health can Component {
+    has {
+        int hp: 10;
+    }
+
+    method string label() {
+        return "health";
+    }
+}
+
+module Entity {
+    has {
+        Array(Component) parts: [];
+    }
+
+    method K add(Blueprint(Component) K) {
+        K part: new K;
+        parts.add(part);
+        return part;
+    }
+}
+
+Entity hero: new Entity;
+Health h: hero.add(Health);
+print(h.hp, hero.parts.count());
+end
+</pre>
+<pre data-lang="text" data-output>
+10 1
+</pre>
+<p>In Ledger, after <code>new </code> the suggestions offer the modules that can be made and the blueprints you have (an array of them comes as <code>pool[0]</code>, with the number ready to change). Giving <code>new</code> the whole array is a mistake that shows both ways to write it:</p>
+<pre data-lang="veer" data-check="mistake">
+module Card {
+    has {
+        int cost: 1;
+    }
+}
+
+Array(Blueprint(Card)) pool: [Card];
+Card c: new pool;
+end
+</pre>
+<pre data-lang="text" data-output>
+main.vr, line 8: `new` makes a module from a template's name or from a blueprint, and `pool` is an `Array(Blueprint(Card))`, not a blueprint. To make a module from one of its blueprints, name the item, `new pool[0]`, or put a call that gives one in brackets: `new (pool.first())`.
 Nothing was run.
 </pre>
 </section>
@@ -3483,7 +3702,7 @@ There's a save
 </pre>
 <ul>
 <li><strong><code>Save.read</code> gives <code>nothing</code> if there's no such save,</strong> so <code>??</code> is a handy way to start a new game.</li>
-<li><strong>What can be saved:</strong> numbers, text, <code>true</code>/<code>false</code>, vectors, rotations, colours, state options, <a href="#kinds">kinds</a> (by their module's name), data blocks, arrays and grids of them, and <a href="#save-modules">modules</a> (Veer 0.22).</li>
+<li><strong>What can be saved:</strong> numbers, text, <code>true</code>/<code>false</code>, vectors, rotations, colours, state options, <a href="#blueprints">blueprints</a> (by their module's name), data blocks, arrays and grids of them, and <a href="#save-modules">modules</a> (Veer 0.22).</li>
 <li><strong>Saves hold values only, never what's happening:</strong> timers, tweens, tasks and waiting code are never saved, so loading a save made in the middle of a cutscene doesn't resume the cutscene.</li>
 <li><strong>Reading a save whose values don't fit</strong> the type it's read as gives <code>nothing</code>, never half a value.</li>
 <li>A save's name is 1 to 64 letters, digits, <code>_</code> and <code>-</code>, and capitals don't matter: <code>"Slot1"</code> and <code>"slot1"</code> are the same save.</li>
@@ -3843,8 +4062,8 @@ Run!
 <tr><td>Run tests</td><td>The <strong>Tests</strong> panel</td></tr>
 <tr><td>Go to where a name is defined</td><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+click it; <kbd>Shift</kbd>+<kbd>F12</kbd> lists every place it's used</td></tr>
 <tr><td>Rename a name everywhere</td><td><kbd>F2</kbd>: in every file that uses it, and only that name, not others spelled the same</td></tr>
-<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a kind in plain words; on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Veer's own tools, how they're written and what they do (on <code>Save.read</code> and <code>Save.write</code>, what saving a module does); on <code>key</code>, what a key can hold; on <code>g</code> in <code>loop (Goblin g, int n in loot)</code>, that it's each key</td></tr>
-<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its kind, after <code>loot[</code> or <code>loot.get(</code> the modules you have, as keys, and after <code>Save.read("game", </code> the modules a save can be put back into</td></tr>
+<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a blueprint in plain words; on a <a href="#short-fields">short re-given field</a> (<code>cost: 7;</code>), that it's Card's <code>cost</code>, re-given here, with its type (<kbd>F12</kbd> goes to Card's field); on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Veer's own tools, how they're written and what they do (on <code>Save.read</code> and <code>Save.write</code>, what saving a module does); on <code>key</code>, what a key can hold; on <code>g</code> in <code>loop (Goblin g, int n in loot)</code>, that it's each key</td></tr>
+<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its blueprint, after <code>new </code> the modules that can be made and the blueprints you have, after <code>loot[</code> or <code>loot.get(</code> the modules you have, as keys, and after <code>Save.read("game", </code> the modules a save can be put back into</td></tr>
 <tr><td>Write a block</td><td>Typing <code>{</code> straight after a word or <code>)</code> puts a space before it (<code>then {</code>), and its <code>}</code> comes with a space between, <code>{ }</code>, as an empty block is written; <kbd>Enter</kbd> between <code>{</code> and <code>}</code> puts the cursor on a new line inside, with the <code>}</code> on its own line below</td></tr>
 <tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving). From Veer 0.21.1, <code>veer format</code> lays blocks out the same way as Ledger types them: a block with something in it always on its own lines, an empty <code>{ }</code> kept on one</td></tr>
 <tr><td>Write a <code>check</code></td><td>Type <code>check</code> and pick a ready-made one from the suggestions: on a value (<code>when 0 =&gt; …; or =&gt; { }</code>) or with questions (<code>when hp &lt;= 0 =&gt; …; or =&gt; …;</code>); <kbd>Tab</kbd> goes from one gap to the next</td></tr>
@@ -3853,7 +4072,7 @@ Run!
 <tr><td>Install or update Veer</td><td>Settings › Veer</td></tr>
 </tbody>
 </table>
-<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (Veer 0.17 to show what's private, static or single, Veer 0.20 for hints, kinds and the freed words, and Veer 0.22 for modules as keys and saving modules), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
+<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (Veer 0.17 to show what's private, static or single, Veer 0.20 for hints, blueprints and the freed words, Veer 0.22 for modules as keys and saving modules, and Veer 0.23 for <code>new</code> from a blueprint and short re-given fields), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
 </section>
 
 <section id="debugging">
@@ -4000,7 +4219,7 @@ Nothing was run.
 <tr><td><code>int[]</code>, <code>Array&lt;int&gt;</code>, <code>List</code>, <code>Map</code></td><td><code>Array(int)</code></td></tr>
 <tr><td><code>catch</code>, <code>throw</code></td><td><a href="#try"><code>error</code></a>, <a href="#assert"><code>assert</code></a></td></tr>
 <tr><td><code>void</code></td><td>Nothing in front of a method that gives nothing back</td></tr>
-<tr><td><code>GetComponent&lt;Health&gt;()</code>, generics, <code>typeof(Health)</code></td><td><a href="#kinds"><code>get(Health)</code></a>, with <code>method K get(Kind(Component) K)</code></td></tr>
+<tr><td><code>GetComponent&lt;Health&gt;()</code>, generics, <code>typeof(Health)</code></td><td><a href="#blueprints"><code>get(Health)</code></a>, with <code>method K get(Blueprint(Component) K)</code></td></tr>
 </tbody>
 </table>
 <p>These words are still fine as names, except <code>static</code>, <code>private</code> and <code>self</code>, which Veer uses itself: <code>int match: 3;</code> and a method called <code>switch</code> work as usual. Written as <code>this.hp</code> in a module's code, <code>this</code> gets a mistake saying Veer writes it <code>self</code>.</p>
