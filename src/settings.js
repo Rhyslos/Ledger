@@ -7,7 +7,7 @@ import { keyString, showKey } from "./keys.js";
 import { esc } from "./ansi.js";
 import { parseSdks, parseRuntimes, parseWorkloads, globalJsonProblem } from "./dotnetsdk.js";
 import { appLocalDataDir } from "@tauri-apps/api/path";
-import { VEER_OWN, pickVeer, veerVersion, veerOffer, findVeerRelease, VEER_GET } from "./veer.js";
+import { VEER_OWN, pickVeer, veerVersion, veerOffer, findVeerRelease, VEER_GET, VEER_COLOUR_SETS, veerPreviewHtml, VEER_PREVIEW_CODE } from "./veer.js";
 
 export const DEFAULTS = {
   theme: "system",
@@ -59,6 +59,7 @@ export const DEFAULTS = {
   veerFormatOnSave: false, // Settings › Veer: lay out .vr files with veer format when saving
   veerReloadOnSave: true, // Settings › Veer: saving a .vr file puts the new code into the game running from Ledger
   veerTyping: true, // Settings › Veer: Veer's mistakes shown as you type (from veer info), not only on save
+  veerColours: "veer", // Settings › Veer › Colours: "veer" (Veer's own), "lust" (Lust's) or "mix"
   lua: "lua",
   luaVersion: "Lua 5.4",
   luaServer: "",
@@ -289,6 +290,9 @@ function veerRow() {
   const btn = offer ? `<button class="btn" data-act="veer-install">${offer === "update" ? "Update Veer" : "Install Veer"}</button>` : "";
   return `<div class="bar">${btn}<button class="btn" data-act="veer-look">Look again</button></div>${note ? `<div class="tool">${note}</div>` : ""}`;
 }
+// A few lines of Veer under Settings › Veer › Colours, coloured as the editor colours them, so they
+// change with the setting (they read the same --veer-* colours).
+const VEER_PREVIEW = `<pre class="veer-preview" aria-hidden="true">${veerPreviewHtml(VEER_PREVIEW_CODE)}</pre>`;
 const row = (label, control, hint = "", id = "") =>
   `<div class="srow"><label class="sl"${id ? ` for="${id}"` : ""}>${label}</label><div class="sc">${control}${hint ? `<div class="hint">${hint}</div>` : ""}</div></div>`;
 const select = (id, key, opts) =>
@@ -439,6 +443,7 @@ export function settingsHtml() {
 
     <section aria-labelledby="sVeer"><h2 id="sVeer">Veer</h2>
       ${row("veer", text("sVeerPath", "veer", "Find it for me") + `<div class="tool">${tools.veerVersion ? esc(tools.veerVersion) + " · " : ""}${found(tools.veer, "Use <b>Install Veer</b> below, or put the full path to veer.exe here.")}</div>${veerRow()}`, "Runs Veer files, .vr (Run, Check and the Tests panel), and checks them for mistakes when you save. Install and Update download Veer's ready-made release from github.com/Rhyslos/veer, check it against the release's checksums, and keep it in Ledger's own folder; nothing is compiled. Leave the path empty and Ledger finds Veer for you: the copy Ledger installed, or else veer on PATH. Or put the full path to veer.exe here. To learn Veer: Ctrl Shift P › Docs: Veer language guide.", "sVeerPath")}
+      ${row("Colours", select("sVeerColours", "veerColours", VEER_COLOUR_SETS) + VEER_PREVIEW, "The colours Veer files (.vr) are shown in. <b>Veer</b> is Veer's own: greens for the words that shape a program, blues for states and values. <b>Lust</b> is Lust's colours, as Lust files have them: red for structure, teal states, blue module names, gold values, green comments. <b>Mix</b> is a mix of the two: green structure, gold values, green comments, red types and states. Open files change at once, in light and dark. The Veer guide always shows Veer's own.", "sVeerColours")}
       ${row("Mistakes", check("sVeerTyping", "veerTyping", "Show mistakes while typing"), "Shows Veer's mistakes and hints in Problems and as squiggles a moment after you stop typing, without saving. Only the newest answer is shown, so a line you're still writing doesn't flash red; saving still checks the whole project as before. Turn this off to see mistakes only when you save. Needs Veer 0.14 or newer; with an older Veer, mistakes show on save only.")}
       ${row("Formatting", check("sVeerFmt", "veerFormatOnSave", "Format Veer files when saving"), "Lays out the file the standard Veer way (veer format) each time you save it. Off at first, so nothing moves without you asking; Shift Alt F formats the open file any time. A file with mistakes is left exactly as it is, and the mistakes show in Problems. Needs Veer 0.14 or newer, as do go to definition, rename, types on hover and suggestions after a dot.")}
       ${row("Running game", check("sVeerReload", "veerReloadOnSave", "Change the running game when you save"), "While a Veer game runs from Ledger (Run or Debug), saving one of its .vr files puts the new code into the game at once, and the game carries on from where it was: its values, modules, timers and saves are kept, and only what you changed runs differently. Code with mistakes isn't put in; the game keeps the code it had. Turn this off to change the game only when you ask, with Ctrl Shift P › Veer: apply changes to the running game. Needs Veer 0.16 or newer.")}

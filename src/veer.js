@@ -8,7 +8,7 @@
 // teal for modules and other names with a capital, and types in a lighter blue. `self` (Veer
 // 0.21) is a value, the module itself, so it's blue like `nothing` and `true`. Structure words
 // and states are a touch heavier (500), never fully bold. The tokens are --veer-* in style.css.
-import { HighlightStyle } from "@codemirror/language";
+import { HighlightStyle, StringStream } from "@codemirror/language";
 import { Tag } from "@lezer/highlight";
 import { completeFromList, snippetCompletion } from "@codemirror/autocomplete";
 
@@ -760,6 +760,42 @@ export function compareVersions(a, b) {
   }
   return 0;
 }
+
+/**
+ * Settings › Veer › Colours: the colour sets .vr files can use, as [value, label]. Veer's own is the
+ * default; Lust's is Lust's colours role for role; Mix is the project lead's mix of the two. The
+ * colours themselves are --veer-* in style.css, switched by data-veer-colours on the root.
+ */
+export const VEER_COLOUR_SETS = [["veer", "Veer"], ["lust", "Lust"], ["mix", "Mix (Veer and Lust)"]];
+/** The colour set a setting names, or Veer's own when it names none of them. */
+export const veerColourSet = (v) => (VEER_COLOUR_SETS.some(([k]) => k === v) ? v : "veer");
+
+// Each of Veer's colourings as the style the preview below gives it (veerStyle's, as plain CSS).
+const PREVIEW_STYLE = {
+  veerStruct: "color: var(--veer-struct); font-weight: 500", veerFlow: "color: var(--veer-flow)", veerName: "color: var(--ink); font-weight: 500",
+  veerState: "color: var(--veer-state); font-weight: 500", veerClass: "color: var(--veer-class)", veerType: "color: var(--veer-type)",
+  veerValue: "color: var(--veer-value)", veerPattern: "color: var(--veer-value); font-weight: 600",
+  veerComment: "color: var(--veer-comment); font-style: italic", veerPunct: "color: var(--veer-punct)",
+};
+const htmlEsc = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+/** Veer code as HTML coloured the way the editor colours it (one line of HTML per line), from the --veer-* colours. */
+export function veerPreviewHtml(code) {
+  const st = veerMode.startState();
+  return code.split("\n").map((line) => {
+    const s = new StringStream(line, 4, 4);
+    let out = "";
+    while (!s.eol()) {
+      const style = veerMode.token(s, st);
+      if (s.pos === s.start) s.next(); // never stand still on a line
+      const t = htmlEsc(s.current()), css = PREVIEW_STYLE[style];
+      out += css ? `<span style="${css}">${t}</span>` : t;
+      s.start = s.pos;
+    }
+    return out;
+  }).join("\n");
+}
+/** The few lines Settings › Veer › Colours shows in the colours picked. */
+export const VEER_PREVIEW_CODE = 'state Mood = [Calm, Angry];\nmodule Hero {\n    has { int hp: 10; }\n    method hurt() { is hp < 3? then { print("Ouch!"); } }  -- low\n}';
 
 /** The zip a Veer release holds for this computer: veer-0.9.0-windows-x64.zip (or linux-x64). */
 export const veerZipName = (version, windows) => `veer-${version}-${windows ? "windows" : "linux"}-x64.zip`;

@@ -46,6 +46,7 @@ Still to come:
 To do, from the project lead (2026-12-06), not started:
 
 - **Veer's colours mixed with Lust's (done, 2026-12-08):** chosen by the project lead in a colour mixer: leaf green structure, Veer's sea green flow, Lust's gold values, Lust's green comments, Lust's red types and states, Veer's teal module names, grey punctuation.
+- **A choice of Veer colours (done, 2026-12-10):** after trying the mix, the project lead asked for a choice: Settings › Veer › Colours picks Veer's own colours (back as the default), Lust's colours, or the mix, with a few lines of Veer to show each.
 
 ## Smaller ideas
 

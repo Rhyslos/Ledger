@@ -55,7 +55,7 @@ import { ansiToHtml, esc } from "./ansi.js";
 import { LANGS, langOf, dotOf, fenceLanguage } from "./langs.js";
 import { Keymap, keyString } from "./keys.js";
 import { settings, DEFAULTS, loadSettings, setSetting, initSettings, settingsHtml, applySettingsFind, wireSettings, isRecording, refreshSettingsTools, openInBrowser, browserApp, INSTALLS, INSTALL_FOR, installTool, findVeer, veerProgram } from "./settings.js";
-import { veerFolders, veerRoot, veerLibraryFolder, veerRel, parseVeerCheck, veerSeverity, veerCheckSummary, VEER_MISSING, veerVersion, compareVersions } from "./veer.js";
+import { veerFolders, veerRoot, veerLibraryFolder, veerRel, parseVeerCheck, veerSeverity, veerCheckSummary, VEER_MISSING, veerVersion, compareVersions, veerColourSet } from "./veer.js";
 import { VeerRun, veerStrict, reloadNotice, reloadReport, reloadFiles, VEER_RELOAD_FROM, VEER_RELOAD_UPDATE, VEER_NOTHING_RUNNING } from "./veerreload.js";
 import { APP_NAME } from "./app.js";
 import { bracketColors, indentGuides, stickyScroll } from "./editorx.js";
@@ -3372,6 +3372,7 @@ function applyTheme() {
   if (settings.theme === "light" || settings.theme === "dark") document.documentElement.dataset.theme = settings.theme;
   else delete document.documentElement.dataset.theme;
   document.documentElement.dataset.code = settings.codeColours === "colourful" ? "colourful" : "quiet";
+  document.documentElement.dataset.veerColours = veerColourSet(settings.veerColours);
   document.documentElement.toggleAttribute("data-smooth-caret", !!settings.smoothCaret);
   document.documentElement.dataset.cursor = ["block", "underline"].includes(settings.cursorStyle) ? settings.cursorStyle : "line";
 }
@@ -3392,7 +3393,7 @@ function applySetting(key) {
   if (key === "fileIcons") { renderTree(); renderTabs(); renderPaneHeads(); }
   if ((key === "luaVersion" || key === "luaServer") && started(servers.lua)) startServer("lua");
   if (key === "detectIndent") reconfigureAll();
-  if (key === "theme" || key === "codeColours" || key === "smoothCaret" || key === "cursorStyle") applyTheme();
+  if (key === "theme" || key === "codeColours" || key === "veerColours" || key === "smoothCaret" || key === "cursorStyle") applyTheme();
   if (["fontSize", "fontFamily", "uiFont", "uiSize"].includes(key)) applyFonts();
   if (key === "tabSize" || key === "wordWrap" || key === "markdownWrap") reconfigureAll();
   if (key === "inlayHints") for (const p of S.bufs.keys()) refreshHints(p);
