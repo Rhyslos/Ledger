@@ -316,12 +316,37 @@ export function definitionMarkdown(info, def) {
       what.push(`\`${t}\` is ${f.def.name} with ${put}${list.length ? `: ${andList(list)}` : ""}.`);
     }
   }
+  // Veer 0.26's values that keep going: a Spring, a Tween kept as a value, and a game's own Random.
+  const extra = def.kind !== "method" && def.kind !== "module" ? valueTypeNote(type, info?.veer, def.name) : "";
+  if (extra) what.push(extra);
   const gives = /^(?:async\s+)?method\s+(.+?)\(/.exec(type)?.[1];
   const named = [...type.matchAll(new RegExp(`\\b${word}(?:\\(\\w+\\))?\\s+(\\w+)`, "g"))].map((m) => m[1]);
   if (gives && named.some((k) => new RegExp(`\\b${k}\\b`).test(gives))) what.push("Called with a module's name, it gives back that very module (or `nothing`), known before running.");
   return `\`${summary(def)}\`\n\n${whereIs(info, def)}${def.exported ? " (exported)" : ""}${def.locked ? " (locked: can't be given a new value)" : ""}` +
     (what.length ? "\n\n" + what.join(" ") : "");
 }
+/**
+ * What a value of one of Veer 0.26's new types does, for hover on a name holding one (`name`, as
+ * the examples use it): a `Spring`, a `Tween` kept as a value, or a game's own `Random`. "" for
+ * any other type, or a Veer older than 0.26.
+ */
+export function valueTypeNote(type, veer, name) {
+  const t = String(type ?? "").trim();
+  if (!atLeast(veer, "0.26.0")) return "";
+  const n = name || { Spring: "smooth", Tween: "slide", Random: "dice" }[t];
+  if (t === "Spring") return `A spring: \`${n}.follow(now, target, delta)\` moves a number or a vector smoothly towards a target that may move, never past it, and is put back in the value it follows (\`at: ${n}.follow(at, target, delta);\`). \`${n}.reset();\` takes its speed away, for a camera cut. Made from about how many seconds it takes to catch up (\`Spring ${n}: 0.3;\`); one spring follows one value, and a save doesn't keep it.`;
+  if (t === "Tween") return `A tween kept as a value (\`Tween ${n}: tween door.at: [0, 5, 0] over 1.5;\`): \`${n}.stop();\` stops it, leaving the value where it's got to, \`${n}.done()\` says whether it's no longer sliding (arrived, stopped or replaced), and \`await ${n};\` waits until it's done. A save doesn't keep it.`;
+  if (t === "Random") return `A random generator of the game's own, made from a seed (\`Random ${n}: 42;\`): \`${n}.int(1, 6)\`, \`${n}.pick(loot)\`, \`loot.shuffle(${n})\` and the rest of Random's tools but \`seed\`. The same numbers every run, on every computer, and apart from the shared \`Random\` and \`Random.seed\`. A save keeps where it's got to; \`${n}: 7;\` starts it again from a new seed.`;
+  return "";
+}
+
+/** What hover says on the word `Spring` or `Tween` (Veer 0.26), or on `Random` written as a type (`Random dice: 42;`). */
+export function typeWordMarkdown(word, veer) {
+  const head = { Spring: "`Spring` — a value's smooth follower", Tween: "`Tween` — a tween kept as a value", Random: "`Random` — a random generator of the game's own" }[word];
+  const note = head ? valueTypeNote(word, veer) : "";
+  return note ? `${head}\n\n${note}` : "";
+}
+
 /**
  * What hover and Ctrl K say about `self` (Veer 0.21) on a line of a file: "self — this Goblin
  * itself", the module whose own code holds the line, or how `self` is used when no module's does.
@@ -356,8 +381,9 @@ export function toolNote(tool, veer) {
 /** The Markdown for one of Veer's ready-made tools: its signature and short help (and what `toolNote` adds). */
 export function toolMarkdown(tool, veer) {
   const note = toolNote(tool, veer);
+  const on = tool.box ? tool.type : tool.type === "Random" ? "a game's own Random generator (`Random dice: 42;`), from its own numbers, apart from the shared `Random`" : `any ${tool.type}`;
   return "```veer\n" + tool.signature + "\n```\n\n" + (tool.help ? tool.help[0].toUpperCase() + tool.help.slice(1) + "." : "") +
-    (note ? " " + note : "") + `\n\n*Veer's own tool, on ${tool.box ? tool.type : `any ${tool.type}`}.*`;
+    (note ? " " + note : "") + `\n\n*Veer's own tool, on ${on}.*`;
 }
 
 // ----- what follows a dot -----
@@ -747,19 +773,37 @@ export function paramTypes(sig) {
  */
 export function blueprintSuggestions(info, file, line, chain, name, first) {
   if (!info) return [];
-  let type = null;
-  if (chain.length) {
-    const found = resolveChain(info, file, line, chain, first);
-    type = found?.members?.find((m) => m.name === name && m.kind === "method")?.type ?? null;
-  } else {
-    const d = inScope(info, slash(file), line, name).find((x) => x.kind === "method");
-    const here = d ? null : moduleAt(info, file, line);
-    type = d?.type ?? here?.members?.find((m) => m.name === name && m.kind === "method")?.type ?? null;
-  }
-  const want = paramTypes(type)?.[0];
+  const want = paramTypes(calledType(info, file, line, chain, name, first))?.[0];
   const of = blueprintOf(info, want);
   if (of === undefined) return [];
   return blueprintFits(info, of).map((d) => ({ label: d.name, detail: want, kind: d.kind, info: d.can?.length ? `Can ${andList(abilitiesOf(d))}` : "", insert: d.name }));
+}
+
+/**
+ * The type (or a tool's signature) of the method `name` called after `chain` (`["other"]` for
+ * `other.get(`, `["deck"]` for `deck.shuffle(`, `[]` for a method called by its name alone), or null.
+ */
+function calledType(info, file, line, chain, name, first) {
+  if (chain.length) {
+    const found = resolveChain(info, file, line, chain, first);
+    return found?.members?.find((m) => m.name === name && m.kind === "method")?.type
+      ?? found?.tools?.find((t) => t.name === name && /^(async\s+)?method\b/.test(t.signature))?.signature ?? null;
+  }
+  const d = inScope(info, slash(file), line, name).find((x) => x.kind === "method");
+  const here = d ? null : moduleAt(info, file, line);
+  return d?.type ?? here?.members?.find((m) => m.name === name && m.kind === "method")?.type ?? null;
+}
+
+/**
+ * A game's own random generators in reach (Veer 0.26: `Random dice: 42;`), when the method called
+ * takes one first: after `deck.shuffle(`, and a method of the program's own taking a `Random`.
+ * [] for anything else, or an older Veer.
+ */
+export function generatorSuggestions(info, file, line, chain, name, first) {
+  if (!info || !atLeast(info.veer, "0.26.0")) return [];
+  if (paramTypes(calledType(info, file, line, chain, name, first))?.[0] !== "Random") return [];
+  return namesHere(info, file, line).filter((d) => ["variable", "parameter", "field"].includes(d.kind) && String(d.type ?? "").trim() === "Random")
+    .map((d) => ({ label: d.name, detail: "Random", kind: d.kind, info: "A generator of the game's own: the same order from the same seed", insert: d.name }));
 }
 
 /** An array of blueprints' type (`Array(Blueprint(Card))`): what its blueprints can name, as blueprintOf says. */

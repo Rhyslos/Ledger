@@ -24,7 +24,8 @@ export const VEER_STRUCTURE = `module assembly data attach state method has new 
 export const VEER_FLOW = "is then or either check when loop stop skip return quit not in by try error assert wait await after every over ease first";
 // Blueprint (Veer 0.24; called Kind from 0.20 to 0.23) is a module's name as a value:
 // Blueprint(Component) K. Since 0.24 `Kind` is a plain name again, so it isn't one of Veer's words here.
-export const VEER_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task Blueprint";
+// Spring (a value's smooth follower) and Tween (a tween kept as a value) came in Veer 0.26.
+export const VEER_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task Blueprint Spring Tween";
 // self (Veer 0.21) is a value too: the module whose code is running, so it's coloured as one.
 export const VEER_VALUES = "true false nothing delta dt self";
 // Veer's own modules, used by name: Maths.sqrt(16), Random.int(1, 6), Save.read("slot1"), Ease.Out.
@@ -35,6 +36,11 @@ export const VEER_MODULES = "Maths Random Save Ease";
 // words.inPlace. They're coloured as Veer's words only where they do their job (inPlace below).
 export const VEER_IN_PLACE = "from by over ease then when error all first strict can group has";
 const IN_PLACE = set(VEER_IN_PLACE);
+// A tween that goes round again (Veer 0.26): `… over 0.8 ease Ease.InOut back and forth forever;`,
+// `… over 0.2 repeat 3;`. Veer keeps none of these words: they're names everywhere else, so
+// they're coloured as Veer's only in a tween line, after its `over` (tweenLoopWord below).
+export const VEER_TWEEN_LOOP = "back and forth repeat forever";
+const TWEEN_LOOP = set(VEER_TWEEN_LOOP);
 
 const W = { structure: set(VEER_STRUCTURE), flow: set(VEER_FLOW), types: set(VEER_TYPES), values: set(VEER_VALUES), modules: set(VEER_MODULES) };
 // After these, the next name is a state's option: when Calm, update Battle.Melee, enter Fighting.
@@ -309,6 +315,30 @@ function inPlace(w, stream, st, prev) {
   return true;
 }
 
+/** The name just before the dot before this word: `Ease` in `Ease.Out`, or "". */
+function prevDot(stream) {
+  return /([A-Za-z_]\w*)\s*\.\s*$/.exec(stream.string.slice(0, stream.start))?.[1] ?? "";
+}
+
+/**
+ * Whether one of a looping tween's words (Veer 0.26) is doing its job: on a line with `tween`, after
+ * its `over`, as `back and forth`, `repeat` before its count, or `forever` at the end. Used as a
+ * name (`int repeat: 3;`, `tween x: 1 over forever;`, `back.y`) it's plain.
+ */
+function tweenLoopWord(w, stream, prev) {
+  const line = stream.string.slice(0, stream.start), before = line.slice(line.lastIndexOf(";") + 1);
+  if (!/\btween\b.*\bover\b/.test(before) || prev === "over" || prev === "ease" || prev === "repeat") return false;
+  const ahead = (re) => !!stream.match(re, false);
+  switch (w) {
+    case "back": return ahead(/^\s+and\s+forth\b/);
+    case "and": return prev === "back" && ahead(/^\s+forth\b/);
+    case "forth": return prev === "and" && /\bback\s+and\s+$/.test(before);
+    case "repeat": return !ahead(/^\s*(?:[:.,;)\]]|[-+*/]:|$)/);
+    case "forever": return ahead(/^\s*(?:[;),]|$)/);
+  }
+  return false;
+}
+
 /**
  * Whether `when` is doing its job: in a `check`, it starts a statement (at the start of its line,
  * or after `{`, `;` or `}`: `check lives { when 0 => "out"; or => "in"; }`), followed by an
@@ -327,6 +357,8 @@ function word(w, stream, st, after, prev) {
   const linkLine = /^\s*(?:export\s+)?(?:link|unlink)\b/.test(stream.string);
   if (after === ".") {
     if (w === "state") return "veerState";                     // front.state
+    // Easing as a tool (Veer 0.26): Ease.Out(0.5) is a call, as Maths.sqrt(16) is; Ease.Out alone is a tween's way.
+    if (prevDot(stream) === "Ease" && stream.match(/^\s*\(/, false)) return "veerPlain";
     if (st.option || (capital(w) && !linkLine)) return "veerState"; // GameState.MainMenu, update Battle.Melee
     if (capital(w)) return "veerClass";                        // link front.Opened: an event
     return "veerPlain";                                        // pet.name, Vector3.up
@@ -348,6 +380,7 @@ function word(w, stream, st, after, prev) {
     if (st.def === "fn" && stream.match(/^\s*\(/, false)) { st.def = null; return "veerName"; }
     return "veerPlain";
   }
+  if (TWEEN_LOOP.has(w) && tweenLoopWord(w, stream, prev)) return "veerFlow";
   if (W.values.has(w)) return "veerValue";
   if (W.flow.has(w)) {
     // when Calm names an option; when 0 and when hp <= 0 (Veer 0.22) don't.
@@ -380,9 +413,11 @@ function word(w, stream, st, after, prev) {
 
 // ----- completions -----
 // Veer's own modules and what's in them (RULEBOOK.md, sections 9, 14 and 15).
+// Without Veer 0.14's `veer info` to ask, these are offered as they are. Veer 0.26 added smoothStep,
+// the angle tools, bezier, Random.range, insideCircle and insideSphere, and easing as a tool (Ease.Out(t)).
 const LIB = {
-  Maths: ["sqrt(x)", "pow(x, power)", "abs(x)", "sign(x)", "min(a, b)", "max(a, b)", "clamp(x, low, high)", "lerp(a, b, t)", "moveTowards(now, target, step)", "wrap(i, count)", "sin(x)", "cos(x)", "atan2(y, x)", "pi"],
-  Random: ["int(low, high)", "float()", "chance(odds)", "pick(items)", "direction()", "seed(number)"],
+  Maths: ["sqrt(x)", "pow(x, power)", "abs(x)", "sign(x)", "min(a, b)", "max(a, b)", "clamp(x, low, high)", "lerp(a, b, t)", "inverseLerp(a, b, x)", "remap(x, fromLow, fromHigh, toLow, toHigh)", "moveTowards(now, target, step)", "wrap(i, count)", "smoothStep(a, b, x)", "deltaAngle(a, b)", "moveTowardsAngle(now, target, step)", "lerpAngle(a, b, t)", "bezier(start, bend, end, t)", "sin(x)", "cos(x)", "atan2(y, x)", "noise(x, y, z)", "pi"],
+  Random: ["int(low, high)", "float()", "range(low, high)", "chance(odds)", "pick(items)", "weighted(weights)", "direction()", "insideCircle()", "insideSphere()", "seed(number)"],
   // read(name, module) (Veer 0.22) puts a save back into a module already made: Save.read("game", Game).
   Save: ["write(name, value)", "read(name)", "read(name, module)", "has(name)", "delete(name)"],
   Ease: ["Linear", "In", "Out", "InOut", "Bounce", "Elastic", "Back"],

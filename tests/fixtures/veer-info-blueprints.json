@@ -861,6 +861,8 @@
    "Colour",
    "Color",
    "Blueprint",
+   "Spring",
+   "Tween",
    "true",
    "false",
    "nothing",

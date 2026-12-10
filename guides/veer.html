@@ -3,7 +3,7 @@
 <p class="lead">Veer is a small, friendly language for making games. Checks are written as questions, states are built in, mistakes are explained in plain words before anything runs, and every file ends with <code>end</code>. This guide covers all of it, one step at a time, with an example for each part.</p>
 <p>Use the search box at the top (press <kbd>/</kbd> or <kbd>Ctrl</kbd>+<kbd>K</kbd>) to find anything: a word like <code>tween</code>, or a question like "wait two seconds". Every heading has its own link: point at it and click the hash sign beside it to copy where it is.</p>
 <div class="note">
-<p>This guide follows Veer 0.25: 0.25's <a href="#libraries">libraries</a>, <a href="#typed-modules">modules that take a type</a> and <a href="#number-patterns">number patterns in text</a> (nothing written for 0.24 needs changing), 0.24's <a href="#blueprints">blueprints</a> (called kinds before), 0.23's <a href="#new-blueprint">modules made from a blueprint</a> and <a href="#short-fields">short re-given fields</a>, 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.25.0, and laid out as <code>veer format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Veer 0.26: 0.26's game extras (<a href="#spring">smooth following with a <code>Spring</code></a>, <a href="#easing-tool">easing as a tool</a>, <a href="#angles">angles the short way round</a>, <a href="#curves">curves</a>, <a href="#vectors">vector</a> and <a href="#colours">colour</a> extras, <a href="#looping-tweens">tweens that go round again</a>, <a href="#tween-values">a tween kept as a value</a>, <a href="#random">more random tools</a> and <a href="#own-random">random numbers of the game's own</a>; <code>Spring</code> and <code>Tween</code> are now Veer's words, see <a href="#types">Every type</a>), 0.25's <a href="#libraries">libraries</a>, <a href="#typed-modules">modules that take a type</a> and <a href="#number-patterns">number patterns in text</a> (nothing written for 0.24 needs changing), 0.24's <a href="#blueprints">blueprints</a> (called kinds before), 0.23's <a href="#new-blueprint">modules made from a blueprint</a> and <a href="#short-fields">short re-given fields</a>, 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/veer">Veer's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Veer 0.26.0, and laid out as <code>veer format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -60,8 +60,8 @@ Ada has 8 hp left, and feels Grumpy.
 <a href="#data"><strong>Data blocks</strong><code>data</code>, <code>attach</code></a>
 <a href="#method-values"><strong>Methods kept as values</strong><code>method int(int n)</code>, <code>=&gt;</code>, <code>async method()</code></a>
 <a href="#over-time"><strong>Reacting over time</strong><code>update</code>, <code>enter</code>, <code>exit</code>, events, <code>link</code>, <code>quit</code></a>
-<a href="#waiting"><strong>Waiting and timing</strong><code>wait</code>, <code>async</code>, <code>after</code>, <code>Cooldown</code>, <code>tween</code></a>
-<a href="#game-maths"><strong>Game maths</strong><code>Vector3</code>, <code>Rotation</code>, <code>Colour</code>, <code>Random</code></a>
+<a href="#waiting"><strong>Waiting and timing</strong><code>wait</code>, <code>async</code>, <code>after</code>, <code>Cooldown</code>, <code>tween</code>, <code>Tween</code>, <code>Spring</code></a>
+<a href="#game-maths"><strong>Game maths</strong><code>Vector3</code>, <code>Rotation</code>, <code>Colour</code>, <code>Random</code>, <code>Random dice: 42;</code></a>
 <a href="#saving"><strong>Saving</strong><code>Save.write</code>, <code>Save.read</code>, saving a module</a>
 <a href="#problems"><strong>Finding problems</strong><code>strict</code>, <code>try</code>, <code>assert</code>, <code>test</code></a>
 <a href="#sharing"><strong>Sharing between files</strong><code>export</code>, <code>import</code>, libraries</a>
@@ -250,8 +250,20 @@ none
 <tr><td><code>Rotation</code></td><td>How something is turned in 3D, in degrees</td><td><a href="#rotations">Rotations</a></td></tr>
 <tr><td><code>Colour</code> or <code>Color</code></td><td>Red, green, blue and see-through</td><td><a href="#colours">Colours</a></td></tr>
 <tr><td><code>Timer</code>, <code>Cooldown</code>, <code>Task</code></td><td>Things that keep time</td><td><a href="#waiting">Waiting and timing</a></td></tr>
+<tr><td><code>Tween</code></td><td>A tween kept to stop or wait for</td><td><a href="#tween-values">A tween as a value</a></td></tr>
+<tr><td><code>Spring</code></td><td>A value's smooth follower</td><td><a href="#spring">Smooth following</a></td></tr>
+<tr><td><code>Random</code></td><td>Random numbers of the game's own, from a seed: <code>Random dice: 42;</code></td><td><a href="#own-random">Random numbers of your own</a></td></tr>
 </tbody>
 </table>
+<p><strong>Changing your code from Veer 0.25 or older.</strong> <code>Spring</code> and <code>Tween</code> are Veer's own words from Veer 0.26, as every type's name is, so a module, variable, field or method called <code>Spring</code> or <code>Tween</code> needs another name (<code>veer check</code> points at each one, and <kbd>F2</kbd> in Ledger renames it everywhere). Nothing else written for 0.25 changes. The words a looping tween uses (<code>back</code>, <code>forth</code>, <code>repeat</code>, <code>forever</code>) are still fine as names.</p>
+<pre data-lang="veer" data-check="mistake">
+int Spring: 3;
+end
+</pre>
+<pre data-lang="text" data-output>
+main.vr, line 1: `Spring` is one of Veer's own words, so it can't be used as a name. Give it another name, like `mySpring`.
+Nothing was run.
+</pre>
 </section>
 
 <section id="numbers">
@@ -858,6 +870,11 @@ end
 <tr><td><code>Maths.remap(x, fromLow, fromHigh, toLow, toHigh)</code></td><td><code>x</code> moved from one range to another, as far along: <code>Maths.remap(50, 0, 100, 0, 1)</code> is <code>0.5</code></td></tr>
 <tr><td><code>Maths.moveTowards(now, target, step)</code></td><td><code>now</code> moved towards <code>target</code> by at most <code>step</code>, never past it</td></tr>
 <tr><td><code>Maths.wrap(i, count)</code></td><td><code>i</code> counted round in a circle from <code>0</code> to <code>count - 1</code>: <code>Maths.wrap(-1, 5)</code> is <code>4</code></td></tr>
+<tr><td><code>Maths.smoothStep(a, b, x)</code></td><td><code>0</code> at <code>a</code> and before, <code>1</code> at <code>b</code> and after, and a smooth climb between that starts and ends slow: <code>Maths.smoothStep(0, 10, 5)</code> is <code>0.5</code></td></tr>
+<tr><td><code>Maths.deltaAngle(a, b)</code></td><td>The shortest turn from angle <code>a</code> to angle <code>b</code>, in degrees, from -180 to 180: <code>Maths.deltaAngle(350, 10)</code> is <code>20</code></td></tr>
+<tr><td><code>Maths.moveTowardsAngle(now, target, step)</code></td><td><code>now</code> turned towards <code>target</code> the short way, by at most <code>step</code> degrees, never past it</td></tr>
+<tr><td><code>Maths.lerpAngle(a, b, t)</code></td><td>An angle between <code>a</code> and <code>b</code>, the short way round: <code>Maths.lerpAngle(350, 10, 0.5)</code> is <code>360</code></td></tr>
+<tr><td><code>Maths.bezier(start, bend, end, t)</code></td><td>A point along a curve from <code>start</code> to <code>end</code>, pulled towards <code>bend</code>; with two bends, <code>Maths.bezier(start, bendA, bendB, end, t)</code>. For numbers and vectors</td></tr>
 <tr><td><code>Maths.sin(x)</code>, <code>Maths.cos(x)</code>, <code>Maths.atan2(y, x)</code></td><td>Angles' maths, in degrees</td></tr>
 <tr><td><code>Maths.noise(x)</code>, <code>Maths.noise(x, y)</code>, <code>Maths.noise(x, y, z)</code></td><td>Smooth noise: a number from -1 to 1 that changes smoothly from place to place, and is the same for the same place</td></tr>
 <tr><td><code>Maths.pi</code></td><td>3.14159…</td></tr>
@@ -908,6 +925,69 @@ true
 1.39
 1.41
 </pre>
+<p><strong><code>Maths.smoothStep</code></strong> (Veer 0.26) turns a value into a gentle 0 to 1, for fading things in and out: a light that dims between 10 and 20 metres away is <code>Maths.smoothStep(20, 10, distance)</code>, written with its ends the other way round to go down instead of up. With both ends the same it's a plain step: <code>0</code> below, <code>1</code> from there on.</p>
+<pre data-lang="veer">
+print(Maths.smoothStep(0, 10, 5), Maths.smoothStep(0, 10, 2), Maths.smoothStep(0, 10, 12));
+float distance: 15;
+float light: Maths.smoothStep(20, 10, distance);    -- fades out from 10 to 20 away
+print(light);
+end
+</pre>
+<pre data-lang="text" data-output>
+0.5 0.104 1.0
+0.5
+</pre>
+</section>
+
+<section id="angles">
+<h3>Angles the short way round</h3>
+<p>Angles are in degrees, and an angle and that angle plus 360 point the same way. So turning from 350 to 10 is a turn of 20 degrees, not -340, but <code>Maths.lerp</code> and <code>Maths.moveTowards</code> don't know that, and would spin the long way. The angle tools (Veer 0.26) always take the short way round:</p>
+<pre data-lang="veer">
+print(Maths.deltaAngle(350, 10), Maths.deltaAngle(10, 350), Maths.deltaAngle(0, 180));
+print(Maths.lerpAngle(350, 10, 0.5), Maths.lerp(350, 10, 0.5));
+float facing: 350;
+loop 3 {
+    facing: Maths.moveTowardsAngle(facing, 10, 15);    -- turns 15 degrees at a time, the short way
+    print(facing);
+}
+end
+</pre>
+<pre data-lang="text" data-output>
+20.0 -20.0 180.0
+360.0 180.0
+365.0
+10.0
+10.0
+</pre>
+<ul>
+<li><strong><code>Maths.deltaAngle</code></strong> gives -180 to 180; exactly half a turn is 180.</li>
+<li><strong><code>Maths.moveTowardsAngle</code></strong> counts on from <code>now</code> on the way, so it may pass 360 or go below 0 (<code>365</code> above is the same way as 5), and gives <code>target</code> just as it's written once it's there. In a game, its step is usually a speed times <code>delta</code>: <code>Maths.moveTowardsAngle(facing, aim, 90 * delta)</code> turns 90 degrees a second.</li>
+<li><strong><code>Maths.lerpAngle</code></strong> counts on from <code>a</code> the same way, and like <code>Maths.lerp</code>, a <code>t</code> below 0 or above 1 goes past either end.</li>
+</ul>
+</section>
+
+<section id="curves">
+<h3>Curves: Maths.bezier</h3>
+<p><code>Maths.bezier</code> (Veer 0.26) gives a point along a smooth path that starts at <code>start</code>, bends towards each bend without touching it, and ends at <code>end</code>: an arrow's arc, a thrown coin, a path for an enemy to swoop along. <code>t</code> is how far along, from 0 (the start) to 1 (the end). It works on numbers, <code>Vector2</code>s and <code>Vector3</code>s, every point of one kind, and with one bend or two:</p>
+<pre data-lang="veer">
+Vector2 from: [0, 0];
+Vector2 bend: [5, 8];       -- the path is pulled up towards here
+Vector2 to: [10, 0];
+loop (int i in 0..4) {
+    print(Maths.bezier(from, bend, to, i / 4));    -- an arrow's arc, in four steps
+}
+print(Maths.bezier(0, 10, 10, 0, 0.5));             -- two bends: numbers work too
+end
+</pre>
+<pre data-lang="text" data-output>
+[0.0, 0.0]
+[2.5, 3.0]
+[5.0, 4.0]
+[7.5, 3.0]
+[10.0, 0.0]
+7.5
+</pre>
+<p>The path never reaches its bend: halfway along, the arc above is at height 4, half way up to the bend's 8. Move the bend further to bend the path more.</p>
 </section>
 
 <section id="text">
@@ -3732,6 +3812,158 @@ end
 <li><strong>A new tween on the same value replaces the old one,</strong> and tweens belong to where they were made, like timers.</li>
 </ul>
 </section>
+
+<section id="easing-tool">
+<h3>Easing as a tool: Ease.Out(t)</h3>
+<p>Each way to slide is a tool too (Veer 0.26), for code that slides things itself: an <code>update</code> that grows an icon, a menu that slides in as a timer runs. It takes how far through, from 0 to 1, and gives how far along: mostly 0 to 1 as well, though <code>Ease.Back</code> and <code>Ease.Elastic</code> go a little past. A number below 0 is taken as 0, and above 1 as 1, so a timer that runs past its end gives the end.</p>
+<pre data-lang="veer">
+loop (float t in [0, 0.25, 0.5, 0.75, 1]) {
+    print(t, Ease.In(t), Ease.Out(t), Ease.InOut(t));
+}
+print(Ease.Out(1.5));    -- past the end counts as the end
+end
+</pre>
+<pre data-lang="text" data-output>
+0.0 0.0 0.0 0.0
+0.25 0.015625 0.578125 0.0625
+0.5 0.125 0.875 0.5
+0.75 0.421875 0.984375 0.9375
+1.0 1.0 1.0 1.0
+1.0
+</pre>
+<p>Put it into <code>Maths.lerp</code> to slide between any two values: <code>icon.size: Maths.lerp(1, 2, Ease.Back(t));</code> grows, overshoots a little, and settles. Written without brackets, <code>Ease.Out</code> is still only for a <code>tween</code>'s <code>ease</code>.</p>
+</section>
+
+<section id="looping-tweens">
+<h3>Going round again: back and forth, repeat, forever</h3>
+<p>After <code>over</code> and <code>ease</code>, a tween can say how many times it slides (Veer 0.26), for things that pulse, bob or blink:</p>
+<pre data-lang="veer">
+float glow: 0;
+float bob: 0;
+
+tween glow: 1 over 0.5 repeat 2;                  -- twice, starting over each time
+tween bob: 1 over 0.5 back and forth forever;     -- up and down until stopped
+loop 6 {
+    wait 0.25;
+    print("glow {glow}, bob {bob}");
+}
+quit;
+end
+</pre>
+<pre data-lang="text" data-output>
+glow 0.5, bob 0.5
+glow 0.0, bob 1.0
+glow 0.5, bob 0.5
+glow 1.0, bob 0.0
+glow 1.0, bob 0.5
+glow 1.0, bob 1.0
+</pre>
+<ul>
+<li><strong><code>repeat 3</code></strong> slides three times in all, jumping back to where it started each time, and ends where it was going. The count is a whole number, 1 or more, and can be worked out: <code>repeat waves + 1</code>.</li>
+<li><strong><code>back and forth</code></strong> makes each time there and back, so it ends where it started. Going back plays the slide backwards, so an <code>Ease.In</code> way there is an <code>Ease.Out</code> way back. With <code>repeat 3</code>, it goes there and back three times.</li>
+<li><strong><code>forever</code></strong> never stops by itself: a new tween on the same value replaces it, <a href="#tween-values"><code>stop()</code></a> stops it, and it ends with the module or state it belongs to. While one slides, <code>veer run</code> keeps going, as it does for an <code>every</code> timer, so the example ends with <code>quit;</code>.</li>
+<li><strong>The parts go in that order:</strong> <code>over</code>, then <code>ease</code>, then <code>back and forth</code>, then <code>repeat</code> or <code>forever</code>.</li>
+<li><strong>None of these words is kept by Veer:</strong> <code>back</code>, <code>forth</code>, <code>repeat</code> and <code>forever</code> are still fine as names everywhere else, and Ledger colours them as Veer's words only in a tween.</li>
+</ul>
+<p>A tween that comes back can be waited for like any other:</p>
+<pre data-lang="veer">
+float y: 0;
+
+await tween y: 1 over 0.5 back and forth repeat 2;
+print(y);
+end
+</pre>
+<pre data-lang="text" data-output>
+0.0
+</pre>
+<p>…but not one that goes on <code>forever</code>, since it would wait for ever:</p>
+<pre data-lang="veer" data-check="mistake">
+float bob: 0;
+await tween bob: 1 over 0.5 forever;
+end
+</pre>
+<pre data-lang="text" data-output>
+main.vr, line 2: A tween that slides `forever` never arrives, so `await` would wait for ever. Leave out `await` and let it slide alongside: `tween bob: … forever;`, or give it a count: `repeat 3`.
+Nothing was run.
+</pre>
+</section>
+
+<section id="tween-values">
+<h3>A tween as a value: Tween</h3>
+<p>A tween can be kept in a <code>Tween</code> (Veer 0.26), to stop it or wait for it later, as a <a href="#tasks"><code>Task</code></a> is: a door that stops where it is when the player walks away, or a menu that waits for its slide before it takes clicks.</p>
+<pre data-lang="veer">
+module Door {
+    has {
+        Vector3 at: [0, 0, 0];
+    }
+}
+
+Door door: new Door;
+Tween opening: tween door.at: [0, 4, 0] over 1;
+wait 0.5;
+opening.stop();          -- the door stays where it got to
+print(door.at, opening.done());
+
+Tween closing: tween door.at: [0, 0, 0] over 0.5;
+print(closing.done());
+await closing;           -- waits until it's there
+print(door.at, closing.done());
+end
+</pre>
+<pre data-lang="text" data-output>
+[0.0, 2.0, 0.0] true
+false
+[0.0, 0.0, 0.0] true
+</pre>
+<ul>
+<li><strong><code>stop()</code></strong> stops it, leaving the value where it's got to. To send it back, start a new tween to where it began.</li>
+<li><strong><code>done()</code></strong> says whether it's no longer sliding: it arrived, was stopped, or was replaced by a new tween on the same value. That's what "is the door still moving?" asks.</li>
+<li><strong><code>await opening;</code></strong> waits until it's done, and goes straight on when it already is. <code>all( … )</code> and <code>first( … )</code> take tweens as well as tasks.</li>
+<li>Waiting for a <code>Tween</code> that slides <code>forever</code> and hasn't been stopped stops that piece of code with a plain message, since it would never end. A <code>Tween</code> can't be saved, as a <code>Task</code> can't.</li>
+</ul>
+</section>
+
+<section id="spring">
+<h3>Smooth following: Spring</h3>
+<p>A <code>Spring</code> (Veer 0.26) moves a value smoothly towards a target that may move, as a camera follows a player. It keeps how fast it's going between frames, so a target that jumps or turns gives a smooth chase, never a jump. It's made from about how many seconds it takes to catch up, as a <a href="#cooldowns"><code>Cooldown</code></a> is made from its seconds:</p>
+<pre data-lang="veer">
+single module Camera {
+    has {
+        float x: 0;
+        float hero: 10;           -- where the hero is: the camera follows it
+        Spring smooth: 0.5;       -- catches up in about half a second
+        int frames: 0;
+    }
+
+    update {
+        x: smooth.follow(x, hero, delta);
+        print(x.decimals(2));
+        frames +: 1;
+        is frames == 6? then {
+            quit;
+        }
+    }
+}
+
+end
+</pre>
+<pre data-lang="text" data-output>
+2.63
+5.93
+8.00
+9.08
+9.59
+9.83
+</pre>
+<ul>
+<li><strong><code>follow(now, target, delta)</code></strong> gives where <code>now</code> gets to after <code>delta</code> seconds: put it back in the value it follows, every frame. It works on numbers (giving a <code>float</code>) and on vectors: <code>at: smooth.follow(at, hero.at + [0, 5, -10], delta);</code>.</li>
+<li><strong>It never goes past the target,</strong> and slows down as it arrives: the quickest it can be without overshooting and coming back.</li>
+<li><strong><code>reset()</code></strong> takes away its speed, for when the value jumps somewhere new (a camera cut): the next <code>follow</code> starts from rest.</li>
+<li><strong>0 seconds</strong> follows straight to the target; a number below 0 is a mistake.</li>
+<li><strong>One spring follows one value:</strong> it keeps that value's speed, so two values need two springs. It's shared, not copied, like a <code>Cooldown</code>, and a save doesn't keep one.</li>
+</ul>
+<p>Why not <code>tween</code>? A tween slides to a target that stays put, over a time you choose. A spring chases a target that keeps moving, never knowing when it'll arrive.</p>
+</section>
 </section>
 
 <section class="chapter" id="game-maths">
@@ -3775,7 +4007,11 @@ end
 <tr><td><code>a.lerp(b, t)</code></td><td>A place between <code>a</code> and <code>b</code>: halfway when <code>t</code> is <code>0.5</code></td></tr>
 <tr><td><code>at.moveTowards(target, step)</code></td><td><code>at</code> moved towards <code>target</code> by at most <code>step</code>, never past it</td></tr>
 <tr><td><code>a.angleTo(b)</code></td><td>The angle between two directions, in degrees</td></tr>
-<tr><td><code>Vector3.up</code>, <code>Vector3.forward</code>, <code>Vector3.right</code></td><td>Ready-made directions, length 1</td></tr>
+<tr><td><code>heading.reflect(normal)</code></td><td>The direction bounced off a surface facing <code>normal</code>, as a ball off a wall: <code>[1, -1]</code> off <code>[0, 1]</code> is <code>[1, 1]</code></td></tr>
+<tr><td><code>aim.rotated(90)</code></td><td>A <code>Vector2</code> turned by that many degrees, from x towards y</td></tr>
+<tr><td><code>aim.perpendicular()</code></td><td>A <code>Vector2</code>'s direction at right angles, the same as <code>.rotated(90)</code></td></tr>
+<tr><td><code>Vector3.up</code>, <code>.down</code>, <code>.left</code>, <code>.right</code>, <code>.forward</code>, <code>.back</code></td><td>Ready-made directions, length 1</td></tr>
+<tr><td><code>Vector2.up</code>, <code>.down</code>, <code>.left</code>, <code>.right</code></td><td>Ready-made directions, length 1: up is <code>[0, 1]</code></td></tr>
 </tbody>
 </table>
 <pre data-lang="veer">
@@ -3788,6 +4024,20 @@ end
 <pre data-lang="text" data-output>
 10.0 [0.0, 0.0, 5.0] [0.0, 0.0, 3.0]
 90.0 [0.0, 0.0, 1.0]
+</pre>
+<p><strong>Bouncing and turning</strong> (Veer 0.26): <code>reflect</code> bounces a direction off a surface, given the way the surface faces (its normal, made length 1 first, so any length will do). <code>rotated</code> and <code>perpendicular</code> turn a <code>Vector2</code>, anticlockwise with y up; a <code>Vector3</code> can turn about three ways, so a <a href="#rotations"><code>Rotation</code></a> turns it instead.</p>
+<pre data-lang="veer">
+Vector2 ball: [1, -1];
+print(ball.reflect([0, 1]));         -- bounced off a floor facing up
+Vector2 aim: [1, 0];
+print(aim.rotated(90), aim.rotated(180), aim.perpendicular());
+print(Vector2.up, Vector2.left, Vector3.down, Vector3.back);
+end
+</pre>
+<pre data-lang="text" data-output>
+[1.0, 1.0]
+[0.0, 1.0] [-1.0, 0.0] [0.0, 1.0]
+[0.0, 1.0] [-1.0, 0.0] [0.0, -1.0, 0.0] [0.0, 0.0, -1.0]
 </pre>
 </section>
 
@@ -3825,6 +4075,44 @@ end
 [0.6, 0.8, 1.0, 0.3]
 </pre>
 <p>Without a fourth number, a colour isn't see-through at all (1).</p>
+<table>
+<thead><tr><th>Tool</th><th>Gives</th></tr></thead>
+<tbody>
+<tr><td><code>sky.r</code>, <code>.g</code>, <code>.b</code>, <code>.a</code></td><td>Its red, green, blue, and how solid it is (<code>a</code>: 0 is see-through, 1 solid), each from 0 to 1</td></tr>
+<tr><td><code>a.lerp(b, t)</code></td><td>A colour between <code>a</code> and <code>b</code>: halfway when <code>t</code> is <code>0.5</code></td></tr>
+<tr><td><code>glass.withAlpha(0.5)</code></td><td>The same colour, as see-through as the number says</td></tr>
+<tr><td><code>Colour.fromHSV(hue, strength, brightness)</code></td><td>A colour from its hue, an angle round the colour wheel in degrees (0 red, 120 green, 240 blue), and how strong and how bright it is, each from 0 to 1</td></tr>
+</tbody>
+</table>
+<pre data-lang="veer">
+Colour healthy: [0, 1, 0];
+Colour sky: "#87ceeb";
+print(sky.r.decimals(2), sky.a);
+print(healthy.lerp([1, 0, 0], 0.25));     -- a quarter of the way to red
+print(healthy.withAlpha(0.5));
+print(Colour.fromHSV(240, 1, 1), Colour.fromHSV(120, 0.5, 1));
+end
+</pre>
+<pre data-lang="text" data-output>
+0.53 1.0
+[0.25, 0.75, 0.0, 1.0]
+[0.0, 1.0, 0.0, 0.5]
+[0.0, 0.0, 1.0, 1.0] [0.5, 1.0, 0.5, 1.0]
+</pre>
+<ul>
+<li><strong>The colour tools</strong> came in Veer 0.26: a health bar turning red as hp goes down is <code>healthy.lerp([1, 0, 0], 1 - hp / most)</code>, and a rainbow <code>Colour.fromHSV(seconds * 90, 1, 1)</code>, round the colour wheel every 4 seconds.</li>
+<li><strong><code>lerp</code></strong> keeps each number from 0 to 1, even with a <code>t</code> past either end. <strong><code>withAlpha</code></strong> and <strong><code>fromHSV</code></strong> stop the program with a plain message when a number is outside 0 to 1 (the hue can be any angle).</li>
+<li><strong>A colour's parts are read, not set one by one:</strong> each must stay from 0 to 1, which a whole colour checks at once.</li>
+</ul>
+<pre data-lang="veer" data-check="mistake">
+Colour sky: "#87ceeb";
+sky.r: 0.5;
+end
+</pre>
+<pre data-lang="text" data-output>
+main.vr, line 2: A colour's parts can be read but not set one by one. Give it a whole new colour: `sky: [sky.r, 0.5, sky.b];`.
+Nothing was run.
+</pre>
 </section>
 
 <section id="random">
@@ -3834,10 +4122,13 @@ end
 <tbody>
 <tr><td><code>Random.int(1, 6)</code></td><td>A whole number from 1 to 6</td></tr>
 <tr><td><code>Random.float()</code></td><td>A number from 0 up to 1</td></tr>
+<tr><td><code>Random.range(2.5, 7.5)</code></td><td>A number from 2.5 up to 7.5: always a <code>float</code>, even between two <code>int</code>s</td></tr>
 <tr><td><code>Random.chance(0.25)</code></td><td><code>true</code> one time in four</td></tr>
 <tr><td><code>Random.pick(loot)</code></td><td>One item from an array</td></tr>
 <tr><td><code>Random.weighted(["sword": 1, "apple": 5])</code></td><td>One key of an array of numbers, each as likely as its number says: here an apple five times as often as a sword</td></tr>
 <tr><td><code>Random.direction()</code></td><td>A direction, length 1</td></tr>
+<tr><td><code>Random.insideCircle()</code></td><td>A <code>Vector2</code> somewhere inside a circle of radius 1, every place as likely as any other</td></tr>
+<tr><td><code>Random.insideSphere()</code></td><td>A <code>Vector3</code> somewhere inside a ball of radius 1, every place as likely as any other</td></tr>
 <tr><td><code>Random.seed(42);</code></td><td>Makes the random numbers from here on repeat, the same every run</td></tr>
 </tbody>
 </table>
@@ -3877,6 +4168,60 @@ end
 apple
 nothing
 </pre>
+<p><strong><code>Random.range</code>, <code>Random.insideCircle</code> and <code>Random.insideSphere</code></strong> (Veer 0.26): <code>range</code> is for any number between two (a whole number comes from <code>Random.int</code>), and its high end is never reached. <code>Random.insideCircle() * 5</code> is a place within 5 of the middle, for scattering coins or picking where to wander next.</p>
+<pre data-lang="veer">
+Random.seed(4);
+print(Random.range(2.5, 7.5).decimals(2), Random.range(1, 3).decimals(2));
+Vector2 coin: Random.insideCircle() * 5;     -- somewhere within 5 of the middle
+print(coin.length() &lt;= 5, Random.insideSphere().length() &lt;= 1);
+end
+</pre>
+<pre data-lang="text" data-output>
+2.68 1.85
+true true
+</pre>
+</section>
+
+<section id="own-random">
+<h3>Random numbers of your own: Random dice: 42;</h3>
+<p>A <code>Random</code> made from a seed, a whole number, is a generator of the game's own (Veer 0.26). Its numbers are the same every run, on every computer, from that seed, and nothing else in the game moves it on: a dungeon built from its own generator is the same whatever else the game rolls, and two players can share a dungeon by its seed. It has every tool <code>Random</code> has but <code>seed</code>, and an array's <code>shuffle</code> takes one:</p>
+<pre data-lang="veer">
+Random dice: 42;
+Random same: 42;
+print(dice.int(1, 6), dice.int(1, 6), dice.int(1, 6));
+print(same.int(1, 6), same.int(1, 6), same.int(1, 6));    -- the same seed, the same numbers
+
+Array(string) cards: ["ace", "king", "queen", "jack"];
+print(cards.shuffle(dice));
+Random.seed(1);                 -- the shared Random never moves it
+print(dice.pick(cards), dice.range(2.5, 7.5).decimals(2));
+dice: 42;                       -- a new seed starts it again
+print(dice.int(1, 6));
+end
+</pre>
+<pre data-lang="text" data-output>
+3 4 2
+3 4 2
+["ace", "queen", "jack", "king"]
+ace 6.89
+3
+</pre>
+<table>
+<thead><tr><th>Tool</th><th>Gives</th></tr></thead>
+<tbody>
+<tr><td><code>dice.int(1, 6)</code>, <code>dice.float()</code>, <code>dice.range(2.5, 7.5)</code>, <code>dice.chance(0.25)</code></td><td>As <code>Random</code>'s, from this generator</td></tr>
+<tr><td><code>dice.pick(loot)</code>, <code>dice.weighted(["sword": 1, "apple": 5])</code></td><td>As <code>Random</code>'s, from this generator</td></tr>
+<tr><td><code>dice.direction()</code>, <code>dice.insideCircle()</code>, <code>dice.insideSphere()</code></td><td>As <code>Random</code>'s, from this generator</td></tr>
+<tr><td><code>list.shuffle(dice)</code></td><td>A new list in a random order, from this generator</td></tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Each generator is apart from every other, and from <code>Random</code>:</strong> <code>Random.seed</code> and the shared tools never move it on, and it never moves them.</li>
+<li><strong>Two generators from the same seed give the same numbers.</strong> Giving one a new seed starts it again: <code>dice: 42;</code> above.</li>
+<li><strong>A seed is any whole number,</strong> below 0 too; a <code>float</code> is a mistake, and the message shows how to round it.</li>
+<li><strong>Saved, it carries on:</strong> a <code>Random</code> in a save (on its own, or as a module's field) keeps where it had got to, so a game loaded from it rolls the numbers it would have rolled.</li>
+<li><strong>It's shared, not copied,</strong> like a <code>Cooldown</code>: <code>Random b: dice;</code> is the same generator, and a data block can't hold one.</li>
+</ul>
 </section>
 </section>
 
@@ -4375,8 +4720,8 @@ Nothing was run.
 <tr><td>Run tests</td><td>The <strong>Tests</strong> panel</td></tr>
 <tr><td>Go to where a name is defined</td><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+click it, into a <a href="#libraries">library</a>'s files too; on the name after <code>from</code> (<code>"veer-kit"</code>), it opens that library's <code>main.vr</code> or that file; <kbd>Shift</kbd>+<kbd>F12</kbd> lists every place it's used</td></tr>
 <tr><td>Rename a name everywhere</td><td><kbd>F2</kbd>: in every file that uses it, and only that name, not others spelled the same</td></tr>
-<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a blueprint in plain words; on a <a href="#short-fields">short re-given field</a> (<code>cost: 7;</code>), that it's Card's <code>cost</code>, re-given here, with its type (<kbd>F12</kbd> goes to Card's field); on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Veer's own tools, how they're written and what they do (on <code>Save.read</code> and <code>Save.write</code>, what saving a module does); on <code>key</code>, what a key can hold; on <code>g</code> in <code>loop (Goblin g, int n in loot)</code>, that it's each key; on a variable of a <a href="#typed-modules">module that takes a type</a>, the module with <code>T</code> filled in (<code>Pool(Bullet)</code>: <code>take</code> gives a <code>Bullet</code>), and on <code>T</code> what it is and its limit; on a <a href="#number-patterns">number pattern</a> (<code>{gold:000}</code>), what it does, with examples</td></tr>
-<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its blueprint, after <code>new </code> the modules that can be made and the blueprints you have, after <code>loot[</code> or <code>loot.get(</code> the modules you have, as keys, after <code>Save.read("game", </code> the modules a save can be put back into, after <code>bullets.</code> (a <code>Pool(Bullet)</code>) its parts with <code>T</code> filled in, after <code>from "</code> the libraries in the game's <code>libraries/</code> folder, and after <code>import </code> what the library named after <code>from</code> shares</td></tr>
+<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a blueprint in plain words; on a <a href="#short-fields">short re-given field</a> (<code>cost: 7;</code>), that it's Card's <code>cost</code>, re-given here, with its type (<kbd>F12</kbd> goes to Card's field); on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Veer's own tools, how they're written and what they do (on <code>Save.read</code> and <code>Save.write</code>, what saving a module does); on <code>key</code>, what a key can hold; on <code>g</code> in <code>loop (Goblin g, int n in loot)</code>, that it's each key; on a variable of a <a href="#typed-modules">module that takes a type</a>, the module with <code>T</code> filled in (<code>Pool(Bullet)</code>: <code>take</code> gives a <code>Bullet</code>), and on <code>T</code> what it is and its limit; on a <a href="#number-patterns">number pattern</a> (<code>{gold:000}</code>), what it does, with examples; on a <a href="#spring"><code>Spring</code></a>, a <a href="#tween-values"><code>Tween</code></a> or a <a href="#own-random">game's own <code>Random</code></a> (the word, or a name holding one), what it does and how it's used</td></tr>
+<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its blueprint, after <code>new </code> the modules that can be made and the blueprints you have, after <code>loot[</code> or <code>loot.get(</code> the modules you have, as keys, after <code>Save.read("game", </code> the modules a save can be put back into, after <code>bullets.</code> (a <code>Pool(Bullet)</code>) its parts with <code>T</code> filled in, after <code>from "</code> the libraries in the game's <code>libraries/</code> folder, after <code>import </code> what the library named after <code>from</code> shares, after <code>dice.</code> (a <code>Random dice: 42;</code>) the generator's own tools, and after <code>deck.shuffle(</code> the generators you have</td></tr>
 <tr><td>Write a block</td><td>Typing <code>{</code> straight after a word or <code>)</code> puts a space before it (<code>then {</code>), and its <code>}</code> comes with a space between, <code>{ }</code>, as an empty block is written; <kbd>Enter</kbd> between <code>{</code> and <code>}</code> puts the cursor on a new line inside, with the <code>}</code> on its own line below</td></tr>
 <tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Veer › Format Veer files when saving). From Veer 0.21.1, <code>veer format</code> lays blocks out the same way as Ledger types them: a block with something in it always on its own lines, an empty <code>{ }</code> kept on one</td></tr>
 <tr><td>Write a <code>check</code></td><td>Type <code>check</code> and pick a ready-made one from the suggestions: on a value (<code>when 0 =&gt; …; or =&gt; { }</code>) or with questions (<code>when hp &lt;= 0 =&gt; …; or =&gt; …;</code>); <kbd>Tab</kbd> goes from one gap to the next</td></tr>
@@ -4386,7 +4731,7 @@ Nothing was run.
 <tr><td>Install or update Veer</td><td>Settings › Veer</td></tr>
 </tbody>
 </table>
-<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (Veer 0.17 to show what's private, static or single, Veer 0.20 for hints, blueprints and the freed words, Veer 0.22 for modules as keys and saving modules, Veer 0.23 for <code>new</code> from a blueprint and short re-given fields, and Veer 0.25 for libraries and modules that take a type), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
+<p>Going to definitions, renaming, what a name is, suggestions after a dot and laying out need Veer 0.14 or newer (Veer 0.17 to show what's private, static or single, Veer 0.20 for hints, blueprints and the freed words, Veer 0.22 for modules as keys and saving modules, Veer 0.23 for <code>new</code> from a blueprint and short re-given fields, Veer 0.25 for libraries and modules that take a type, and Veer 0.26 for springs, tweens kept as values and a game's own random numbers), debugging Veer 0.15 or newer, and changing the game while it runs Veer 0.16 or newer. More in the <a href="ledger.html#veer">Ledger user guide</a>.</p>
 </section>
 
 <section id="debugging">
@@ -4536,6 +4881,9 @@ Nothing was run.
 <tr><td><code>GetComponent&lt;Health&gt;()</code>, generics, <code>typeof(Health)</code></td><td><a href="#blueprints"><code>get(Health)</code></a>, with <code>method K get(Blueprint(Component) K)</code></td></tr>
 <tr><td><code>class Pool&lt;T&gt;</code>, generics, <code>where T : Card</code></td><td><a href="#typed-modules"><code>module Pool(T)</code></a>, used as <code>Pool(Bullet)</code>; <code>module Deck(T like Card)</code></td></tr>
 <tr><td><code>string.Format("{0:000}")</code>, <code>f"{price:.2f}"</code>, <code>printf("%03d")</code></td><td><a href="#number-patterns"><code>"{gold:000}"</code>, <code>"{price:0.00}"</code></a></td></tr>
+<tr><td><code>SmoothDamp</code> with a <code>ref velocity</code></td><td><a href="#spring"><code>Spring smooth: 0.3;</code></a>, then <code>at: smooth.follow(at, target, delta);</code></td></tr>
+<tr><td>A tween's loops, yoyo or ping-pong; <code>SetLoops(-1)</code></td><td><a href="#looping-tweens"><code>back and forth</code>, <code>repeat 3</code>, <code>forever</code></a></td></tr>
+<tr><td><code>new Random(42)</code>, <code>random.Random(42)</code></td><td><a href="#own-random"><code>Random dice: 42;</code></a></td></tr>
 <tr><td>packages, crates, npm, <code>require("kit")</code></td><td><a href="#libraries">a <code>libraries/</code> folder</a>, and <code>import … from "kit";</code></td></tr>
 </tbody>
 </table>
