@@ -348,9 +348,10 @@ test("broken and random lines never stop the colouring", () => {
 
 test("Veer's colours are set for light and dark, and .vr files get the Vr icon", () => {
   const css = readFileSync(new URL("../src/style.css", import.meta.url), "utf8");
-  for (const [name, light, dark] of [["struct", "#2f7a3e", "#7fc98a"], ["flow", "#3f9473", "#8fd9b6"], ["value", "#8a6a2b", "#d7ba7d"], ["comment", "#3f7f3f", "#6a9955"], ["type", "#d9433b", "#ff5f56"], ["state", "#d9433b", "#ff5f56"], ["class", "#1a7f86", "#5cc8cc"]]) {
+  // Veer's own colours, the default (Settings › Veer › Colours; the other sets are in veercoloursets.test.js).
+  for (const [name, light, dark] of [["struct", "#17864f", "#4fd18a"], ["flow", "#3f9473", "#8fd9b6"], ["value", "#1f6f9a", "#74c3ea"], ["comment", "#6d8796", "#7f9aa8"], ["type", "#2f7fa8", "#7fb8dc"], ["state", "#2563b8", "#7aa9ff"], ["class", "#1a7f86", "#5cc8cc"]]) {
     assert.ok(css.includes(`--veer-${name}: ${light};`), `light ${name}`);
-    assert.equal(css.split(`--veer-${name}: ${dark};`).length, 3, `dark ${name}, in both dark blocks`);
+    assert.ok(css.split(`--veer-${name}: ${dark};`).length >= 3, `dark ${name}, in both dark blocks`);
   }
   assert.ok(css.includes("--t-veer: #17864f;"));
   assert.equal(css.split("--t-veer: #4fd18a;").length, 3);

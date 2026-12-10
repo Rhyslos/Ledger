@@ -199,7 +199,7 @@ export function initMinimap(app) {
   // A new theme or font: read the colours again and redraw.
   const recolour = () => { colours = new Map(); palette = null; app.reconfigureExtras?.(); };
   app.settingHooks.push((key) => {
-    if (["minimap", "minimapOverlay", "theme", "codeColours", "fontFamily", "fontSize"].includes(key)) recolour();
+    if (["minimap", "minimapOverlay", "theme", "codeColours", "veerColours", "fontFamily", "fontSize"].includes(key)) recolour();
   });
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", recolour);
 
