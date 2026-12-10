@@ -15,7 +15,7 @@ import {
   definitionMarkdown, toolMarkdown, resolveChain, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
   describe, parseFormatMistakes, blueprintSuggestions, selfMarkdown, moduleAt, typedMistakes, loopKeyNote, keyMarkdown,
   keySuggestions, saveIntoSuggestions, newSuggestions, regivenAt, regivenMarkdown, addTypeParams, typeParamAt,
-  typeParamMarkdown, sharedNames, importTarget, filledTypesIn,
+  typeParamMarkdown, sharedNames, importTarget, filledTypesIn, generatorSuggestions, typeWordMarkdown,
 } from "./veerinfo.js";
 
 const PAUSE = 400; // after typing stops, ms
@@ -206,6 +206,17 @@ export function initVeerNav(app, formatters) {
     const w = wordRange(doc, pos);
     return !!w && doc.sliceString(w.from, w.to) === "key" && doc.sliceString(w.from - 1, w.from) !== "." && !/^\s*:/.test(doc.sliceString(w.to, doc.lineAt(w.to).to));
   };
+  /**
+   * The type word at `pos` when it's `Spring` or `Tween` (Veer 0.26), or `Random` written as a type
+   * (`Random dice: 42;`, not `Random.int`), or null.
+   */
+  const typeWordAt = (doc, pos) => {
+    const w = wordRange(doc, pos);
+    if (!w || doc.sliceString(w.from - 1, w.from) === ".") return null;
+    const word = doc.sliceString(w.from, w.to), rest = doc.sliceString(w.to, doc.lineAt(w.to).to);
+    if (word === "Spring" || word === "Tween") return /^\s*\./.test(rest) ? null : word;
+    return word === "Random" && /^\s+[A-Za-z_]/.test(rest) ? word : null;
+  };
   const notAName = (entry, path, pos) => {
     if (isSelfAt(entry.doc, pos)) return "`self` is one of Veer's own words, the module whose code is running, not a name your program defines, so it can't be renamed. F12 on it goes to that module.";
     const tool = toolHere(entry, path, pos);
@@ -395,6 +406,8 @@ export function initVeerNav(app, formatters) {
     const param = w && typeParamAt(entry.info, entry.rel, line, entry.doc.sliceString(w.from, w.to));
     if (param) return typeParamMarkdown(entry.info, param);
     if (isKeyTypeAt(entry.doc, pos)) return keyMarkdown(entry.info.veer);
+    const typeWord = typeWordAt(entry.doc, pos);
+    if (typeWord) { const md = typeWordMarkdown(typeWord, entry.info.veer); if (md) return md; }
     const tool = toolHere(entry, path, pos);
     return tool ? toolMarkdown(tool, entry.info.veer) : "";
   }
@@ -450,7 +463,9 @@ export function initVeerNav(app, formatters) {
       const name = head.pop();
       const line = ctx.state.doc.lineAt(match.from);
       const first = entry.doc === ctx.state.doc && head.length ? { line: line.number, column: letterCol(line.text, match.from - line.from) } : null;
-      return blueprintSuggestions(entry.info, entry.rel, line.number, head, name, first);
+      const fits = blueprintSuggestions(entry.info, entry.rel, line.number, head, name, first);
+      // A method taking a game's own Random first (Veer 0.26: `deck.shuffle(`): the generators in reach.
+      return fits.length ? fits : generatorSuggestions(entry.info, entry.rel, line.number, head, name, first);
     },
     async made(ctx) {
       const path = pathOfState(ctx.state);

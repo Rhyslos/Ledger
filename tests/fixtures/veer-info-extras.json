@@ -1,0 +1,1814 @@
+{
+ "format": 1,
+ "veer": "0.26.0",
+ "file": "main.vr",
+ "files": [
+  "main.vr"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Camera",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 3,
+   "column": 8,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "at",
+     "kind": "field",
+     "type": "Vector3",
+     "definition": 1,
+     "from": "Camera"
+    },
+    {
+     "name": "smooth",
+     "kind": "field",
+     "type": "Spring",
+     "definition": 2,
+     "from": "Camera"
+    },
+    {
+     "name": "facing",
+     "kind": "field",
+     "type": "float",
+     "definition": 3,
+     "from": "Camera"
+    },
+    {
+     "name": "follow",
+     "kind": "method",
+     "type": "method(Vector3 target, float step)",
+     "definition": 4,
+     "from": "Camera"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "name": "at",
+   "kind": "field",
+   "type": "Vector3",
+   "file": "main.vr",
+   "line": 5,
+   "column": 17,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.vr",
+    "from": 3,
+    "to": 14
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "Vector3",
+    "value": [
+     0.0,
+     5.0,
+     -10.0
+    ]
+   }
+  },
+  {
+   "id": 2,
+   "name": "smooth",
+   "kind": "field",
+   "type": "Spring",
+   "file": "main.vr",
+   "line": 6,
+   "column": 16,
+   "endColumn": 22,
+   "visible": {
+    "file": "main.vr",
+    "from": 3,
+    "to": 14
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 3,
+   "name": "facing",
+   "kind": "field",
+   "type": "float",
+   "file": "main.vr",
+   "line": 7,
+   "column": 15,
+   "endColumn": 21,
+   "visible": {
+    "file": "main.vr",
+    "from": 3,
+    "to": 14
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "float",
+    "value": 350.0
+   }
+  },
+  {
+   "id": 4,
+   "name": "follow",
+   "kind": "method",
+   "type": "method(Vector3 target, float step)",
+   "file": "main.vr",
+   "line": 10,
+   "column": 12,
+   "endColumn": 18,
+   "visible": {
+    "file": "main.vr",
+    "from": 3,
+    "to": 14
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 5,
+   "name": "target",
+   "kind": "parameter",
+   "type": "Vector3",
+   "file": "main.vr",
+   "line": 10,
+   "column": 27,
+   "endColumn": 33,
+   "visible": {
+    "file": "main.vr",
+    "from": 10,
+    "to": 13
+   },
+   "inside": 4,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 6,
+   "name": "step",
+   "kind": "parameter",
+   "type": "float",
+   "file": "main.vr",
+   "line": 10,
+   "column": 41,
+   "endColumn": 45,
+   "visible": {
+    "file": "main.vr",
+    "from": 10,
+    "to": 13
+   },
+   "inside": 4,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 7,
+   "name": "Dungeon",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 16,
+   "column": 8,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "rooms",
+     "kind": "field",
+     "type": "Random",
+     "definition": 8,
+     "from": "Dungeon"
+    },
+    {
+     "name": "loot",
+     "kind": "field",
+     "type": "Array(string)",
+     "definition": 9,
+     "from": "Dungeon"
+    },
+    {
+     "name": "roll",
+     "kind": "method",
+     "type": "method string(Random other)",
+     "definition": 10,
+     "from": "Dungeon"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "name": "rooms",
+   "kind": "field",
+   "type": "Random",
+   "file": "main.vr",
+   "line": 18,
+   "column": 16,
+   "endColumn": 21,
+   "visible": {
+    "file": "main.vr",
+    "from": 16,
+    "to": 25
+   },
+   "inside": 7,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 9,
+   "name": "loot",
+   "kind": "field",
+   "type": "Array(string)",
+   "file": "main.vr",
+   "line": 19,
+   "column": 23,
+   "endColumn": 27,
+   "visible": {
+    "file": "main.vr",
+    "from": 16,
+    "to": 25
+   },
+   "inside": 7,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 10,
+   "name": "roll",
+   "kind": "method",
+   "type": "method string(Random other)",
+   "file": "main.vr",
+   "line": 22,
+   "column": 19,
+   "endColumn": 23,
+   "visible": {
+    "file": "main.vr",
+    "from": 16,
+    "to": 25
+   },
+   "inside": 7,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 11,
+   "name": "other",
+   "kind": "parameter",
+   "type": "Random",
+   "file": "main.vr",
+   "line": 22,
+   "column": 31,
+   "endColumn": 36,
+   "visible": {
+    "file": "main.vr",
+    "from": 22,
+    "to": 24
+   },
+   "inside": 10,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 12,
+   "name": "cam",
+   "kind": "variable",
+   "type": "Camera",
+   "file": "main.vr",
+   "line": 27,
+   "column": 8,
+   "endColumn": 11,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 13,
+   "name": "bob",
+   "kind": "variable",
+   "type": "float",
+   "file": "main.vr",
+   "line": 31,
+   "column": 7,
+   "endColumn": 10,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "float",
+    "value": 0.0
+   }
+  },
+  {
+   "id": 14,
+   "name": "slide",
+   "kind": "variable",
+   "type": "Tween",
+   "file": "main.vr",
+   "line": 32,
+   "column": 7,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 15,
+   "name": "dice",
+   "kind": "variable",
+   "type": "Random",
+   "file": "main.vr",
+   "line": 37,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 16,
+   "name": "d",
+   "kind": "variable",
+   "type": "Dungeon",
+   "file": "main.vr",
+   "line": 38,
+   "column": 9,
+   "endColumn": 10,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 17,
+   "name": "deck",
+   "kind": "variable",
+   "type": "Array(string)",
+   "file": "main.vr",
+   "line": 39,
+   "column": 15,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 18,
+   "name": "aim",
+   "kind": "variable",
+   "type": "Vector2",
+   "file": "main.vr",
+   "line": 44,
+   "column": 9,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "Vector2",
+    "value": [
+     1.0,
+     0.0
+    ]
+   }
+  },
+  {
+   "id": 19,
+   "name": "bounce",
+   "kind": "variable",
+   "type": "Vector3",
+   "file": "main.vr",
+   "line": 46,
+   "column": 9,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 20,
+   "name": "sky",
+   "kind": "variable",
+   "type": "Colour",
+   "file": "main.vr",
+   "line": 47,
+   "column": 8,
+   "endColumn": 11,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 51
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  }
+ ],
+ "uses": [
+  {
+   "file": "main.vr",
+   "line": 11,
+   "column": 9,
+   "length": 2,
+   "definition": 1
+  },
+  {
+   "file": "main.vr",
+   "line": 11,
+   "column": 13,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 11,
+   "column": 27,
+   "length": 2,
+   "definition": 1
+  },
+  {
+   "file": "main.vr",
+   "line": 11,
+   "column": 31,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.vr",
+   "line": 11,
+   "column": 39,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 9,
+   "length": 6,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 40,
+   "length": 6,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 23,
+   "column": 16,
+   "length": 5,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 23,
+   "column": 27,
+   "length": 4,
+   "definition": 9
+  },
+  {
+   "file": "main.vr",
+   "line": 27,
+   "column": 1,
+   "length": 6,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 27,
+   "column": 17,
+   "length": 6,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 28,
+   "column": 1,
+   "length": 3,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 28,
+   "column": 5,
+   "length": 6,
+   "definition": 4
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 7,
+   "length": 3,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 11,
+   "length": 2,
+   "definition": 1
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 23,
+   "length": 3,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 27,
+   "length": 6,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 32,
+   "column": 20,
+   "length": 3,
+   "definition": 13
+  },
+  {
+   "file": "main.vr",
+   "line": 33,
+   "column": 7,
+   "length": 3,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 33,
+   "column": 11,
+   "length": 6,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 34,
+   "column": 7,
+   "length": 5,
+   "definition": 14
+  },
+  {
+   "file": "main.vr",
+   "line": 35,
+   "column": 1,
+   "length": 5,
+   "definition": 14
+  },
+  {
+   "file": "main.vr",
+   "line": 38,
+   "column": 1,
+   "length": 7,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 38,
+   "column": 16,
+   "length": 7,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 39,
+   "column": 21,
+   "length": 1,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 39,
+   "column": 23,
+   "length": 4,
+   "definition": 9
+  },
+  {
+   "file": "main.vr",
+   "line": 39,
+   "column": 36,
+   "length": 4,
+   "definition": 15
+  },
+  {
+   "file": "main.vr",
+   "line": 40,
+   "column": 7,
+   "length": 4,
+   "definition": 17
+  },
+  {
+   "file": "main.vr",
+   "line": 40,
+   "column": 21,
+   "length": 4,
+   "definition": 15
+  },
+  {
+   "file": "main.vr",
+   "line": 40,
+   "column": 42,
+   "length": 1,
+   "definition": 16
+  },
+  {
+   "file": "main.vr",
+   "line": 40,
+   "column": 44,
+   "length": 4,
+   "definition": 10
+  },
+  {
+   "file": "main.vr",
+   "line": 40,
+   "column": 49,
+   "length": 4,
+   "definition": 15
+  },
+  {
+   "file": "main.vr",
+   "line": 45,
+   "column": 7,
+   "length": 3,
+   "definition": 18
+  },
+  {
+   "file": "main.vr",
+   "line": 45,
+   "column": 24,
+   "length": 3,
+   "definition": 18
+  },
+  {
+   "file": "main.vr",
+   "line": 48,
+   "column": 7,
+   "length": 3,
+   "definition": 20
+  },
+  {
+   "file": "main.vr",
+   "line": 48,
+   "column": 14,
+   "length": 3,
+   "definition": 20
+  },
+  {
+   "file": "main.vr",
+   "line": 48,
+   "column": 36,
+   "length": 3,
+   "definition": 20
+  }
+ ],
+ "links": [],
+ "mistakes": [],
+ "tools": [
+  {
+   "type": "int",
+   "name": "decimals",
+   "signature": "method string decimals(int count)",
+   "help": "the number as text with that many decimals: \"3.00\"",
+   "box": false
+  },
+  {
+   "type": "int",
+   "name": "padded",
+   "signature": "method string padded(int width)",
+   "help": "the number as text, filled with zeros in front: \"007\"",
+   "box": false
+  },
+  {
+   "type": "float",
+   "name": "round",
+   "signature": "method int round()",
+   "help": "the nearest whole number",
+   "box": false
+  },
+  {
+   "type": "float",
+   "name": "floor",
+   "signature": "method int floor()",
+   "help": "the whole number below",
+   "box": false
+  },
+  {
+   "type": "float",
+   "name": "ceil",
+   "signature": "method int ceil()",
+   "help": "the whole number above",
+   "box": false
+  },
+  {
+   "type": "float",
+   "name": "decimals",
+   "signature": "method string decimals(int count)",
+   "help": "the number as text with that many decimals: \"3.14\"",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "count",
+   "signature": "method int count()",
+   "help": "how many letters",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "upper",
+   "signature": "method string upper()",
+   "help": "in capitals",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "lower",
+   "signature": "method string lower()",
+   "help": "in small letters",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "contains",
+   "signature": "method bool contains(string part)",
+   "help": "whether that text is in it",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "split",
+   "signature": "method Array(string) split(string between)",
+   "help": "the pieces between each split",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "trim",
+   "signature": "method string trim()",
+   "help": "without spaces at either end",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "int",
+   "signature": "method int int()",
+   "help": "the text read as a whole number, or nothing",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "float",
+   "signature": "method float float()",
+   "help": "the text read as a number, or nothing",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "add",
+   "signature": "method add(T value)",
+   "help": "adds to the end, with the next whole-number key",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "remove",
+   "signature": "method remove(key k) or remove(T value)",
+   "help": "removes the item with that key (key:) or the first that is that value (value:)",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "has",
+   "signature": "method bool has(key k) or has(T value)",
+   "help": "whether there's that key (key:) or that value (value:)",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "get",
+   "signature": "method T get(key k, T fallback: nothing)",
+   "help": "the item with that key, or the fallback (nothing when left out) when there's none",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "count",
+   "signature": "method int count(method bool(T item) rule)",
+   "help": "how many items (with a rule: how many it says yes to)",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "clear",
+   "signature": "method clear()",
+   "help": "removes every item",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "find",
+   "signature": "method Array(T) find(method bool(T item) rule)",
+   "help": "a new list of the items the rule says yes to",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "first",
+   "signature": "method T first(method bool(T item) rule)",
+   "help": "the first item (with a rule: the first it says yes to), or nothing",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "last",
+   "signature": "method T last()",
+   "help": "the last item, or nothing",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "any",
+   "signature": "method bool any(method bool(T item) rule)",
+   "help": "whether any item gets a yes",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "all",
+   "signature": "method bool all(method bool(T item) rule)",
+   "help": "whether every item gets a yes",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "sort",
+   "signature": "method Array(T) sort()",
+   "help": "a new list from smallest to largest, or alphabetically",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "sortBy",
+   "signature": "method Array(T) sortBy(method bool(T a, T b) rule)",
+   "help": "a new list, a before b whenever the rule says yes",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "sum",
+   "signature": "method T sum()",
+   "help": "the numbers added up",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "min",
+   "signature": "method T min()",
+   "help": "the smallest",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "max",
+   "signature": "method T max()",
+   "help": "the largest",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "shuffle",
+   "signature": "method Array(T) shuffle(Random dice: nothing)",
+   "help": "a new list in a random order (from a generator of your own, when given one)",
+   "box": false
+  },
+  {
+   "type": "Grid",
+   "name": "width",
+   "signature": "method int width()",
+   "help": "how many squares across",
+   "box": false
+  },
+  {
+   "type": "Grid",
+   "name": "height",
+   "signature": "method int height()",
+   "help": "how many squares down",
+   "box": false
+  },
+  {
+   "type": "Grid",
+   "name": "get",
+   "signature": "method T get(int x, int y, T fallback: nothing)",
+   "help": "the square at that place, or the fallback (nothing when left out) when it's outside the grid",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "x",
+   "signature": "float x",
+   "help": "the first part",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "y",
+   "signature": "float y",
+   "help": "the second part",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "x",
+   "signature": "float x",
+   "help": "the first part",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "y",
+   "signature": "float y",
+   "help": "the second part",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "z",
+   "signature": "float z",
+   "help": "the third part",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "length",
+   "signature": "method float length()",
+   "help": "how long it is",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "normalized",
+   "signature": "method V normalized()",
+   "help": "the same direction, length 1",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "distanceTo",
+   "signature": "method float distanceTo(V other)",
+   "help": "how far apart two places are",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "dot",
+   "signature": "method float dot(V other)",
+   "help": "how alike two directions are",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "lerp",
+   "signature": "method V lerp(V target, float t)",
+   "help": "a place between: halfway when t is 0.5",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "moveTowards",
+   "signature": "method V moveTowards(V target, float step)",
+   "help": "moved towards target by at most step",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "angleTo",
+   "signature": "method float angleTo(V other)",
+   "help": "the angle between two directions, in degrees",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "length",
+   "signature": "method float length()",
+   "help": "how long it is",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "normalized",
+   "signature": "method V normalized()",
+   "help": "the same direction, length 1",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "distanceTo",
+   "signature": "method float distanceTo(V other)",
+   "help": "how far apart two places are",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "dot",
+   "signature": "method float dot(V other)",
+   "help": "how alike two directions are",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "cross",
+   "signature": "method Vector3 cross(Vector3 other)",
+   "help": "the direction at right angles to both",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "lerp",
+   "signature": "method V lerp(V target, float t)",
+   "help": "a place between: halfway when t is 0.5",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "moveTowards",
+   "signature": "method V moveTowards(V target, float step)",
+   "help": "moved towards target by at most step",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "angleTo",
+   "signature": "method float angleTo(V other)",
+   "help": "the angle between two directions, in degrees",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "reflect",
+   "signature": "method V reflect(V normal)",
+   "help": "the direction bounced off a surface facing normal",
+   "box": false
+  },
+  {
+   "type": "Vector3",
+   "name": "reflect",
+   "signature": "method V reflect(V normal)",
+   "help": "the direction bounced off a surface facing normal",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "rotated",
+   "signature": "method Vector2 rotated(float degrees)",
+   "help": "turned by that many degrees, from x towards y",
+   "box": false
+  },
+  {
+   "type": "Vector2",
+   "name": "perpendicular",
+   "signature": "method Vector2 perpendicular()",
+   "help": "the direction at right angles, turned a quarter from x towards y",
+   "box": false
+  },
+  {
+   "type": "Rotation",
+   "name": "forward",
+   "signature": "method Vector3 forward()",
+   "help": "the direction it faces",
+   "box": false
+  },
+  {
+   "type": "Colour",
+   "name": "r",
+   "signature": "float r",
+   "help": "how red, from 0 to 1",
+   "box": false
+  },
+  {
+   "type": "Colour",
+   "name": "g",
+   "signature": "float g",
+   "help": "how green, from 0 to 1",
+   "box": false
+  },
+  {
+   "type": "Colour",
+   "name": "b",
+   "signature": "float b",
+   "help": "how blue, from 0 to 1",
+   "box": false
+  },
+  {
+   "type": "Colour",
+   "name": "a",
+   "signature": "float a",
+   "help": "how solid, from 0 (see-through) to 1",
+   "box": false
+  },
+  {
+   "type": "Colour",
+   "name": "lerp",
+   "signature": "method Colour lerp(Colour other, float t)",
+   "help": "a colour between: halfway when t is 0.5",
+   "box": false
+  },
+  {
+   "type": "Colour",
+   "name": "withAlpha",
+   "signature": "method Colour withAlpha(float a)",
+   "help": "the same colour, as see-through as a says",
+   "box": false
+  },
+  {
+   "type": "Timer",
+   "name": "stop",
+   "signature": "method stop()",
+   "help": "stops it",
+   "box": false
+  },
+  {
+   "type": "Timer",
+   "name": "left",
+   "signature": "method float left()",
+   "help": "seconds until it next runs",
+   "box": false
+  },
+  {
+   "type": "Cooldown",
+   "name": "ready",
+   "signature": "method bool ready()",
+   "help": "whether it's ready",
+   "box": false
+  },
+  {
+   "type": "Cooldown",
+   "name": "start",
+   "signature": "method start()",
+   "help": "starts the wait again",
+   "box": false
+  },
+  {
+   "type": "Cooldown",
+   "name": "left",
+   "signature": "method float left()",
+   "help": "seconds left",
+   "box": false
+  },
+  {
+   "type": "Task",
+   "name": "stop",
+   "signature": "method stop()",
+   "help": "stops it where it is",
+   "box": false
+  },
+  {
+   "type": "Tween",
+   "name": "stop",
+   "signature": "method stop()",
+   "help": "stops it, leaving the value where it's got to",
+   "box": false
+  },
+  {
+   "type": "Tween",
+   "name": "done",
+   "signature": "method bool done()",
+   "help": "whether it's no longer sliding",
+   "box": false
+  },
+  {
+   "type": "Spring",
+   "name": "follow",
+   "signature": "method T follow(T now, T target, float delta)",
+   "help": "now moved smoothly towards target, for a number or a vector",
+   "box": false
+  },
+  {
+   "type": "Spring",
+   "name": "reset",
+   "signature": "method reset()",
+   "help": "stops it where it is, with no speed left",
+   "box": false
+  },
+  {
+   "type": "Random",
+   "name": "int",
+   "signature": "method int int(int low, int high)",
+   "help": "a whole number from low to high",
+   "box": false
+  },
+  {
+   "type": "Random",
+   "name": "float",
+   "signature": "method float float()",
+   "help": "a number from 0 up to 1",
+   "box": false
+  },
+  {
+   "type": "Random",
+   "name": "range",
+   "signature": "method float range(float low, float high)",
+   "help": "a number from low up to high",
+   "box": false
+  },
+  {
+   "type": "Random",
+   "name": "chance",
+   "signature": "method bool chance(float chance)",
+   "help": "true that often: 0.25 is one time in four",
+   "box": false
+  },
+  {
+   "type": "Random",
+   "name": "pick",
+   "signature": "method T pick(Array(T) items)",
+   "help": "one item from an array",
+   "box": false
+  },
+  {
+   "type": "Random",
+   "name": "weighted",
+   "signature": "method key weighted(Array(float) weights)",
+   "help": "one key, each as likely as its number says",
+   "box": false
+  },
+  {
+   "type": "Random",
+   "name": "direction",
+   "signature": "method Vector3 direction()",
+   "help": "a direction, length 1",
+   "box": false
+  },
+  {
+   "type": "Random",
+   "name": "insideCircle",
+   "signature": "method Vector2 insideCircle()",
+   "help": "a place within a circle of radius 1",
+   "box": false
+  },
+  {
+   "type": "Random",
+   "name": "insideSphere",
+   "signature": "method Vector3 insideSphere()",
+   "help": "a place within a ball of radius 1",
+   "box": false
+  },
+  {
+   "type": "Maths",
+   "name": "sqrt",
+   "signature": "method float sqrt(float x)",
+   "help": "the square root",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "pow",
+   "signature": "method float pow(float x, float power)",
+   "help": "a power: Maths.pow(2, 3) is 8",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "abs",
+   "signature": "method float abs(float x)",
+   "help": "without its sign",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "sign",
+   "signature": "method int sign(float x)",
+   "help": "which way: -1, 0 or 1",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "min",
+   "signature": "method float min(float a, float b)",
+   "help": "the smaller",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "max",
+   "signature": "method float max(float a, float b)",
+   "help": "the larger",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "clamp",
+   "signature": "method float clamp(float x, float low, float high)",
+   "help": "x kept between low and high",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "lerp",
+   "signature": "method float lerp(float a, float b, float t)",
+   "help": "a value between a and b: halfway when t is 0.5",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "inverseLerp",
+   "signature": "method float inverseLerp(float a, float b, float x)",
+   "help": "how far x is from a to b",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "remap",
+   "signature": "method float remap(float x, float fromLow, float fromHigh, float toLow, float toHigh)",
+   "help": "x moved from one range to another",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "moveTowards",
+   "signature": "method float moveTowards(float now, float target, float step)",
+   "help": "now moved towards target by at most step",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "wrap",
+   "signature": "method int wrap(int i, int count)",
+   "help": "i counted round in a circle from 0 to count - 1",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "sin",
+   "signature": "method float sin(float degrees)",
+   "help": "the sine of an angle in degrees",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "cos",
+   "signature": "method float cos(float degrees)",
+   "help": "the cosine of an angle in degrees",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "atan2",
+   "signature": "method float atan2(float y, float x)",
+   "help": "the angle of a direction, in degrees",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "smoothStep",
+   "signature": "method float smoothStep(float a, float b, float x)",
+   "help": "0 at a, 1 at b, a smooth climb between",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "deltaAngle",
+   "signature": "method float deltaAngle(float a, float b)",
+   "help": "the shortest turn from a to b, in degrees, from -180 to 180",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "moveTowardsAngle",
+   "signature": "method float moveTowardsAngle(float now, float target, float step)",
+   "help": "now turned towards target the short way, by at most step",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "lerpAngle",
+   "signature": "method float lerpAngle(float a, float b, float t)",
+   "help": "an angle between a and b, the short way round",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "bezier",
+   "signature": "method T bezier(T start, T bend, T end, float t)",
+   "help": "a point along a curve, for numbers or vectors (a second bend can go after the first)",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "noise",
+   "signature": "method float noise(float x, float y, float z)",
+   "help": "smooth noise from -1 to 1, along a line, a plane or a space (y and z can be left out)",
+   "box": true
+  },
+  {
+   "type": "Maths",
+   "name": "pi",
+   "signature": "float pi",
+   "help": "3.14159…",
+   "box": true
+  },
+  {
+   "type": "Random",
+   "name": "int",
+   "signature": "method int int(int low, int high)",
+   "help": "a whole number from low to high",
+   "box": true
+  },
+  {
+   "type": "Random",
+   "name": "float",
+   "signature": "method float float()",
+   "help": "a number from 0 up to 1",
+   "box": true
+  },
+  {
+   "type": "Random",
+   "name": "chance",
+   "signature": "method bool chance(float chance)",
+   "help": "true that often: 0.25 is one time in four",
+   "box": true
+  },
+  {
+   "type": "Random",
+   "name": "pick",
+   "signature": "method T pick(Array(T) items)",
+   "help": "one item from an array",
+   "box": true
+  },
+  {
+   "type": "Random",
+   "name": "weighted",
+   "signature": "method key weighted(Array(float) weights)",
+   "help": "one key, each as likely as its number says",
+   "box": true
+  },
+  {
+   "type": "Random",
+   "name": "direction",
+   "signature": "method Vector3 direction()",
+   "help": "a direction, length 1",
+   "box": true
+  },
+  {
+   "type": "Random",
+   "name": "range",
+   "signature": "method float range(float low, float high)",
+   "help": "a number from low up to high",
+   "box": true
+  },
+  {
+   "type": "Random",
+   "name": "insideCircle",
+   "signature": "method Vector2 insideCircle()",
+   "help": "a place within a circle of radius 1",
+   "box": true
+  },
+  {
+   "type": "Random",
+   "name": "insideSphere",
+   "signature": "method Vector3 insideSphere()",
+   "help": "a place within a ball of radius 1",
+   "box": true
+  },
+  {
+   "type": "Random",
+   "name": "seed",
+   "signature": "method seed(int seed)",
+   "help": "makes the random numbers from here on repeat",
+   "box": true
+  },
+  {
+   "type": "Save",
+   "name": "write",
+   "signature": "method write(string name, T value)",
+   "help": "keeps a value under that name",
+   "box": true
+  },
+  {
+   "type": "Save",
+   "name": "read",
+   "signature": "method T read(string name)",
+   "help": "the value kept under that name, or nothing",
+   "box": true
+  },
+  {
+   "type": "Save",
+   "name": "has",
+   "signature": "method bool has(string name)",
+   "help": "whether there's a save of that name",
+   "box": true
+  },
+  {
+   "type": "Save",
+   "name": "delete",
+   "signature": "method delete(string name)",
+   "help": "removes that save",
+   "box": true
+  },
+  {
+   "type": "Vector3",
+   "name": "up",
+   "signature": "Vector3 up",
+   "help": "the direction up, length 1",
+   "box": true
+  },
+  {
+   "type": "Vector3",
+   "name": "forward",
+   "signature": "Vector3 forward",
+   "help": "the direction forward, length 1",
+   "box": true
+  },
+  {
+   "type": "Vector3",
+   "name": "right",
+   "signature": "Vector3 right",
+   "help": "the direction right, length 1",
+   "box": true
+  },
+  {
+   "type": "Vector3",
+   "name": "down",
+   "signature": "Vector3 down",
+   "help": "the direction down, length 1",
+   "box": true
+  },
+  {
+   "type": "Vector3",
+   "name": "left",
+   "signature": "Vector3 left",
+   "help": "the direction left, length 1",
+   "box": true
+  },
+  {
+   "type": "Vector3",
+   "name": "back",
+   "signature": "Vector3 back",
+   "help": "the direction back, length 1",
+   "box": true
+  },
+  {
+   "type": "Vector2",
+   "name": "up",
+   "signature": "Vector2 up",
+   "help": "the direction up, [0, 1]",
+   "box": true
+  },
+  {
+   "type": "Vector2",
+   "name": "down",
+   "signature": "Vector2 down",
+   "help": "the direction down, [0, -1]",
+   "box": true
+  },
+  {
+   "type": "Vector2",
+   "name": "left",
+   "signature": "Vector2 left",
+   "help": "the direction left, [-1, 0]",
+   "box": true
+  },
+  {
+   "type": "Vector2",
+   "name": "right",
+   "signature": "Vector2 right",
+   "help": "the direction right, [1, 0]",
+   "box": true
+  },
+  {
+   "type": "Colour",
+   "name": "fromHSV",
+   "signature": "method Colour fromHSV(float hue, float strength, float brightness)",
+   "help": "a colour from its hue in degrees (0 red, 120 green, 240 blue), strength and brightness",
+   "box": true
+  },
+  {
+   "type": "Rotation",
+   "name": "lookAt",
+   "signature": "method Rotation lookAt(Vector3 from, Vector3 target)",
+   "help": "the turn needed to face target",
+   "box": true
+  },
+  {
+   "type": "Grid",
+   "name": "filled",
+   "signature": "method Grid(T) filled(int width, int height, T value)",
+   "help": "a grid with every square that value",
+   "box": true
+  },
+  {
+   "type": "Ease",
+   "name": "Linear",
+   "signature": "Ease Linear",
+   "help": "even speed (the default); as a tool, Ease.Linear(t) gives how far along at t of the way through",
+   "box": true
+  },
+  {
+   "type": "Ease",
+   "name": "In",
+   "signature": "Ease In",
+   "help": "starts slow; as a tool, Ease.In(t) gives how far along at t of the way through",
+   "box": true
+  },
+  {
+   "type": "Ease",
+   "name": "Out",
+   "signature": "Ease Out",
+   "help": "ends slow; as a tool, Ease.Out(t) gives how far along at t of the way through",
+   "box": true
+  },
+  {
+   "type": "Ease",
+   "name": "InOut",
+   "signature": "Ease InOut",
+   "help": "starts and ends slow; as a tool, Ease.InOut(t) gives how far along at t of the way through",
+   "box": true
+  },
+  {
+   "type": "Ease",
+   "name": "Bounce",
+   "signature": "Ease Bounce",
+   "help": "bounces at the end; as a tool, Ease.Bounce(t) gives how far along at t of the way through",
+   "box": true
+  },
+  {
+   "type": "Ease",
+   "name": "Elastic",
+   "signature": "Ease Elastic",
+   "help": "springs past and back; as a tool, Ease.Elastic(t) gives how far along at t of the way through",
+   "box": true
+  },
+  {
+   "type": "Ease",
+   "name": "Back",
+   "signature": "Ease Back",
+   "help": "overshoots a little, then settles; as a tool, Ease.Back(t) gives how far along at t of the way through",
+   "box": true
+  }
+ ],
+ "words": {
+  "kept": [
+   "int",
+   "bigInt",
+   "float",
+   "bool",
+   "string",
+   "Array",
+   "key",
+   "Timer",
+   "Cooldown",
+   "Task",
+   "Grid",
+   "Vector2",
+   "Vector3",
+   "Rotation",
+   "Colour",
+   "Color",
+   "Blueprint",
+   "Spring",
+   "Tween",
+   "true",
+   "false",
+   "nothing",
+   "delta",
+   "dt",
+   "print",
+   "end",
+   "lock",
+   "is",
+   "or",
+   "not",
+   "check",
+   "state",
+   "loop",
+   "stop",
+   "skip",
+   "return",
+   "in",
+   "either",
+   "module",
+   "assembly",
+   "method",
+   "new",
+   "like",
+   "destroy",
+   "data",
+   "attach",
+   "update",
+   "enter",
+   "exit",
+   "event",
+   "send",
+   "link",
+   "unlink",
+   "async",
+   "await",
+   "wait",
+   "after",
+   "every",
+   "tween",
+   "try",
+   "assert",
+   "test",
+   "export",
+   "import",
+   "init",
+   "quit",
+   "single",
+   "private",
+   "static",
+   "base",
+   "ability",
+   "self",
+   "Maths",
+   "Random",
+   "Save",
+   "Ease"
+  ],
+  "inPlace": [
+   "from",
+   "by",
+   "over",
+   "ease",
+   "then",
+   "when",
+   "error",
+   "all",
+   "first",
+   "strict",
+   "can",
+   "group",
+   "has"
+  ]
+ }
+}

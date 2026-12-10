@@ -431,3 +431,29 @@ test("with veer: libraries: F12 into one, suggestions of libraries and what they
   const kit = app.open(`${d}/libraries/veer-kit/main.vr`);
   assert.deepEqual(await sugg(kit, 'import x from "";\nend\n', 15), ["maths-kit"]);
 }));
+
+const skip026 = version && compareVersions(version, "0.26.0") >= 0 ? false : "Veer 0.26 or newer isn't installed here (set VEER to its path to run this)";
+
+test("with veer: Veer 0.26: hover on Spring, Tween and a game's own Random, and suggestions after dice. and shuffle(", { skip: skip026 }, withFixture("veer-extras", async (d) => {
+  const app = fakeLedger({ root: d, program: VEER, run: realRun() });
+  const path = app.open(`${d}/main.vr`);
+  const text = app.S.bufs.get(path).state.doc.toString();
+  assert.match(await app.nav.info(path, text.indexOf("Spring smooth") + 2), /^`Spring` — a value's smooth follower/);
+  assert.match(await app.nav.info(path, text.indexOf("Tween slide") + 2), /^`Tween` — a tween kept as a value/);
+  assert.match(await app.nav.info(path, text.indexOf("Random dice") + 2), /^`Random` — a random generator of the game's own/);
+  assert.match(await app.nav.info(path, text.indexOf("Random.range") + 2), /^$/, "Random. is the tool box, not the type");
+  assert.match(await app.nav.info(path, text.indexOf("slide: tween") + 1), /^`slide — variable, Tween`[\s\S]*`slide\.stop\(\);`/);
+  assert.match(await app.nav.info(path, text.indexOf("dice.int") + 6), /on a game's own Random generator/);
+  assert.match(await app.nav.info(path, text.indexOf("Ease.Out(") + 6), /as a tool, Ease\.Out\(t\)/);
+  assert.match(await app.nav.info(path, text.indexOf("sky.b") + 4), /How blue, from 0 to 1/);
+  // Suggestions after dice. (typed, not saved) and after shuffle(.
+  const base = text.replace(/end\n$/, "");
+  const sugg = async (add) => {
+    app.type(path, base + add);
+    return (await veerComplete(new CompletionContext(app.S.bufs.get(path).state, base.length + add.length, true)))?.options.map((o) => o.label) ?? [];
+  };
+  const dice = await sugg("dice.");
+  assert.ok(dice.includes("insideCircle") && !dice.includes("seed"), dice.join(" "));
+  assert.ok((await sugg("Random.")).includes("seed"));
+  assert.equal((await sugg("deck.shuffle("))[0], "dice");
+}));

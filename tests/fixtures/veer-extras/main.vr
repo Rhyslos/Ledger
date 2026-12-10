@@ -1,0 +1,51 @@
+-- Veer 0.26's game extras, for Ledger's tests: springs, tweens kept as values and looping,
+-- easing as a tool, angles, curves, vector and colour extras, and a game's own random numbers.
+module Camera {
+    has {
+        Vector3 at: [0, 5, -10];
+        Spring smooth: 0.3;
+        float facing: 350;
+    }
+
+    method follow(Vector3 target, float step) {
+        at: smooth.follow(at, target, step);
+        facing: Maths.moveTowardsAngle(facing, 10, 15);
+    }
+}
+
+module Dungeon {
+    has {
+        Random rooms: 7;
+        Array(string) loot: ["sword", "shield", "apple"];
+    }
+
+    method string roll(Random other) {
+        return other.pick(loot);
+    }
+}
+
+Camera cam: new Camera;
+cam.follow([0, 0, 10], 0.1);
+print(cam.at.z > -10, cam.facing);
+
+float bob: 0;
+Tween slide: tween bob: 1 over 0.8 ease Ease.InOut back and forth forever;
+tween cam.facing: 0 over 0.2 repeat 3;
+print(slide.done());
+slide.stop();
+
+Random dice: 42;
+Dungeon d: new Dungeon;
+Array(string) deck: d.loot.shuffle(dice);
+print(deck.count(), dice.int(1, 6) >= 1, d.roll(dice) != "");
+
+print(Ease.Out(0.5), Maths.smoothStep(0, 10, 5), Maths.deltaAngle(350, 10));
+print(Maths.lerpAngle(350, 10, 0.5), Maths.bezier(0, 10, 0, 0.5));
+Vector2 aim: [1, 0];
+print(aim.rotated(90), aim.perpendicular(), Vector2.up, Vector3.down);
+Vector3 bounce: Vector3.forward.reflect([0, 0, -1]);
+Colour sky: Colour.fromHSV(240, 1, 1);
+print(sky.b, sky.withAlpha(0.5).a, sky.lerp([1, 1, 1], 0.5));
+print(Random.range(2.5, 7.5) < 7.5, Random.insideCircle().length() <= 1);
+
+end
