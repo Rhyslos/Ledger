@@ -3,13 +3,11 @@ ability Component {
 }
 
 module Health can Component {
-    has {
-        group "Life";
-        int hp: 10 (0..20, "How much it can take");
-        float regen: 0.5 (0..2);
-        group "Looks";
-        string tag: "heart" ("Shown over its bar");
-    }
+    group "Life";
+    int hp: 10 (0..20, "How much it can take");
+    float regen: 0.5 (0..2);
+    group "Looks";
+    string tag: "heart" ("Shown over its bar");
 
     method string label() {
         return "health";
@@ -17,9 +15,7 @@ module Health can Component {
 }
 
 module Mana can Component {
-    has {
-        int mp: 5;
-    }
+    int mp: 5;
 
     method string label() {
         return "mana";
@@ -27,17 +23,13 @@ module Mana can Component {
 }
 
 module Rock {
-    has {
-        int weight: 3;
-    }
+    int weight: 3;
 }
 
 module Entity {
-    has {
-        Array(Component) parts: [];
-        int first: 1;
-        string error: "none";
-    }
+    Array(Component) parts: [];
+    int first: 1;
+    string error: "none";
 
     method K get(Blueprint(Component) K) {
         loop (Component part in parts) {

@@ -140,7 +140,7 @@
    "visible": {
     "file": "libraries/veer-kit/main.vr",
     "from": 1,
-    "to": 37
+    "to": 33
    },
    "inside": null,
    "exported": true,
@@ -168,13 +168,13 @@
    "kind": "field",
    "type": "string",
    "file": "libraries/veer-kit/main.vr",
-   "line": 10,
-   "column": 16,
-   "endColumn": 20,
+   "line": 9,
+   "column": 12,
+   "endColumn": 16,
    "visible": {
     "file": "libraries/veer-kit/main.vr",
     "from": 8,
-    "to": 16
+    "to": 14
    },
    "inside": 6,
    "exported": false,
@@ -190,13 +190,13 @@
    "kind": "method",
    "type": "method string()",
    "file": "libraries/veer-kit/main.vr",
-   "line": 13,
+   "line": 11,
    "column": 19,
    "endColumn": 24,
    "visible": {
     "file": "libraries/veer-kit/main.vr",
     "from": 8,
-    "to": 16
+    "to": 14
    },
    "inside": 6,
    "exported": false,
@@ -208,13 +208,13 @@
    "kind": "module",
    "type": "module",
    "file": "libraries/veer-kit/main.vr",
-   "line": 18,
+   "line": 16,
    "column": 15,
    "endColumn": 21,
    "visible": {
     "file": "libraries/veer-kit/main.vr",
     "from": 1,
-    "to": 37
+    "to": 33
    },
    "inside": null,
    "exported": true,
@@ -256,13 +256,13 @@
    "kind": "field",
    "type": "string",
    "file": "libraries/veer-kit/main.vr",
-   "line": 20,
-   "column": 16,
-   "endColumn": 21,
+   "line": 17,
+   "column": 12,
+   "endColumn": 17,
    "visible": {
     "file": "libraries/veer-kit/main.vr",
-    "from": 18,
-    "to": 34
+    "from": 16,
+    "to": 30
    },
    "inside": 9,
    "exported": false,
@@ -278,13 +278,13 @@
    "kind": "field",
    "type": "Array(Button)",
    "file": "libraries/veer-kit/main.vr",
-   "line": 21,
-   "column": 23,
-   "endColumn": 30,
+   "line": 18,
+   "column": 19,
+   "endColumn": 26,
    "visible": {
     "file": "libraries/veer-kit/main.vr",
-    "from": 18,
-    "to": 34
+    "from": 16,
+    "to": 30
    },
    "inside": 9,
    "exported": false,
@@ -297,13 +297,13 @@
    "kind": "method",
    "type": "method(Button b)",
    "file": "libraries/veer-kit/main.vr",
-   "line": 24,
+   "line": 20,
    "column": 12,
    "endColumn": 15,
    "visible": {
     "file": "libraries/veer-kit/main.vr",
-    "from": 18,
-    "to": 34
+    "from": 16,
+    "to": 30
    },
    "inside": 9,
    "exported": false,
@@ -315,13 +315,13 @@
    "kind": "parameter",
    "type": "Button",
    "file": "libraries/veer-kit/main.vr",
-   "line": 24,
+   "line": 20,
    "column": 23,
    "endColumn": 24,
    "visible": {
     "file": "libraries/veer-kit/main.vr",
-    "from": 24,
-    "to": 26
+    "from": 20,
+    "to": 22
    },
    "inside": 12,
    "exported": false,
@@ -333,13 +333,13 @@
    "kind": "method",
    "type": "method()",
    "file": "libraries/veer-kit/main.vr",
-   "line": 28,
+   "line": 24,
    "column": 12,
    "endColumn": 16,
    "visible": {
     "file": "libraries/veer-kit/main.vr",
-    "from": 18,
-    "to": 34
+    "from": 16,
+    "to": 30
    },
    "inside": 9,
    "exported": false,
@@ -351,13 +351,13 @@
    "kind": "module",
    "type": "module",
    "file": "libraries/veer-kit/main.vr",
-   "line": 36,
+   "line": 32,
    "column": 8,
    "endColumn": 14,
    "visible": {
     "file": "libraries/veer-kit/main.vr",
     "from": 1,
-    "to": 37
+    "to": 33
    },
    "inside": null,
    "exported": false,
@@ -376,7 +376,7 @@
    "visible": {
     "file": "tools/label.vr",
     "from": 1,
-    "to": 11
+    "to": 9
    },
    "inside": null,
    "exported": true,
@@ -404,13 +404,13 @@
    "kind": "field",
    "type": "string",
    "file": "tools/label.vr",
-   "line": 4,
-   "column": 16,
-   "endColumn": 20,
+   "line": 3,
+   "column": 12,
+   "endColumn": 16,
    "visible": {
     "file": "tools/label.vr",
     "from": 2,
-    "to": 10
+    "to": 8
    },
    "inside": 16,
    "exported": false,
@@ -426,13 +426,13 @@
    "kind": "method",
    "type": "method string()",
    "file": "tools/label.vr",
-   "line": 7,
+   "line": 5,
    "column": 19,
    "endColumn": 24,
    "visible": {
     "file": "tools/label.vr",
     "from": 2,
-    "to": 10
+    "to": 8
    },
    "inside": 16,
    "exported": false,
@@ -463,13 +463,13 @@
    "kind": "variable",
    "type": "Button",
    "file": "libraries/veer-kit/main.vr",
-   "line": 30,
+   "line": 26,
    "column": 22,
    "endColumn": 23,
    "visible": {
     "file": "libraries/veer-kit/main.vr",
-    "from": 30,
-    "to": 32
+    "from": 26,
+    "to": 28
    },
    "inside": null,
    "exported": false,
@@ -633,112 +633,112 @@
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 14,
+   "line": 12,
    "column": 16,
    "length": 5,
    "definition": 0
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 14,
+   "line": 12,
    "column": 22,
    "length": 6,
    "definition": 1
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 14,
+   "line": 12,
    "column": 29,
    "length": 4,
    "definition": 7
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 21,
-   "column": 15,
+   "line": 18,
+   "column": 11,
    "length": 6,
    "definition": 6
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 24,
+   "line": 20,
    "column": 16,
    "length": 6,
    "definition": 6
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 25,
+   "line": 21,
    "column": 9,
    "length": 7,
    "definition": 11
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 25,
+   "line": 21,
    "column": 21,
    "length": 1,
    "definition": 13
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 29,
+   "line": 25,
    "column": 15,
    "length": 5,
    "definition": 0
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 29,
+   "line": 25,
    "column": 21,
    "length": 6,
    "definition": 1
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 29,
+   "line": 25,
    "column": 28,
    "length": 5,
    "definition": 10
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 29,
+   "line": 25,
    "column": 41,
    "length": 5,
    "definition": 3
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 29,
+   "line": 25,
    "column": 47,
    "length": 7,
    "definition": 11
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 30,
+   "line": 26,
    "column": 15,
    "length": 6,
    "definition": 6
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 30,
+   "line": 26,
    "column": 27,
    "length": 7,
    "definition": 11
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 31,
+   "line": 27,
    "column": 26,
    "length": 1,
    "definition": 20
   },
   {
    "file": "libraries/veer-kit/main.vr",
-   "line": 31,
+   "line": 27,
    "column": 28,
    "length": 5,
    "definition": 8
@@ -759,7 +759,7 @@
   },
   {
    "file": "tools/label.vr",
-   "line": 8,
+   "line": 6,
    "column": 19,
    "length": 4,
    "definition": 17
@@ -817,6 +817,8 @@
    "Colour",
    "Color",
    "Blueprint",
+   "Spring",
+   "Tween",
    "true",
    "false",
    "nothing",

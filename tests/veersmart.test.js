@@ -4,6 +4,9 @@
 // tests/fixtures/veer-project/main.vr (with its tools cut down to a few). When veer can be found
 // (VEER=path/to/veer npm test), the last tests run it for real: a rename across both files must
 // leave the program printing exactly the same, and format must leave a file with mistakes alone.
+// Since Veer 0.28 fields are written straight in modules, so the test projects were changed and their
+// recorded veer info written again with Veer 0.29, keeping the "veer" version and the parts the
+// Veer named first wrote (the tests read each as that Veer's).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, cpSync, writeFileSync, rmSync } from "node:fs";
@@ -95,7 +98,7 @@ test("the name at a place: a use points at its definition in another file", () =
   const hit = nameAt(INFO, "main.vr", 12, 27); // goblin.hp on line 12
   assert.equal(hit.def.name, "hp");
   assert.equal(hit.def.file, "enemies.vr");
-  assert.equal(hit.def.line, 5);
+  assert.equal(hit.def.line, 4);
   assert.equal(hit.isDefinition, false);
   assert.equal(nameAt(INFO, "main.vr", 12, 28).def.name, "hp", "just after the name counts");
   assert.equal(nameAt(INFO, "main.vr", 3, 5).isDefinition, true);
@@ -120,7 +123,7 @@ test("hover: a name's kind and type, as in `hp — field, int`", () => {
   assert.equal(describe(def("add")), "add — method, method int(int a, int b)");
   assert.equal(describe(def("Goblin")), "Goblin — module", "no type when it says no more than the kind");
   assert.equal(describe(def("Alert")), "Awake.Alert — option, Mood");
-  assert.equal(whereIs(INFO, def("hp")), "Goblin's, in enemies.vr, line 5");
+  assert.equal(whereIs(INFO, def("hp")), "Goblin's, in enemies.vr, line 4");
   assert.equal(whereIs(INFO, def("score")), "In main.vr, line 3");
   assert.match(definitionMarkdown(INFO, def("Goblin")), /`Goblin — module`\n\nIn enemies.vr, line 3 \(exported\)/);
 });
@@ -225,50 +228,50 @@ test("hover: private, static and single are said before the kind, and abilities 
 });
 
 test("hover: h.hit, through an ability, is the ability's method", () => {
-  const hit = nameAt(MODS, "main.vr", 57, 3);
+  const hit = nameAt(MODS, "main.vr", 53, 3);
   assert.equal(hit.def.name, "hit");
   assert.equal(whereIs(MODS, hit.def), "Hittable's, in main.vr, line 2");
 });
 
 test("the module whose own code holds a line", () => {
-  assert.equal(moduleAt(MODS, "main.vr", 22).name, "Goblin");
-  assert.equal(moduleAt(MODS, "main.vr", 41).name, "Orc");
-  assert.equal(moduleAt(MODS, "main.vr", 51).name, "Game");
-  assert.equal(moduleAt(MODS, "main.vr", 58), null, "the top of the file");
+  assert.equal(moduleAt(MODS, "main.vr", 20).name, "Goblin");
+  assert.equal(moduleAt(MODS, "main.vr", 39).name, "Orc");
+  assert.equal(moduleAt(MODS, "main.vr", 47).name, "Game");
+  assert.equal(moduleAt(MODS, "main.vr", 54), null, "the top of the file");
   assert.equal(moduleAt(MODS, "main.vr", 2), null, "an ability isn't a module");
   assert.equal(moduleAt(null, "main.vr", 2), null);
 });
 
 test("after h. (a Hittable) come the ability's methods; after Burnable's, those it builds on too", () => {
-  assert.deepEqual(labels(58, ["h"]), ["hit"]);
-  const s = dotSuggestions(resolveChain(MODS, "main.vr", 58, ["h"]));
+  assert.deepEqual(labels(54, ["h"]), ["hit"]);
+  const s = dotSuggestions(resolveChain(MODS, "main.vr", 54, ["h"]));
   assert.equal(s[0].insert, "hit(${1:damage})");
   const burnable = dotSuggestions({ members: def2("Burnable").members, of: def2("Burnable") });
   assert.deepEqual(burnable.map((x) => [x.label, x.info]), [["burn", ""], ["hit", "From Hittable"]]);
-  assert.equal(resolveChain(MODS, "main.vr", 58, ["Hittable"]), null, "an ability isn't used by its name");
+  assert.equal(resolveChain(MODS, "main.vr", 54, ["Hittable"]), null, "an ability isn't used by its name");
 });
 
 test("after g. no static or private parts outside Goblin; after Goblin. only the static ones", () => {
-  assert.deepEqual(labels(58, ["g"]), ["hp", "hit", "burn"]);
-  assert.deepEqual(labels(58, ["Goblin"]), ["count", "spawn"]);
-  assert.deepEqual(labels(58, ["Game"]), ["score", "addPoint"], "a single module's name offers all it has");
+  assert.deepEqual(labels(54, ["g"]), ["hp", "hit", "burn"]);
+  assert.deepEqual(labels(54, ["Goblin"]), ["count", "spawn"]);
+  assert.deepEqual(labels(54, ["Game"]), ["score", "addPoint"], "a single module's name offers all it has");
   // Inside Goblin's own code, and in Orc's (built on Goblin), its private parts are there too.
-  assert.deepEqual(labels(22, ["g"]), ["hp", "rage", "hit", "burn", "growl"]);
-  assert.deepEqual(labels(41, ["g"]), ["hp", "rage", "hit", "burn", "growl"]);
-  assert.deepEqual(labels(51, ["g"]), ["hp", "hit", "burn"], "Game isn't built on Goblin");
-  assert.deepEqual(labels(22, ["Goblin"]), ["count", "spawn"]);
-  assert.deepEqual(labels(58, ["Orc"]), ["count", "spawn"], "a module built on Goblin shares its static parts");
+  assert.deepEqual(labels(20, ["g"]), ["hp", "rage", "hit", "burn", "growl"]);
+  assert.deepEqual(labels(39, ["g"]), ["hp", "rage", "hit", "burn", "growl"]);
+  assert.deepEqual(labels(47, ["g"]), ["hp", "hit", "burn"], "Game isn't built on Goblin");
+  assert.deepEqual(labels(20, ["Goblin"]), ["count", "spawn"]);
+  assert.deepEqual(labels(54, ["Orc"]), ["count", "spawn"], "a module built on Goblin shares its static parts");
 });
 
 test("an older Veer marked nothing, so its suggestions are left as they were", () => {
   const old = parseVeerInfo(RAW2.replace('"veer": "0.18.0"', '"veer": "0.16.0"'));
-  assert.deepEqual(dotSuggestions(resolveChain(old, "main.vr", 58, ["g"])).map((x) => x.label), ["count", "hp", "rage", "hit", "burn", "growl", "spawn"]);
-  assert.deepEqual(dotSuggestions(resolveChain(old, "main.vr", 58, ["Game"])).map((x) => x.label), ["score", "addPoint"]);
+  assert.deepEqual(dotSuggestions(resolveChain(old, "main.vr", 54, ["g"])).map((x) => x.label), ["count", "hp", "rage", "hit", "burn", "growl", "spawn"]);
+  assert.deepEqual(dotSuggestions(resolveChain(old, "main.vr", 54, ["Game"])).map((x) => x.label), ["score", "addPoint"]);
 });
 
 test("names in reach include abilities, and the new words are offered as you type", async () => {
-  const at58 = namesHere(MODS, "main.vr", 58).map((d) => d.name);
-  for (const n of ["Hittable", "Burnable", "Goblin", "Orc", "Game", "g", "h"]) assert.ok(at58.includes(n), n);
+  const at54 = namesHere(MODS, "main.vr", 54).map((d) => d.name);
+  for (const n of ["Hittable", "Burnable", "Goblin", "Orc", "Game", "g", "h"]) assert.ok(at54.includes(n), n);
   const ctxAt = (text) => new CompletionContext(EditorState.create({ doc: text }), text.length, false);
   setVeerSmart(null);
   for (const [typed, word] of [["sin", "single"], ["priv", "private"], ["stat", "static"], ["bas", "base"], ["abil", "ability"], ["ca", "can"]]) {
@@ -456,7 +459,7 @@ test("hover: a short re-given field is Card's, re-given here, with its type and 
   assert.match(md, /Card's `cost`, re-given here: a LichKing starts with `7`\. It keeps its type, `int` from Card/);
   assert.match(md, /Under \*\*Numbers\*\*/);
   assert.match(md, /slider goes from 5 to 10/);
-  assert.match(md, /Written in Card: main\.vr, line 5 \(F12 goes there\)\./);
+  assert.match(md, /Written in Card: main\.vr, line 4 \(F12 goes there\)\./);
   // A private one, re-given in Undead.
   const secret = regivenHere("secret: 9");
   assert.equal(secret.found.module.name, "Undead");
@@ -482,10 +485,10 @@ test("hover: a field given in braces or used in code isn't a re-given field", ()
 test("F12 and rename: a short re-given field leads to Card's field", () => {
   const p = at4("attack: 5");
   const hit = nameAt(REGIVEN, "main.vr", p.line, p.column);
-  assert.equal(hit.def.line, 6, "Card's `int attack: 1;`");
+  assert.equal(hit.def.line, 5, "Card's `int attack: 1;`");
   assert.equal(hit.def.inside, def4("Card").id);
   const places = placesOf([REGIVEN], def4("cost")).map((x) => x.line);
-  assert.ok(places.includes(17) && places.includes(24), "Undead's and LichKing's short fields are renamed with it");
+  assert.ok(places.includes(14) && places.includes(19), "Undead's and LichKing's short fields are renamed with it");
 });
 
 test("suggestions: after new, the modules that can be made and the blueprints in reach", () => {
@@ -526,7 +529,7 @@ test("rename: every place in every file, once each", () => {
   const byFile = renamePlaces([INFO], def("hp"));
   assert.deepEqual([...byFile.keys()].sort(), ["enemies.vr", "main.vr"]);
   assert.deepEqual(byFile.get("main.vr").map((p) => `${p.line}:${p.column}`), ["10:29", "12:26"]);
-  assert.deepEqual(byFile.get("enemies.vr").map((p) => `${p.line}:${p.column}:${p.length}`), ["5:13:2", "10:9:2"]);
+  assert.deepEqual(byFile.get("enemies.vr").map((p) => `${p.line}:${p.column}:${p.length}`), ["4:9:2", "8:9:2"]);
 });
 
 test("rename: refuses names Veer doesn't allow, with a way forward", () => {
@@ -752,7 +755,7 @@ test("with veer: renaming everywhere (unsaved text through --stdin) keeps what t
     // enemies.vr as if typed but not saved: an extra blank line at the top moves everything down.
     const edited = "\n" + readFileSync(join(d, "enemies.vr"), "utf8");
     const fileInfo = parseVeerInfo(veer(d, ["info", "--stdin", "enemies.vr"], edited).stdout);
-    const hp = nameAt(fileInfo, "enemies.vr", 6, 14).def;
+    const hp = nameAt(fileInfo, "enemies.vr", 5, 10).def;
     assert.equal(hp.name, "hp");
     // enemies.vr doesn't import main.vr, so main.vr's run finds the uses there; that run reads
     // enemies.vr from the disk, so the editor saves it first, as Ledger asks to.

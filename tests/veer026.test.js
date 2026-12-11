@@ -2,6 +2,9 @@
 // (angles, curves, vector and colour extras, Random extras and a game's own random generators).
 // tests/fixtures/veer-info-extras.json is what Veer 0.26 wrote for tests/fixtures/veer-extras/main.vr,
 // with every tool. When Veer 0.26 can be found (VEER=path/to/veer npm test), the last tests run it.
+// Since Veer 0.28 fields are written straight in modules, so the test projects were changed and their
+// recorded veer info written again with Veer 0.29, keeping the "veer" version and the parts the
+// Veer named first wrote (the tests read each as that Veer's).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

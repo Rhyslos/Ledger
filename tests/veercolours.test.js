@@ -36,11 +36,13 @@ test(".vr files open as Veer, with Veer's dot", () => {
 
 test("Veer's word lists hold the rulebook's words, each in one list", () => {
   const all = [VEER_STRUCTURE, VEER_FLOW, VEER_TYPES, VEER_VALUES, VEER_MODULES].flatMap((s) => s.split(/\s+/).filter(Boolean));
-  for (const w of ["module", "assembly", "data", "attach", "state", "method", "has", "new", "lock", "like", "update", "enter", "exit", "event", "send", "link", "unlink", "async", "await", "wait", "after", "every", "tween", "over", "ease", "destroy", "try", "error", "assert", "test", "export", "import", "from", "all", "either", "is", "then", "or", "check", "when", "loop", "stop", "skip", "return", "not", "in", "by", "end", "init", "quit", "strict", "single", "private", "static", "base", "ability", "can", "group", "first"])
+  for (const w of ["module", "assembly", "data", "attach", "state", "method", "new", "lock", "like", "update", "enter", "exit", "event", "send", "link", "unlink", "async", "await", "wait", "after", "every", "tween", "over", "ease", "destroy", "try", "error", "assert", "test", "export", "import", "from", "all", "either", "is", "then", "or", "check", "when", "loop", "stop", "skip", "return", "not", "in", "by", "end", "init", "quit", "strict", "single", "private", "static", "base", "ability", "can", "group", "first"])
     assert.ok(all.includes(w), w);
   for (const w of ["int", "bigInt", "float", "bool", "string", "Array", "Vector2", "Vector3", "Rotation", "Colour", "Color", "key", "Grid", "Timer", "Cooldown", "Task", "Blueprint"]) assert.ok(VEER_TYPES.split(" ").includes(w), w);
-  // Veer 0.24 renamed Kind to Blueprint, and Kind is a plain name again.
+  // Veer 0.24 renamed Kind to Blueprint, and Kind is a plain name again. Since Veer 0.28 fields are
+  // written straight in the module, and `has { }` is only a mistake, so has isn't Veer's word.
   assert.ok(!all.includes("Kind"));
+  assert.ok(!all.includes("has"));
   for (const w of ["true", "false", "nothing", "delta", "dt"]) assert.ok(VEER_VALUES.split(" ").includes(w), w);
   for (const w of ["Maths", "Random", "Save", "Ease"]) assert.ok(VEER_MODULES.split(" ").includes(w), w);
   assert.equal(new Set(all).size, all.length, "no word is in two lists");
@@ -49,10 +51,9 @@ test("Veer's word lists hold the rulebook's words, each in one list", () => {
 });
 
 test("a module, its fields and a method", () => {
-  const c = colours("module Dog {\n    has {\n        string name: \"Rex\";\n        int hp: 10;\n    }\n    method bark() {\n        print(name + \" says woof!\");\n    }\n}\nend");
+  const c = colours("module Dog {\n    string name: \"Rex\";\n    int hp: 10;\n\n    method bark() {\n        print(name + \" says woof!\");\n    }\n}\nend");
   assert.equal(of(c, "module"), "veerStruct");
   assert.equal(of(c, "Dog"), "veerClass");
-  assert.equal(of(c, "has"), "veerStruct");
   assert.equal(of(c, "string"), "veerType");
   assert.equal(of(c, "name"), "veerPlain");
   assert.equal(of(c, '"Rex"'), "veerValue");
@@ -87,7 +88,7 @@ test("Veer 0.10's words: init, quit and strict", () => {
 });
 
 test("Veer 0.17's words: single, private, static and base, coloured like module, lock and init", () => {
-  const c = colours("single module Game {\n    has { private static lock int most: 3; }\n}\nmodule Wizard like Hero {\n    static method spawnWave(int size) { }\n    private method growl() { }\n    init { base.init(); }\n    method attack() { base.attack(); }\n}\nend");
+  const c = colours("single module Game {\n    private static lock int most: 3;\n}\nmodule Wizard like Hero {\n    static method spawnWave(int size) { }\n    private method growl() { }\n    init { base.init(); }\n    method attack() { base.attack(); }\n}\nend");
   for (const w of ["single", "private", "static", "lock", "module", "init", "base"]) assert.equal(of(c, w), "veerStruct", w);
   assert.equal(of(c, "Game"), "veerClass", "single module Game: Game is the module's name");
   assert.equal(of(c, "int"), "veerType", "the type after private static lock");
@@ -132,11 +133,10 @@ test("Veer 0.20's freed words are names outside their place, and Veer's words in
     "is a? then { }",
     "bool then: true;",
     "module Hero can Component {",
-    "    has {",
-    "        group \"Movement\";",
-    "        int group: 2;",
-    "    }",
+    "    group \"Movement\";",
+    "    int group: 2;",
     "    method bool has(Blueprint(Component) K) { }",
+    "    has { int hp: 1; }",
     "}",
     "check m { when Calm { } }",
     "int when: 3;",
@@ -157,7 +157,7 @@ test("Veer 0.20's freed words are names outside their place, and Veer's words in
   assert.deepEqual(nth("then"), ["veerFlow", "veerPlain"]);
   assert.deepEqual(nth("can"), ["veerStruct", "veerPlain"]);
   assert.deepEqual(nth("group"), ["veerStruct", "veerPlain"]);
-  assert.deepEqual(nth("has"), ["veerStruct", "veerName"], "has { and method bool has(…)");
+  assert.deepEqual(nth("has"), ["veerName", "veerPlain"], "method bool has(…), and has { }, a mistake since Veer 0.28, is plain");
   assert.deepEqual(nth("when"), ["veerFlow", "veerPlain"]);
   assert.equal(of(c, "Calm"), "veerState", "when Calm still names an option");
   assert.equal(of(c, "Component"), "veerClass", "can Component: the ability's name");
@@ -176,17 +176,16 @@ test("Veer 0.24: Blueprint is a type, Kind a plain name of the program's own", (
 });
 
 test("Veer 0.23's short re-given fields: the name plain, its value and hints as any field's", () => {
-  const c = colours("module LichKing like Card {\n    has { cost: 7 (5..10); attack: 5; }\n}");
+  const c = colours("module LichKing like Card {\n    cost: 7 (5..10);\n    attack: 5;\n}");
   assert.equal(of(c, "LichKing"), "veerClass");
   assert.equal(of(c, "Card"), "veerClass");
-  assert.equal(of(c, "has"), "veerStruct");
   assert.equal(of(c, "cost"), "veerPlain");
   assert.equal(of(c, "attack"), "veerPlain");
   assert.equal(of(c, "7"), "veerValue");
 });
 
 test("Veer 0.20's field hints: a range and a tip after the value", () => {
-  const c = colours("has {\n    float speed: 5 (0..10, \"How fast it walks\");\n}");
+  const c = colours("module Hero {\n    float speed: 5 (0..10, \"How fast it walks\");\n}");
   assert.equal(of(c, "speed"), "veerPlain");
   assert.equal(of(c, "0"), "veerValue");
   assert.equal(of(c, ".."), "veerFlow");
@@ -416,9 +415,7 @@ test("when used as a name (Veer 0.20 freed it) stays a name beside Veer 0.22's c
 test("a module that takes a type (Veer 0.25): its type's names are types in its head and body", () => {
   const c = colours([
     "module Pool(T) {",
-    "    has {",
-    "        Array(T) free: [];",
-    "    }",
+    "    Array(T) free: [];",
     "",
     "    method T take() {",
     "        T last: free.last();",
@@ -427,9 +424,7 @@ test("a module that takes a type (Veer 0.25): its type's names are types in its 
     "}",
     "module Deck(T like Card) { }",
     "module Pair(K, V) {",
-    "    has {",
-    "        K first: nothing;",
-    "    }",
+    "    K first: nothing;",
     "}",
     "module Targets(T can Hittable) { }",
     "module Stack(T) like Pool(T) { }",

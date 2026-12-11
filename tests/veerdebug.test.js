@@ -513,7 +513,7 @@ test("with veer: a problem pauses with its message; with pausing turned off it o
 
 test("with veer: static fields show in top as Goblin.count", { skip: version && compareVersions(version, "0.17.0") >= 0 ? false : "Veer 0.17 or newer isn't installed here", timeout: 60000 }, async () => {
   const s = real(FIX, "statics.vr");
-  await s.launch({ "statics.vr": [14] });
+  await s.launch({ "statics.vr": [12] });
   await s.next("stopped");
   const sc = (await s.a.request("scopes", { frameId: 0 })).scopes;
   const top = await vars(s.a, sc.find((x) => x.name === "top").variablesReference);

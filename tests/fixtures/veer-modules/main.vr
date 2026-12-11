@@ -7,11 +7,9 @@ ability Burnable can Hittable {
 }
 
 module Goblin can Burnable {
-    has {
-        static int count: 0;
-        int hp: 10;
-        private int rage: 0;
-    }
+    static int count: 0;
+    int hp: 10;
+    private int rage: 0;
 
     init {
         count +: 1;
@@ -43,9 +41,7 @@ module Orc like Goblin {
 }
 
 single module Game {
-    has {
-        int score: 0;
-    }
+    int score: 0;
 
     method addPoint() {
         score +: 1;

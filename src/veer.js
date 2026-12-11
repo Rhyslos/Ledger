@@ -2,7 +2,7 @@
 // Its words come from Veer's RULEBOOK.md. This file colours Veer code and offers its words, and
 // reads what the veer command says (step L2): its mistakes, its tests and its project folder.
 //
-// Veer's colours: green for the words that give a program its shape (module, method, has…),
+// Veer's colours: green for the words that give a program its shape (module, method, init…),
 // a softer green for questions, loops and waiting (is, then, loop, wait…), blue for states (the
 // word state, a state's name and its options) and for values (text, numbers, true, nothing),
 // teal for modules and other names with a capital, and types in a lighter blue. `self` (Veer
@@ -17,8 +17,9 @@ const set = (s) => new Set(s.split(/\s+/).filter(Boolean));
 // The words that give a program its shape: modules and what's in them, reacting over time,
 // sharing between files, `strict;` at the top of main.vr, and the `end` every file finishes with.
 // Veer 0.17 added single, private, static and base, 0.18 ability and can, and 0.20 group (a
-// heading over fields in `has`).
-export const VEER_STRUCTURE = `module assembly data attach state method has new init lock like update enter exit event send
+// heading over a module's fields). `has` isn't one of them: since Veer 0.28 fields are written
+// straight in the module, and `has { }` is only a mistake Veer explains, so it's a plain name.
+export const VEER_STRUCTURE = `module assembly data attach state method new init lock like update enter exit event send
   link unlink async tween destroy test export import from all strict end single private static base ability can group`;
 // Questions, loops, jumps, and waiting: the words that steer which code runs, and when (quit ends it).
 export const VEER_FLOW = "is then or either check when loop stop skip return quit not in by try error assert wait await after every over ease first";
@@ -34,7 +35,9 @@ export const VEER_MODULES = "Maths Random Save Ease";
 // Since Veer 0.20 these words have a job in only one place, and are names everywhere else
 // (`int first: 1;`, `string error: "";`, `method bool has(Blueprint K)`), as `veer info` lists them under
 // words.inPlace. They're coloured as Veer's words only where they do their job (inPlace below).
-export const VEER_IN_PLACE = "from by over ease then when error all first strict can group has";
+// `has` is in veer info's list too, but since Veer 0.28 its only place is the mistake `has { }`, so
+// Ledger never colours it as Veer's.
+export const VEER_IN_PLACE = "from by over ease then when error all first strict can group";
 const IN_PLACE = set(VEER_IN_PLACE);
 // A tween that goes round again (Veer 0.26): `… over 0.8 ease Ease.InOut back and forth forever;`,
 // `… over 0.2 repeat 3;`. Veer keeps none of these words: they're names everywhere else, so
@@ -54,7 +57,7 @@ const WHEN_OPTIONS = /^\s+[A-Z][\w.]*(?:\s*,\s*[A-Z][\w.]*)*\s*(?:\{|=>|$)/;
 const NAMES_NEXT = set("module assembly data attach event like ability can");
 
 const VT = {
-  structure: Tag.define(),  // module method has state end …
+  structure: Tag.define(),  // module method init state end …
   flow: Tag.define(),       // is then or loop wait not in ?? => ..
   name: Tag.define(),       // the method being declared: method greet(…)
   type: Tag.define(),       // int float string Array Vector3 …
@@ -89,18 +92,23 @@ export const veerMode = {
   // read and its [ options ] may follow). after: "." when the last thing was a dot. opts: the
   // depth of a state's [ options ] while inside them. option: the next name is a state's option
   // (after when, update, enter, exit). text: inside "text". holes: for each { value } open
-  // inside text, how many plain { } are open inside it. prev: the word just before (or "?"), for
+  // inside text, how many plain { } are open inside it, and quotes: the quote each of those texts
+  // started with, to go back into (Veer 0.29: "…" or '…'; text holds its own quote while inside).
+  // comment: inside a comment over several lines (Veer 0.29: --[[ … ]]), until its ]]. known: the
+  // options of the states written so far in the file, so one written on its own (Veer 0.27:
+  // mood: Busy;) is coloured as an option. prev: the word just before (or "?"), for
   // the words that are Veer's only in their place (then after a question, all after await…).
   // tp: the names a module takes as types (Veer 0.25: T in module Pool(T)), coloured as types in its
   // head and body; tpHead: "open" before the ( of module Pool(, "in" inside it, "after" up to the
   // module's {; tpBody: the depth of that module's body. pattern: where a number's pattern in text
   // ends ("{gold:000}"), once its : is read.
-  startState: () => ({ depth: 0, def: null, after: null, prev: null, opts: null, option: false, text: false, holes: [], tp: [], tpHead: null, tpBody: null, pattern: null }),
-  copyState: (s) => ({ ...s, holes: [...s.holes], tp: [...s.tp] }),
+  startState: () => ({ depth: 0, def: null, after: null, prev: null, opts: null, option: false, text: false, holes: [], quotes: [], comment: false, known: [], tp: [], tpHead: null, tpBody: null, pattern: null }),
+  copyState: (s) => ({ ...s, holes: [...s.holes], quotes: [...s.quotes], known: [...s.known], tp: [...s.tp] }),
   tokenTable: { veerStruct: VT.structure, veerFlow: VT.flow, veerName: VT.name, veerType: VT.type, veerValue: VT.value, veerComment: VT.comment, veerPunct: VT.punct, veerPlain: VT.plain, veerState: VT.state, veerClass: VT.cls, veerPattern: VT.pattern },
   token(stream, st) {
-    // Text stays on one line: a new line starts outside it.
-    if (stream.sol()) { st.text = false; st.holes = []; st.pattern = null; }
+    // Text stays on one line: a new line starts outside it. A comment over several lines doesn't.
+    if (stream.sol()) { st.text = false; st.holes = []; st.quotes = []; st.pattern = null; }
+    if (st.comment) return blockComment(stream, st);
     if (st.text) return textPart(stream, st);
     if (st.pattern != null) {
       const end = st.pattern;
@@ -108,8 +116,13 @@ export const veerMode = {
       if (stream.pos < end) { stream.pos = end; return "veerPattern"; }
     }
     if (stream.eatSpace()) return null;
+    // A comment over several lines (Veer 0.29): --[[ written together, up to the first ]]. Anything
+    // else after -- (---[[, -- [[, --[==[) is a comment to the end of the line.
+    if (stream.match("--[[")) { st.comment = true; return blockComment(stream, st); }
     if (stream.match("--")) { stream.skipToEnd(); return "veerComment"; }
-    if (stream.eat('"')) { st.text = true; return textPart(stream, st, true); }
+    // Text in double or single quotes (Veer 0.29), the same either way.
+    const q = stream.eat('"') || stream.eat("'");
+    if (q) { st.text = q; return textPart(stream, st, true); }
     const after = st.after, prev = st.prev;
     st.after = null;
     st.prev = null;
@@ -141,7 +154,7 @@ export const veerMode = {
     if (ch === "}" || ch === "]") {
       if (ch === "}" && st.holes.length) {
         // The } that ends a { value } in text: back into the text.
-        if (st.holes[st.holes.length - 1] === 0) { st.holes.pop(); st.text = true; return "veerPunct"; }
+        if (st.holes[st.holes.length - 1] === 0) { st.holes.pop(); st.text = st.quotes.pop() || '"'; return "veerPunct"; }
         st.holes[st.holes.length - 1]--;
         return "veerPunct";
       }
@@ -163,27 +176,91 @@ export const veerMode = {
   },
   languageData: {
     commentTokens: { line: "--" },
-    closeBrackets: { brackets: ["(", "[", "{", '"'] },
+    closeBrackets: { brackets: ["(", "[", "{", '"', "'"] },
     indentOnInput: /^\s*[}\]]$/,
   },
 };
 
-/** A piece of text, up to its closing ", a { value } inside it, or the end of the line. \{ \} \" are plain signs. */
+/**
+ * A piece of text, up to its closing quote (the one it opened with, `st.text`: " or ', Veer 0.29),
+ * a { value } inside it, or the end of the line. \{ \} \" \' are plain signs, and the other quote is
+ * just a letter: 'She said "hi"', "it's".
+ */
 function textPart(stream, st, opened = false) {
   if (!opened && stream.peek() === "{") {
     stream.next();
+    st.quotes.push(st.text);
     st.text = false;
     st.holes.push(0);
     return "veerPunct";
   }
+  const q = st.text;
   while (!stream.eol()) {
     const ch = stream.peek();
     if (ch === "\\") { stream.next(); stream.next(); continue; }
     if (ch === "{") break;
     stream.next();
-    if (ch === '"') { st.text = false; break; }
+    if (ch === q) { st.text = false; break; }
   }
   return "veerValue";
+}
+
+/** Inside a comment over several lines (Veer 0.29): up to and with its `]]`, or to the end of the line. They don't nest. */
+function blockComment(stream, st) {
+  const rest = stream.string.slice(stream.pos), end = rest.indexOf("]]");
+  if (end < 0) stream.skipToEnd();
+  else { stream.pos += end + 2; st.comment = false; }
+  return "veerComment";
+}
+
+/**
+ * Veer code with its comments blanked out with spaces (`--` to the end of the line, and `--[[ … ]]`
+ * over as many lines as it takes, Veer 0.29), and with `texts` the inside of its texts too (in
+ * double or single quotes, their { values } and all; the outer quotes stay). New lines stay, so
+ * every place in it is the same place in the code.
+ */
+export function veerBlank(code, { texts = false } = {}) {
+  const s = String(code ?? "");
+  let out = "", i = 0, comment = null;
+  // What's open: a text ({ q }) or a { value } inside one ({ brace }).
+  let stack = [];
+  const blank = (c) => (c === "\n" ? c : " ");
+  while (i < s.length) {
+    const c = s[i];
+    if (comment === "line") {
+      if (c === "\n") { comment = null; out += c; } else out += " ";
+      i++; continue;
+    }
+    if (comment === "block") {
+      if (c === "]" && s[i + 1] === "]") { out += "  "; i += 2; comment = null; continue; }
+      out += blank(c); i++; continue;
+    }
+    if (c === "\n") { stack = []; out += c; i++; continue; }
+    const top = stack[stack.length - 1];
+    if (top?.q) {
+      if (c === "\\") {
+        const two = s.slice(i, i + 2);
+        out += texts ? two.replace(/[^\n]/g, " ") : two;
+        i += two.length; continue;
+      }
+      if (c === top.q) { stack.pop(); out += stack.length && texts ? " " : c; i++; continue; }
+      if (c === "{") stack.push({ brace: 0 });
+      out += texts ? " " : c; i++; continue;
+    }
+    if (c === "-" && s[i + 1] === "-") {
+      comment = s[i + 2] === "[" && s[i + 3] === "[" ? "block" : "line";
+      const n = comment === "block" ? 4 : 2;
+      out += " ".repeat(n); i += n; continue;
+    }
+    if (c === '"' || c === "'") { out += stack.length && texts ? " " : c; stack.push({ q: c }); i++; continue; }
+    if (top) {
+      if (c === "{") top.brace++;
+      else if (c === "}") { if (top.brace) top.brace--; else stack.pop(); }
+      out += texts ? " " : c; i++; continue;
+    }
+    out += c; i++;
+  }
+  return out;
 }
 
 // ----- number patterns in text (Veer 0.25) -----
@@ -197,22 +274,28 @@ function textPart(stream, st, opened = false) {
  */
 export function veerPatterns(line) {
   const s = String(line ?? ""), out = [];
-  // stack: what each open thing is. "text", or a hole: { paren, brace, colon, question }.
+  // stack: what each open thing is. A text ({ q }, its quote: " or ', Veer 0.29), or a hole: { paren, brace, colon, question }.
   const stack = [];
   let i = 0;
   const top = () => stack[stack.length - 1];
   while (i < s.length) {
     const c = s[i], t = top();
-    if (t === "text") {
+    if (t?.q) {
       if (c === "\\") { i += 2; continue; }
-      if (c === '"') stack.pop();
+      if (c === t.q) stack.pop();
       else if (c === "{") stack.push({ start: i, paren: 0, brace: 0, colon: -1, question: -1 });
       i++;
       continue;
     }
     // Code: at the top of the line, or inside a text's braces.
-    if (c === "-" && s[i + 1] === "-") break;
-    if (c === '"') { stack.push("text"); i++; continue; }
+    if (c === "-" && s[i + 1] === "-") {
+      // A comment over several lines (Veer 0.29) that ends on this line: code may follow its ]].
+      const end = s.slice(i, i + 4) === "--[[" ? s.indexOf("]]", i + 4) : -1;
+      if (end < 0) break;
+      i = end + 2;
+      continue;
+    }
+    if (c === '"' || c === "'") { stack.push({ q: c }); i++; continue; }
     if (t) {
       if (c === "(" || c === "[") t.paren++;
       else if (c === ")" || c === "]") t.paren--;
@@ -292,14 +375,14 @@ export function patternMarkdown(text) {
  * straight after a `?`, `when` starting a statement (Veer 0.22: before an option, a value or a question,
  * as in `when Calm`, `when 0`, `when hp <= 0`), not before `:`, `.`, `)` and the like, `error` before `(string`, `{` or
  * `;`, `all` and `first` straight after `await` (and `import all from`, `export all;`), `strict`
- * alone at the start of a line before `;`, `can` before an ability's name (a capital), `group`
- * before its heading in quotes, and `has` before `{`.
+ * alone at the start of a line before `;`, `can` before an ability's name (a capital), and `group`
+ * before its heading in quotes. Text can be in single quotes too (Veer 0.29).
  */
 function inPlace(w, stream, st, prev) {
   const ahead = (re) => stream.match(re, false);
   const before = stream.string.slice(0, stream.start);
   switch (w) {
-    case "from": return !!ahead(/^\s*"/);
+    case "from": return !!ahead(/^\s*["']/);
     case "by": return before.includes("..") && !ahead(/^\s*[:.(),;]/);
     case "over": case "ease": return /\btween\b/.test(before) && !ahead(/^\s*[:.(),;]/);
     case "then": return prev === "?";
@@ -309,8 +392,7 @@ function inPlace(w, stream, st, prev) {
     case "first": return prev === "await";
     case "strict": return !before.trim() && !!ahead(/^\s*;/);
     case "can": return !!ahead(/^\s+[A-Z]/);
-    case "group": return !!ahead(/^\s*"/);
-    case "has": return !!ahead(/^\s*\{/);
+    case "group": return !!ahead(/^\s*["']/);
   }
   return true;
 }
@@ -364,7 +446,7 @@ function word(w, stream, st, after, prev) {
     return "veerPlain";                                        // pet.name, Vector3.up
   }
   if (st.option) { st.option = false; return "veerState"; }   // when Calm, enter Fighting
-  if (st.opts != null && st.depth >= st.opts) return "veerState"; // state Mood = [Calm, Angry]
+  if (st.opts != null && st.depth >= st.opts) { if (!st.known.includes(w)) st.known.push(w); return "veerState"; } // state Mood = [Calm, Angry]
   if (w === "state") {
     // state Mood = [ … ] names a state; state: Door.Locked sets a module's own.
     st.def = stream.match(/^\s*:/, false) ? null : "state";
@@ -406,6 +488,9 @@ function word(w, stream, st, after, prev) {
   if (capital(w) && !linkLine && stream.match(/^\s*:(?!:)/, false)) return "veerState";
   // …and several options sharing one value: mood is? Calm, Busy: "fine" | Angry: "furious".
   if (capital(w) && /\bis\?/.test(stream.string.slice(0, stream.start)) && stream.match(/^\s*,/, false)) return "veerState";
+  // An option written without its state's name (Veer 0.27): mood: Busy;, mood: Awake.Wary;, == Calm.
+  // Known from the states written above it in the file; a call (Busy(…)) or a link's event isn't one.
+  if (capital(w) && st.known.includes(w) && !linkLine && !stream.match(/^\s*\(/, false)) return "veerState";
   if (capital(w)) return "veerClass";
   if (st.def === "fn" && stream.match(/^\s*\(/, false)) { st.def = null; return "veerName"; }
   return "veerPlain";
@@ -458,7 +543,8 @@ let smart = null;
  * first value is a blueprint (`other.get(`); `hook.made(ctx)` (optional) what can follow `new `:
  * the modules that can be made, and the blueprints in reach (Veer 0.23); `hook.libraries(ctx)` (optional)
  * the libraries after `from "`, and `hook.shared(ctx, name)` what the library or file `name` shares
- * (Veer 0.25).
+ * (Veer 0.25); `hook.options(ctx, chain, { type, groups, at })` (optional) a state's options written short
+ * where the place holds that state (Veer 0.27: `mood: `, `state: `), `at` being where the chain starts.
  */
 export const setVeerSmart = (hook) => { smart = hook; };
 const KIND_TYPE = { keyword: "keyword", field: "property", method: "method", event: "event", kept: "property", option: "enum", value: "property", variable: "variable", parameter: "variable", module: "class", assembly: "class", ability: "interface", data: "class", state: "enum" };
@@ -476,8 +562,8 @@ export function smartOptions(list, boost = 0) {
  * Veer 0.14 to ask, Maths., Random., Save. and Ease. still offer what's in them.
  */
 export async function veerComplete(ctx) {
-  // Libraries (Veer 0.25): after `from "` in an import, the libraries in the game's libraries/ folder.
-  const libs = smart?.libraries ? ctx.matchBefore(/\bimport\b[^"]*\bfrom\s+"[\w\-./]*$/) : null;
+  // Libraries (Veer 0.25): after `from "` in an import (or `from '`, Veer 0.29), the libraries in the game's libraries/ folder.
+  const libs = smart?.libraries ? ctx.matchBefore(/\bimport\b[^"']*\bfrom\s+["'][\w\-./]*$/) : null;
   if (libs) {
     const r = await smart.libraries(ctx).catch(() => null);
     if (ctx.aborted) return null;
@@ -488,9 +574,9 @@ export async function veerComplete(ctx) {
   const imp = smart?.shared ? ctx.matchBefore(/^\s*import\s+(?:\w+\s*,\s*)*\w*$/) : null;
   if (imp) {
     const line = ctx.state.doc.lineAt(ctx.pos);
-    const from = /^\w*(?:\s*,\s*\w+)*\s+from\s+"([^"]+)"/.exec(line.text.slice(ctx.pos - line.from));
+    const from = /^\w*(?:\s*,\s*\w+)*\s+from\s+(?:"([^"]+)"|'([^']+)')/.exec(line.text.slice(ctx.pos - line.from));
     if (from) {
-      const r = await smart.shared(ctx, from[1]).catch(() => null);
+      const r = await smart.shared(ctx, from[1] ?? from[2]).catch(() => null);
       if (ctx.aborted) return null;
       const typed = /\w*$/.exec(imp.text)[0];
       const listed = new Set(line.text.replace(/\bfrom\b.*$/, "").replace(/^\s*import\s+/, "").split(/\s*,\s*/).map((x) => x.trim()));
@@ -529,7 +615,18 @@ export async function veerComplete(ctx) {
     if (key) upFront = await smart.keys(ctx, key).catch(() => null);
     if (ctx.aborted) return null;
   }
-  const into = !upFront?.length && !dot && smart?.saveInto ? ctx.matchBefore(/\bSave\.read\(\s*"(?:[^"\\]|\\.)*"\s*,\s*\w*$/) : null;
+  // Veer 0.27: a state's options written short where the place holds that state: after `mood: `,
+  // `mood == `, `mood != `, `mood in `, `Mood mood: ` and, in a module with a state of its own, `state: `.
+  if (!upFront?.length && !dot && smart?.options) {
+    const opt = ctx.matchBefore(/(?:^|[^\w.:+\-*/])(?:([A-Z]\w*)\s+)?([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*(:|==|!=|\sin(?=\s))\s*\w*$/);
+    if (opt && !/^\s*(?:loop|return)\b/.test(opt.text)) {
+      const m = /(?:([A-Z]\w*)\s+)?([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s*(:|==|!=|\sin(?=\s))\s*\w*$/.exec(opt.text);
+      const type = m[3] === ":" && m[1] && !["Array", "Blueprint", "Grid"].includes(m[1]) ? m[1] : null;
+      upFront = await smart.options(ctx, m[2].split("."), { type, groups: m[3].trim() === "in", at: opt.to - m[0].length + (m[1] ? m[0].indexOf(m[2], m[1].length) : m[0].indexOf(m[2])) }).catch(() => null);
+      if (ctx.aborted) return null;
+    }
+  }
+  const into = !upFront?.length && !dot && smart?.saveInto ? ctx.matchBefore(/\bSave\.read\(\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*,\s*\w*$/) : null;
   if (into) upFront = await smart.saveInto(ctx).catch(() => null);
   if (ctx.aborted) return null;
   const words = veerWords(ctx);
@@ -657,12 +754,16 @@ export function veerCheckSummary(list, name) {
   return { panel: false, text: `No mistakes in ${name}.` };
 }
 
-/** The tests in a Veer file: each `test "what it shows" { … }`, with its name and line (from 0). */
+/**
+ * The tests in a Veer file: each `test "what it shows" { … }` (or `test 'what it shows'`, Veer 0.29),
+ * with its name and line (from 0). One inside a comment over several lines isn't a test.
+ */
 export function veerTestsIn(text) {
-  const out = [];
+  const out = [], code = veerBlank(text).split("\n");
   String(text ?? "").split("\n").forEach((line, i) => {
-    const m = /^\s*test\s+"((?:[^"\\]|\\.)*)"/.exec(line);
-    if (m) out.push({ name: m[1].replace(/\\(.)/g, "$1"), line: i });
+    if (!/^\s*test\b/.test(code[i] ?? "")) return;
+    const m = /^\s*test\s+(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)')/.exec(line);
+    if (m) out.push({ name: (m[1] ?? m[2]).replace(/\\(.)/g, "$1"), line: i });
   });
   return out;
 }
@@ -795,7 +896,7 @@ export function veerPreviewHtml(code) {
   }).join("\n");
 }
 /** The few lines Settings › Veer › Colours shows in the colours picked. */
-export const VEER_PREVIEW_CODE = 'state Mood = [Calm, Angry];\nmodule Hero {\n    has { int hp: 10; }\n    method hurt() { is hp < 3? then { print("Ouch!"); } }  -- low\n}';
+export const VEER_PREVIEW_CODE = 'state Mood = [Calm, Angry];\nmodule Hero {\n    int hp: 10;\n    method hurt() { is hp < 3? then { print("Ouch!"); } }  -- low\n}';
 
 /** The zip a Veer release holds for this computer: veer-0.9.0-windows-x64.zip (or linux-x64). */
 export const veerZipName = (version, windows) => `veer-${version}-${windows ? "windows" : "linux"}-x64.zip`;

@@ -3,11 +3,9 @@
 event Died(Goblin who);
 
 module Goblin {
-    has {
-        int hp: 10;
-        private int rage: 0;
-        static int count: 0;
-    }
+    int hp: 10;
+    private int rage: 0;
+    static int count: 0;
 
     method setHp(int hp) {
         self.hp: hp;
@@ -24,9 +22,7 @@ module Goblin {
 }
 
 single module Game {
-    has {
-        int score: 0;
-    }
+    int score: 0;
 
     method add(int n) {
         self.score +: n;
