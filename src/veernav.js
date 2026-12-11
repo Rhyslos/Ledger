@@ -9,13 +9,13 @@
 // again only when the text has changed since. An older Veer without these commands gets a plain
 // message once you ask for one of them, and is otherwise left alone.
 import { hoverTooltip, EditorView } from "@codemirror/view";
-import { veerRel, veerVersion, compareVersions, setVeerSmart, veerPatterns, patternMarkdown } from "./veer.js";
+import { veerRel, veerVersion, compareVersions, setVeerSmart, veerPatterns, patternMarkdown, veerBlank } from "./veer.js";
 import {
   VEER_SMART_FROM, VEER_UPDATE, parseVeerInfo, isOldVeerAnswer, unitCol, letterCol, nameAt, placesOf, usedElsewhere,
   definitionMarkdown, toolMarkdown, resolveChain, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
   describe, parseFormatMistakes, blueprintSuggestions, selfMarkdown, moduleAt, typedMistakes, loopKeyNote, keyMarkdown,
   keySuggestions, saveIntoSuggestions, newSuggestions, regivenAt, regivenMarkdown, addTypeParams, typeParamAt,
-  typeParamMarkdown, sharedNames, importTarget, filledTypesIn, generatorSuggestions, typeWordMarkdown,
+  typeParamMarkdown, sharedNames, importTarget, filledTypesIn, generatorSuggestions, typeWordMarkdown, optionSuggestions,
 } from "./veerinfo.js";
 
 const PAUSE = 400; // after typing stops, ms
@@ -239,13 +239,13 @@ export function initVeerNav(app, formatters) {
     const [stat] = await invoke("file_stats", { paths: [join(root, target)] }).catch(() => [null]);
     return stat != null ? target : null;
   }
-  /** The name in quotes after `from` at `pos` on an import line (`"veer-kit"`), or null. */
+  /** The name in quotes after `from` at `pos` on an import line (`"veer-kit"`, or `'veer-kit'` from Veer 0.29), or null. */
   function importNameAt(doc, pos) {
     const line = doc.lineAt(pos), i = pos - line.from;
-    const m = /^\s*import\b.*?\bfrom\s+"([^"]*)"/.exec(line.text);
+    const m = /^\s*import\b.*?\bfrom\s+(?:"([^"]*)"|'([^']*)')/.exec(line.text);
     if (!m) return null;
-    const start = m[0].length - m[1].length - 1;
-    return i >= start - 1 && i <= m[0].length ? m[1] : null;
+    const name = m[1] ?? m[2], start = m[0].length - name.length - 1;
+    return i >= start - 1 && i <= m[0].length ? name : null;
   }
 
   // ---------- go to definition (F12, Ctrl+click) ----------
@@ -373,7 +373,10 @@ export function initVeerNav(app, formatters) {
   /** A number's pattern in text at `pos` (Veer 0.25: the `000` in "{gold:000}"), as { from, to, text }, or null. */
   function patternAt(doc, pos) {
     const line = doc.lineAt(pos), i = pos - line.from;
-    const p = veerPatterns(line.text).find((x) => x.to > x.from && i >= x.colon && i < x.to);
+    const at = (text) => veerPatterns(text).find((x) => x.to > x.from && i >= x.colon && i < x.to);
+    if (!at(line.text)) return null;
+    // Only when it's code: a line inside a comment over several lines (Veer 0.29) has none.
+    const p = at(veerBlank(doc.sliceString(0, line.to)).slice(line.from));
     return p ? { from: line.from + p.colon, to: line.from + p.to, text: p.text } : null;
   }
   /** Markdown for the name at `pos`: what it is and its type, or a ready-made tool's signature and help. */
@@ -485,6 +488,16 @@ export function initVeerNav(app, formatters) {
       const line = ctx.state.doc.lineAt(match.from);
       const first = entry.doc === ctx.state.doc ? { line: line.number, column: letterCol(line.text, match.from - line.from) } : null;
       return keySuggestions(entry.info, entry.rel, line.number, chain, first);
+    },
+    // Veer 0.27: after `mood: ` (and ==, != and in), the options of mood's state, written short.
+    async options(ctx, chain, { type, groups, at }) {
+      const path = pathOfState(ctx.state);
+      if (!path || (await veerSupport()) !== "ok") return null;
+      const entry = await quickInfo(path);
+      if (!entry) return null;
+      const line = ctx.state.doc.lineAt(ctx.pos);
+      const first = entry.doc === ctx.state.doc && at >= line.from ? { line: line.number, column: letterCol(line.text, at - line.from) } : null;
+      return optionSuggestions(entry.info, entry.rel, line.number, chain, first, { type, groups });
     },
     async saveInto(ctx) {
       const path = pathOfState(ctx.state);

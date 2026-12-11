@@ -1,5 +1,5 @@
 export module Goblin {
-    has { int hp: 3; }
+    int hp: 3;
     method hit() {
         hp -: 1;
         print("hit", hp);

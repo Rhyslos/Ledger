@@ -1,10 +1,8 @@
 event Died(Goblin who);
 
 module Goblin {
-    has {
-        string name: "Grub";
-        int hp: 10;
-    }
+    string name: "Grub";
+    int hp: 10;
 
     method die() {
         send Died(self);
@@ -13,9 +11,7 @@ module Goblin {
 }
 
 single module Game {
-    has {
-        int level: 1;
-    }
+    int level: 1;
 
     link Died: mourn;
 

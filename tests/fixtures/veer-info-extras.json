@@ -18,7 +18,7 @@
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
@@ -60,13 +60,13 @@
    "kind": "field",
    "type": "Vector3",
    "file": "main.vr",
-   "line": 5,
-   "column": 17,
-   "endColumn": 19,
+   "line": 4,
+   "column": 13,
+   "endColumn": 15,
    "visible": {
     "file": "main.vr",
     "from": 3,
-    "to": 14
+    "to": 12
    },
    "inside": 0,
    "exported": false,
@@ -74,9 +74,9 @@
    "start": {
     "kind": "Vector3",
     "value": [
-     0.0,
-     5.0,
-     -10.0
+     0,
+     5,
+     -10
     ]
    }
   },
@@ -86,13 +86,13 @@
    "kind": "field",
    "type": "Spring",
    "file": "main.vr",
-   "line": 6,
-   "column": 16,
-   "endColumn": 22,
+   "line": 5,
+   "column": 12,
+   "endColumn": 18,
    "visible": {
     "file": "main.vr",
     "from": 3,
-    "to": 14
+    "to": 12
    },
    "inside": 0,
    "exported": false,
@@ -105,20 +105,20 @@
    "kind": "field",
    "type": "float",
    "file": "main.vr",
-   "line": 7,
-   "column": 15,
-   "endColumn": 21,
+   "line": 6,
+   "column": 11,
+   "endColumn": 17,
    "visible": {
     "file": "main.vr",
     "from": 3,
-    "to": 14
+    "to": 12
    },
    "inside": 0,
    "exported": false,
    "locked": false,
    "start": {
     "kind": "float",
-    "value": 350.0
+    "value": 350
    }
   },
   {
@@ -127,13 +127,13 @@
    "kind": "method",
    "type": "method(Vector3 target, float step)",
    "file": "main.vr",
-   "line": 10,
+   "line": 8,
    "column": 12,
    "endColumn": 18,
    "visible": {
     "file": "main.vr",
     "from": 3,
-    "to": 14
+    "to": 12
    },
    "inside": 0,
    "exported": false,
@@ -145,13 +145,13 @@
    "kind": "parameter",
    "type": "Vector3",
    "file": "main.vr",
-   "line": 10,
+   "line": 8,
    "column": 27,
    "endColumn": 33,
    "visible": {
     "file": "main.vr",
-    "from": 10,
-    "to": 13
+    "from": 8,
+    "to": 11
    },
    "inside": 4,
    "exported": false,
@@ -163,13 +163,13 @@
    "kind": "parameter",
    "type": "float",
    "file": "main.vr",
-   "line": 10,
+   "line": 8,
    "column": 41,
    "endColumn": 45,
    "visible": {
     "file": "main.vr",
-    "from": 10,
-    "to": 13
+    "from": 8,
+    "to": 11
    },
    "inside": 4,
    "exported": false,
@@ -181,13 +181,13 @@
    "kind": "module",
    "type": "module",
    "file": "main.vr",
-   "line": 16,
+   "line": 14,
    "column": 8,
    "endColumn": 15,
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
@@ -222,13 +222,13 @@
    "kind": "field",
    "type": "Random",
    "file": "main.vr",
-   "line": 18,
-   "column": 16,
-   "endColumn": 21,
+   "line": 15,
+   "column": 12,
+   "endColumn": 17,
    "visible": {
     "file": "main.vr",
-    "from": 16,
-    "to": 25
+    "from": 14,
+    "to": 21
    },
    "inside": 7,
    "exported": false,
@@ -241,13 +241,13 @@
    "kind": "field",
    "type": "Array(string)",
    "file": "main.vr",
-   "line": 19,
-   "column": 23,
-   "endColumn": 27,
+   "line": 16,
+   "column": 19,
+   "endColumn": 23,
    "visible": {
     "file": "main.vr",
-    "from": 16,
-    "to": 25
+    "from": 14,
+    "to": 21
    },
    "inside": 7,
    "exported": false,
@@ -260,13 +260,13 @@
    "kind": "method",
    "type": "method string(Random other)",
    "file": "main.vr",
-   "line": 22,
+   "line": 18,
    "column": 19,
    "endColumn": 23,
    "visible": {
     "file": "main.vr",
-    "from": 16,
-    "to": 25
+    "from": 14,
+    "to": 21
    },
    "inside": 7,
    "exported": false,
@@ -278,13 +278,13 @@
    "kind": "parameter",
    "type": "Random",
    "file": "main.vr",
-   "line": 22,
+   "line": 18,
    "column": 31,
    "endColumn": 36,
    "visible": {
     "file": "main.vr",
-    "from": 22,
-    "to": 24
+    "from": 18,
+    "to": 20
    },
    "inside": 10,
    "exported": false,
@@ -296,13 +296,13 @@
    "kind": "variable",
    "type": "Camera",
    "file": "main.vr",
-   "line": 27,
+   "line": 23,
    "column": 8,
    "endColumn": 11,
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
@@ -315,20 +315,20 @@
    "kind": "variable",
    "type": "float",
    "file": "main.vr",
-   "line": 31,
+   "line": 27,
    "column": 7,
    "endColumn": 10,
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
    "locked": false,
    "start": {
     "kind": "float",
-    "value": 0.0
+    "value": 0
    }
   },
   {
@@ -337,13 +337,13 @@
    "kind": "variable",
    "type": "Tween",
    "file": "main.vr",
-   "line": 32,
+   "line": 28,
    "column": 7,
    "endColumn": 12,
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
@@ -356,13 +356,13 @@
    "kind": "variable",
    "type": "Random",
    "file": "main.vr",
-   "line": 37,
+   "line": 33,
    "column": 8,
    "endColumn": 12,
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
@@ -375,13 +375,13 @@
    "kind": "variable",
    "type": "Dungeon",
    "file": "main.vr",
-   "line": 38,
+   "line": 34,
    "column": 9,
    "endColumn": 10,
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
@@ -394,13 +394,13 @@
    "kind": "variable",
    "type": "Array(string)",
    "file": "main.vr",
-   "line": 39,
+   "line": 35,
    "column": 15,
    "endColumn": 19,
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
@@ -413,13 +413,13 @@
    "kind": "variable",
    "type": "Vector2",
    "file": "main.vr",
-   "line": 44,
+   "line": 40,
    "column": 9,
    "endColumn": 12,
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
@@ -427,8 +427,8 @@
    "start": {
     "kind": "Vector2",
     "value": [
-     1.0,
-     0.0
+     1,
+     0
     ]
    }
   },
@@ -438,13 +438,13 @@
    "kind": "variable",
    "type": "Vector3",
    "file": "main.vr",
-   "line": 46,
+   "line": 42,
    "column": 9,
    "endColumn": 15,
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
@@ -457,13 +457,13 @@
    "kind": "variable",
    "type": "Colour",
    "file": "main.vr",
-   "line": 47,
+   "line": 43,
    "column": 8,
    "endColumn": 11,
    "visible": {
     "file": "main.vr",
     "from": 1,
-    "to": 51
+    "to": 47
    },
    "inside": null,
    "exported": false,
@@ -474,259 +474,259 @@
  "uses": [
   {
    "file": "main.vr",
-   "line": 11,
+   "line": 9,
    "column": 9,
    "length": 2,
    "definition": 1
   },
   {
    "file": "main.vr",
-   "line": 11,
+   "line": 9,
    "column": 13,
    "length": 6,
    "definition": 2
   },
   {
    "file": "main.vr",
-   "line": 11,
+   "line": 9,
    "column": 27,
    "length": 2,
    "definition": 1
   },
   {
    "file": "main.vr",
-   "line": 11,
+   "line": 9,
    "column": 31,
    "length": 6,
    "definition": 5
   },
   {
    "file": "main.vr",
-   "line": 11,
+   "line": 9,
    "column": 39,
    "length": 4,
    "definition": 6
   },
   {
    "file": "main.vr",
-   "line": 12,
+   "line": 10,
    "column": 9,
    "length": 6,
    "definition": 3
   },
   {
    "file": "main.vr",
-   "line": 12,
+   "line": 10,
    "column": 40,
    "length": 6,
    "definition": 3
   },
   {
    "file": "main.vr",
-   "line": 23,
+   "line": 19,
    "column": 16,
    "length": 5,
    "definition": 11
   },
   {
    "file": "main.vr",
-   "line": 23,
+   "line": 19,
    "column": 27,
    "length": 4,
    "definition": 9
   },
   {
    "file": "main.vr",
-   "line": 27,
+   "line": 23,
    "column": 1,
    "length": 6,
    "definition": 0
   },
   {
    "file": "main.vr",
-   "line": 27,
+   "line": 23,
    "column": 17,
    "length": 6,
    "definition": 0
   },
   {
    "file": "main.vr",
-   "line": 28,
+   "line": 24,
    "column": 1,
    "length": 3,
    "definition": 12
   },
   {
    "file": "main.vr",
-   "line": 28,
+   "line": 24,
    "column": 5,
    "length": 6,
    "definition": 4
   },
   {
    "file": "main.vr",
-   "line": 29,
+   "line": 25,
    "column": 7,
    "length": 3,
    "definition": 12
   },
   {
    "file": "main.vr",
-   "line": 29,
+   "line": 25,
    "column": 11,
    "length": 2,
    "definition": 1
   },
   {
    "file": "main.vr",
-   "line": 29,
+   "line": 25,
    "column": 23,
    "length": 3,
    "definition": 12
   },
   {
    "file": "main.vr",
-   "line": 29,
+   "line": 25,
    "column": 27,
    "length": 6,
    "definition": 3
   },
   {
    "file": "main.vr",
-   "line": 32,
+   "line": 28,
    "column": 20,
    "length": 3,
    "definition": 13
   },
   {
    "file": "main.vr",
-   "line": 33,
+   "line": 29,
    "column": 7,
    "length": 3,
    "definition": 12
   },
   {
    "file": "main.vr",
-   "line": 33,
+   "line": 29,
    "column": 11,
    "length": 6,
    "definition": 3
   },
   {
    "file": "main.vr",
-   "line": 34,
+   "line": 30,
    "column": 7,
    "length": 5,
    "definition": 14
   },
   {
    "file": "main.vr",
-   "line": 35,
+   "line": 31,
    "column": 1,
    "length": 5,
    "definition": 14
   },
   {
    "file": "main.vr",
-   "line": 38,
+   "line": 34,
    "column": 1,
    "length": 7,
    "definition": 7
   },
   {
    "file": "main.vr",
-   "line": 38,
+   "line": 34,
    "column": 16,
    "length": 7,
    "definition": 7
   },
   {
    "file": "main.vr",
-   "line": 39,
+   "line": 35,
    "column": 21,
    "length": 1,
    "definition": 16
   },
   {
    "file": "main.vr",
-   "line": 39,
+   "line": 35,
    "column": 23,
    "length": 4,
    "definition": 9
   },
   {
    "file": "main.vr",
-   "line": 39,
+   "line": 35,
    "column": 36,
    "length": 4,
    "definition": 15
   },
   {
    "file": "main.vr",
-   "line": 40,
+   "line": 36,
    "column": 7,
    "length": 4,
    "definition": 17
   },
   {
    "file": "main.vr",
-   "line": 40,
+   "line": 36,
    "column": 21,
    "length": 4,
    "definition": 15
   },
   {
    "file": "main.vr",
-   "line": 40,
+   "line": 36,
    "column": 42,
    "length": 1,
    "definition": 16
   },
   {
    "file": "main.vr",
-   "line": 40,
+   "line": 36,
    "column": 44,
    "length": 4,
    "definition": 10
   },
   {
    "file": "main.vr",
-   "line": 40,
+   "line": 36,
    "column": 49,
    "length": 4,
    "definition": 15
   },
   {
    "file": "main.vr",
-   "line": 45,
+   "line": 41,
    "column": 7,
    "length": 3,
    "definition": 18
   },
   {
    "file": "main.vr",
-   "line": 45,
+   "line": 41,
    "column": 24,
    "length": 3,
    "definition": 18
   },
   {
    "file": "main.vr",
-   "line": 48,
+   "line": 44,
    "column": 7,
    "length": 3,
    "definition": 20
   },
   {
    "file": "main.vr",
-   "line": 48,
+   "line": 44,
    "column": 14,
    "length": 3,
    "definition": 20
   },
   {
    "file": "main.vr",
-   "line": 48,
+   "line": 44,
    "column": 36,
    "length": 3,
    "definition": 20

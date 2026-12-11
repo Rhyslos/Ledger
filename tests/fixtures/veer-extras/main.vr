@@ -1,11 +1,9 @@
 -- Veer 0.26's game extras, for Ledger's tests: springs, tweens kept as values and looping,
 -- easing as a tool, angles, curves, vector and colour extras, and a game's own random numbers.
 module Camera {
-    has {
-        Vector3 at: [0, 5, -10];
-        Spring smooth: 0.3;
-        float facing: 350;
-    }
+    Vector3 at: [0, 5, -10];
+    Spring smooth: 0.3;
+    float facing: 350;
 
     method follow(Vector3 target, float step) {
         at: smooth.follow(at, target, step);
@@ -14,10 +12,8 @@ module Camera {
 }
 
 module Dungeon {
-    has {
-        Random rooms: 7;
-        Array(string) loot: ["sword", "shield", "apple"];
-    }
+    Random rooms: 7;
+    Array(string) loot: ["sword", "shield", "apple"];
 
     method string roll(Random other) {
         return other.pick(loot);

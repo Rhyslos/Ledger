@@ -2,6 +2,9 @@
 // tests/fixtures/veer-info-typed.json and veer-info-libraries.json are what Veer 0.25 wrote for
 // tests/fixtures/veer-typed/main.vr and tests/fixtures/veer-libraries/main.vr (tools cut down to a
 // few). When Veer 0.25 can be found (VEER=path/to/veer npm test), the last tests run it for real.
+// Since Veer 0.28 fields are written straight in modules, so the test projects were changed and their
+// recorded veer info written again with Veer 0.29, keeping the "veer" version and the parts the
+// Veer named first wrote (the tests read each as that Veer's).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, mkdtempSync, cpSync, writeFileSync, rmSync } from "node:fs";

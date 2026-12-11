@@ -266,7 +266,7 @@ test("with veer: F12 on goblin.hp opens enemies.vr at hp's definition", { skip }
   const app = fakeLedger({ root: d, program: VEER, run: realRun() });
   const path = app.open(`${d}/main.vr`);
   await app.nav.definition(path, posOf(app.S.bufs.get(path).state.doc, 12, 27));
-  assert.deepEqual(app.said.opened, [{ path: `${d}/enemies.vr`, at: { line: 4, character: 12 } }]);
+  assert.deepEqual(app.said.opened, [{ path: `${d}/enemies.vr`, at: { line: 3, character: 8 } }]);
   // On Veer's own tool there's nothing to open, and it says why.
   await app.nav.definition(path, posOf(app.S.bufs.get(path).state.doc, 13, 40));
   assert.match(app.said.toasts.at(-1), /count is one of Veer's own tools/);
@@ -278,7 +278,7 @@ test("with veer: hover and Ctrl K show the kind and type, or a tool's signature 
   app.type(path, "-- typed, not saved\n" + app.S.bufs.get(path).state.doc.toString());
   const doc = app.S.bufs.get(path).state.doc;
   // Veer 0.19 and newer give the starting value too: `hp — field, int = 5`.
-  assert.match(await app.nav.info(path, posOf(doc, 13, 27)), /^`hp — field, int(?: = 5)?`\n\nGoblin's, in enemies.vr, line 5/);
+  assert.match(await app.nav.info(path, posOf(doc, 13, 27)), /^`hp — field, int(?: = 5)?`\n\nGoblin's, in enemies.vr, line 4/);
   assert.match(await app.nav.info(path, posOf(doc, 14, 22)), /method float sqrt\(float x\)/);
   assert.match(await app.nav.info(path, posOf(doc, 4, 6)), /^`score — variable, int(?: = \d+)?`/);
 }));
@@ -304,9 +304,9 @@ test("with veer: suggestions after goblin., scores. and Maths. know the type", {
 test("with veer: Shift F12 lists every place hp is written, in both files", { skip }, withProject(async (d) => {
   const app = fakeLedger({ root: d, program: VEER, run: realRun() });
   const path = app.open(`${d}/enemies.vr`);
-  await app.nav.references(path, posOf(app.S.bufs.get(path).state.doc, 5, 14));
+  await app.nav.references(path, posOf(app.S.bufs.get(path).state.doc, 4, 10));
   const locs = app.said.locations.locs.map((l) => `${app.base(l.path)}:${l.range.start.line + 1}:${l.range.start.character + 1}`).sort();
-  assert.deepEqual(locs, ["enemies.vr:10:9", "enemies.vr:5:13", "main.vr:10:29", "main.vr:12:26"]);
+  assert.deepEqual(locs, ["enemies.vr:4:9", "enemies.vr:8:9", "main.vr:10:29", "main.vr:12:26"]);
 }));
 
 test("with veer: F2 renames everywhere, saving the other files first, and the program prints the same", { skip }, withProject(async (d) => {
@@ -316,7 +316,7 @@ test("with veer: F2 renames everywhere, saving the other files first, and the pr
   const main = app.open(`${d}/main.vr`);
   app.type(main, "-- unsaved\n" + app.S.bufs.get(main).state.doc.toString());
   const path = app.open(`${d}/enemies.vr`);
-  await app.nav.rename(path, posOf(app.S.bufs.get(path).state.doc, 5, 14));
+  await app.nav.rename(path, posOf(app.S.bufs.get(path).state.doc, 4, 10));
   assert.match(app.said.asked, /Save main.vr first\?/);
   assert.deepEqual(app.said.saved, [main]);
   assert.match(app.said.toasts.at(-1), /Renamed hp to health: 4 places in 2 files/);
@@ -333,7 +333,7 @@ test("with veer: F2 refuses a name Veer doesn't allow, or one already used, and 
   for (const [name, why] of [["2hp", /isn't a name Veer allows/], ["loop", /one of Veer's own words/], ["at", /Goblin already has a field called at/]]) {
     const app = fakeLedger({ root: d, program: VEER, run: realRun(), answers: { name } });
     const path = app.open(`${d}/enemies.vr`);
-    await app.nav.rename(path, posOf(app.S.bufs.get(path).state.doc, 5, 14));
+    await app.nav.rename(path, posOf(app.S.bufs.get(path).state.doc, 4, 10));
     assert.match(app.said.toasts.at(-1), why);
     assert.equal(app.said.edits, null);
   }

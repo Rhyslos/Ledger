@@ -1,0 +1,653 @@
+{
+ "format": 1,
+ "veer": "0.29.0",
+ "file": "main.vr",
+ "files": [
+  "main.vr"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Mood",
+   "kind": "state",
+   "type": "state",
+   "file": "main.vr",
+   "line": 4,
+   "column": 7,
+   "endColumn": 11,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 36
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "Calm",
+     "kind": "option",
+     "type": "Mood",
+     "definition": 1,
+     "from": "Mood"
+    },
+    {
+     "name": "Busy",
+     "kind": "option",
+     "type": "Mood",
+     "definition": 2,
+     "from": "Mood"
+    },
+    {
+     "name": "Awake",
+     "kind": "option",
+     "type": "Mood",
+     "definition": 3,
+     "from": "Mood"
+    },
+    {
+     "name": "Awake.Wary",
+     "kind": "option",
+     "type": "Mood",
+     "definition": 4,
+     "from": "Mood"
+    },
+    {
+     "name": "Awake.Angry",
+     "kind": "option",
+     "type": "Mood",
+     "definition": 5,
+     "from": "Mood"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "name": "Calm",
+   "kind": "option",
+   "type": "Mood",
+   "file": "main.vr",
+   "line": 4,
+   "column": 15,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 36
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Calm"
+  },
+  {
+   "id": 2,
+   "name": "Busy",
+   "kind": "option",
+   "type": "Mood",
+   "file": "main.vr",
+   "line": 4,
+   "column": 21,
+   "endColumn": 25,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 36
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Busy"
+  },
+  {
+   "id": 3,
+   "name": "Awake",
+   "kind": "option",
+   "type": "Mood",
+   "file": "main.vr",
+   "line": 4,
+   "column": 27,
+   "endColumn": 32,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 36
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Awake"
+  },
+  {
+   "id": 4,
+   "name": "Wary",
+   "kind": "option",
+   "type": "Mood",
+   "file": "main.vr",
+   "line": 4,
+   "column": 34,
+   "endColumn": 38,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 36
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Awake.Wary"
+  },
+  {
+   "id": 5,
+   "name": "Angry",
+   "kind": "option",
+   "type": "Mood",
+   "file": "main.vr",
+   "line": 4,
+   "column": 40,
+   "endColumn": 45,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 36
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Awake.Angry"
+  },
+  {
+   "id": 6,
+   "name": "Guard",
+   "kind": "module",
+   "type": "module",
+   "file": "main.vr",
+   "line": 6,
+   "column": 8,
+   "endColumn": 13,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 36
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "name",
+     "kind": "field",
+     "type": "string",
+     "definition": 7,
+     "from": "Guard"
+    },
+    {
+     "name": "hp",
+     "kind": "field",
+     "type": "int",
+     "definition": 8,
+     "from": "Guard"
+    },
+    {
+     "name": "wake",
+     "kind": "method",
+     "type": "method()",
+     "definition": 9,
+     "from": "Guard"
+    },
+    {
+     "name": "angry",
+     "kind": "method",
+     "type": "method bool()",
+     "definition": 10,
+     "from": "Guard"
+    },
+    {
+     "name": "state",
+     "kind": "kept",
+     "type": "Mood",
+     "definition": null,
+     "from": "Guard"
+    },
+    {
+     "name": "stateTime",
+     "kind": "kept",
+     "type": "float",
+     "definition": null,
+     "from": "Guard"
+    },
+    {
+     "name": "stateOrigin",
+     "kind": "kept",
+     "type": "Mood",
+     "definition": null,
+     "from": "Guard"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "name",
+   "kind": "field",
+   "type": "string",
+   "file": "main.vr",
+   "line": 7,
+   "column": 12,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.vr",
+    "from": 6,
+    "to": 22
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "string",
+    "value": "Brom"
+   }
+  },
+  {
+   "id": 8,
+   "name": "hp",
+   "kind": "field",
+   "type": "int",
+   "file": "main.vr",
+   "line": 8,
+   "column": 9,
+   "endColumn": 11,
+   "visible": {
+    "file": "main.vr",
+    "from": 6,
+    "to": 22
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 10
+   },
+   "range": [
+    0,
+    20
+   ],
+   "tip": "How much it can take"
+  },
+  {
+   "id": 9,
+   "name": "wake",
+   "kind": "method",
+   "type": "method()",
+   "file": "main.vr",
+   "line": 15,
+   "column": 12,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.vr",
+    "from": 6,
+    "to": 22
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 10,
+   "name": "angry",
+   "kind": "method",
+   "type": "method bool()",
+   "file": "main.vr",
+   "line": 19,
+   "column": 17,
+   "endColumn": 22,
+   "visible": {
+    "file": "main.vr",
+    "from": 6,
+    "to": 22
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 11,
+   "name": "mood",
+   "kind": "variable",
+   "type": "Mood",
+   "file": "main.vr",
+   "line": 24,
+   "column": 6,
+   "endColumn": 10,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 36
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "option",
+    "state": "Mood",
+    "value": "Calm"
+   }
+  },
+  {
+   "id": 12,
+   "name": "guard",
+   "kind": "variable",
+   "type": "Guard",
+   "file": "main.vr",
+   "line": 26,
+   "column": 7,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.vr",
+    "from": 1,
+    "to": 36
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  }
+ ],
+ "uses": [
+  {
+   "file": "main.vr",
+   "line": 9,
+   "column": 12,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 9,
+   "column": 17,
+   "length": 4,
+   "definition": 1
+  },
+  {
+   "file": "main.vr",
+   "line": 12,
+   "column": 17,
+   "length": 4,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 16,
+   "column": 16,
+   "length": 5,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 16,
+   "column": 22,
+   "length": 4,
+   "definition": 4
+  },
+  {
+   "file": "main.vr",
+   "line": 20,
+   "column": 25,
+   "length": 5,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 20,
+   "column": 31,
+   "length": 5,
+   "definition": 5
+  },
+  {
+   "file": "main.vr",
+   "line": 24,
+   "column": 1,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.vr",
+   "line": 24,
+   "column": 12,
+   "length": 4,
+   "definition": 1
+  },
+  {
+   "file": "main.vr",
+   "line": 25,
+   "column": 1,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 25,
+   "column": 7,
+   "length": 5,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 25,
+   "column": 13,
+   "length": 4,
+   "definition": 4
+  },
+  {
+   "file": "main.vr",
+   "line": 26,
+   "column": 1,
+   "length": 5,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 26,
+   "column": 18,
+   "length": 5,
+   "definition": 6
+  },
+  {
+   "file": "main.vr",
+   "line": 27,
+   "column": 1,
+   "length": 5,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 27,
+   "column": 7,
+   "length": 4,
+   "definition": 9
+  },
+  {
+   "file": "main.vr",
+   "line": 28,
+   "column": 4,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.vr",
+   "line": 28,
+   "column": 12,
+   "length": 5,
+   "definition": 3
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 24,
+   "length": 5,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 30,
+   "length": 4,
+   "definition": 7
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 39,
+   "length": 5,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 29,
+   "column": 45,
+   "length": 2,
+   "definition": 8
+  },
+  {
+   "file": "main.vr",
+   "line": 31,
+   "column": 4,
+   "length": 5,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 31,
+   "column": 19,
+   "length": 4,
+   "definition": 2
+  },
+  {
+   "file": "main.vr",
+   "line": 32,
+   "column": 24,
+   "length": 5,
+   "definition": 12
+  },
+  {
+   "file": "main.vr",
+   "line": 32,
+   "column": 30,
+   "length": 5,
+   "definition": 10
+  }
+ ],
+ "links": [],
+ "mistakes": [],
+ "tools": [
+  {
+   "type": "string",
+   "name": "upper",
+   "signature": "method string upper()",
+   "help": "in capitals",
+   "box": false
+  },
+  {
+   "type": "Maths",
+   "name": "sqrt",
+   "signature": "method float sqrt(float x)",
+   "help": "the square root",
+   "box": true
+  }
+ ],
+ "words": {
+  "kept": [
+   "int",
+   "bigInt",
+   "float",
+   "bool",
+   "string",
+   "Array",
+   "key",
+   "Timer",
+   "Cooldown",
+   "Task",
+   "Grid",
+   "Vector2",
+   "Vector3",
+   "Rotation",
+   "Colour",
+   "Color",
+   "Blueprint",
+   "Spring",
+   "Tween",
+   "true",
+   "false",
+   "nothing",
+   "delta",
+   "dt",
+   "print",
+   "end",
+   "lock",
+   "is",
+   "or",
+   "not",
+   "check",
+   "state",
+   "loop",
+   "stop",
+   "skip",
+   "return",
+   "in",
+   "either",
+   "module",
+   "assembly",
+   "method",
+   "new",
+   "like",
+   "destroy",
+   "data",
+   "attach",
+   "update",
+   "enter",
+   "exit",
+   "event",
+   "send",
+   "link",
+   "unlink",
+   "async",
+   "await",
+   "wait",
+   "after",
+   "every",
+   "tween",
+   "try",
+   "assert",
+   "test",
+   "export",
+   "import",
+   "init",
+   "quit",
+   "single",
+   "private",
+   "static",
+   "base",
+   "ability",
+   "self",
+   "Maths",
+   "Random",
+   "Save",
+   "Ease"
+  ],
+  "inPlace": [
+   "from",
+   "by",
+   "over",
+   "ease",
+   "then",
+   "when",
+   "error",
+   "all",
+   "first",
+   "strict",
+   "can",
+   "group",
+   "has"
+  ]
+ }
+}

@@ -1,8 +1,6 @@
 module Goblin {
-    has {
-        static int count: 0;
-        int hp: 3;
-    }
+    static int count: 0;
+    int hp: 3;
 
     init {
         count +: 1;

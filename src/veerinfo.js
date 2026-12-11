@@ -7,6 +7,7 @@
 //
 // Lines and columns are counted from 1, as Veer writes them, and a column counts letters, not the
 // UTF-16 units the editor counts in: unitCol and letterCol turn one into the other.
+import { veerBlank } from "./veer.js";
 
 /** The first Veer with `veer info` and `veer format`. */
 export const VEER_SMART_FROM = "0.14.0";
@@ -737,6 +738,44 @@ export function namesHere(info, file, line) {
   return [...seen.values()];
 }
 
+/**
+ * The type of the value a chain names: `mood` → "Mood", `guard.mood` → "Mood", and `state` inside a
+ * module with a state of its own → that state. Null when it can't be told.
+ */
+function chainType(info, file, line, chain, first) {
+  if (!info || !chain.length) return null;
+  file = slash(file);
+  if (chain.length === 1 && chain[0] === "state") return moduleAt(info, file, line)?.members?.find((m) => m.name === "state")?.type ?? null;
+  if (chain.length === 1) {
+    let d = first ? nameAt(info, file, first.line, first.column)?.def : null;
+    if (d && d.name !== chain[0]) d = null;
+    d ??= inScope(info, file, line, chain[0])[0] ?? null;
+    return d && !HOLDS.has(d.kind) && d.kind !== "option" ? d.type ?? null : null;
+  }
+  const found = resolveChain(info, file, line, chain.slice(0, -1), first);
+  return found?.members?.find((m) => m.name === chain.at(-1) && m.kind !== "option")?.type ?? null;
+}
+
+/**
+ * Veer 0.27: where a place holds a state, its options can be written without the state's name
+ * (`mood: Busy;`, `mood: Awake.Wary;`, `is mood == Calm?`, `state: Angry;`). After `mood: `,
+ * `mood == `, `mood != ` or `mood in ` (or `Mood mood: `, given `type`), the options of mood's
+ * state, written short: every option a value can be, and for `in` (`groups`) the groups too
+ * (`Awake`, which has options inside it). [] when the place doesn't hold a state.
+ */
+export function optionSuggestions(info, file, line, chain, first, { type = null, groups = false } = {}) {
+  if (!info || !atLeast(info.veer, "0.27.0")) return [];
+  const t = String(type ?? chainType(info, file, line, chain, first) ?? "").trim();
+  const st = t && info.definitions.find((d) => d.kind === "state" && d.name === t && d.inside == null);
+  if (!st) return [];
+  const all = (st.members ?? []).filter((m) => m.kind === "option" && typeof m.name === "string");
+  const isGroup = (m) => all.some((x) => x.name.startsWith(m.name + "."));
+  return all.filter((m) => groups || !isGroup(m)).map((m) => ({
+    label: m.name, detail: `option of ${st.name}`, kind: "option", insert: m.name,
+    info: isGroup(m) ? `A group: \`in ${m.name}\` asks whether it's any of the options inside it` : `Short for ${st.name}.${m.name}`,
+  }));
+}
+
 /** The tool named `name` that follows this chain, for hovering `scores.find` or `Maths.sqrt`. */
 export function toolAfter(info, file, line, chain, name, first) {
   const found = resolveChain(info, file, line, chain, first);
@@ -829,8 +868,8 @@ export function newSuggestions(info, file, line) {
 }
 
 /**
- * A field given a new starting value written short (Veer 0.23): `cost: 7;` in the `has` of
- * `module LichKing like Card`. `veer info` gives it no definition of its own: its name is a use of
+ * A field given a new starting value written short (Veer 0.23): `cost: 7;` straight in
+ * `module LichKing like Card` (Veer 0.28; before it, in the module's `has`). `veer info` gives it no definition of its own: its name is a use of
  * Card's field (`def`), and LichKing's member for that field carries the starting value given there
  * (`start`, with `startIn` naming LichKing). `before` is the file's text up to the name. Gives
  * { module, member } (LichKing and its member), or null when the name isn't one (a field given in
@@ -838,14 +877,16 @@ export function newSuggestions(info, file, line) {
  */
 export function regivenAt(info, file, line, def, before) {
   if (!info || def?.kind !== "field" || def.inside == null) return null;
-  // The { the name is inside must be a has's: text and comments left out, braces counted back.
-  const text = String(before ?? "").split("\n").map((l) => l.replace(/"(?:[^"\\]|\\.)*"?/g, "''").replace(/--.*$/, "")).join("\n");
+  // The { the name is inside must be the module's own (or, before Veer 0.28, a has's): text and
+  // comments left out, braces counted back.
+  const text = veerBlank(before, { texts: true });
   let depth = 0, open = -1;
   for (let i = text.length - 1; i >= 0; i--) {
     if (text[i] === "}") depth++;
     else if (text[i] === "{") { if (depth === 0) { open = i; break; } depth--; }
   }
-  if (open < 0 || !/\bhas\s*$/.test(text.slice(0, open))) return null;
+  const head = text.slice(0, open);
+  if (open < 0 || !(/\bhas\s*$/.test(head) || /(?:^|[;{}])\s*(?:export\s+)?(?:single\s+)?(?:module|assembly)\s+\w+[^;{}]*$/.test(head))) return null;
   // The module it's in: the nearest one written above it in this file.
   file = slash(file);
   const here = info.definitions.filter((d) => (d.kind === "module" || d.kind === "assembly") && d.inside == null && d.file === file && d.line <= line)

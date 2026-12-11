@@ -1,5 +1,5 @@
 module Counter {
-    has { int n: 0; }
+    int n: 0;
     -- a line added above, so the breakpoint moves down with its code
     method tick() {
         n +: 10;

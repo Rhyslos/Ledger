@@ -1,0 +1,36 @@
+--[[ Veer 0.27 to 0.29: a state's options written short, fields
+     straight in the module, comments over several lines and
+     text in single quotes. ]]
+state Mood = [Calm, Busy, Awake [Wary, Angry]];
+
+module Guard {
+    string name: 'Brom';
+    int hp: 10 (0..20, 'How much it can take');
+    state: Mood.Calm;
+
+    init {
+        print('{name} is on watch');
+    }
+
+    method wake() {
+        state: Awake.Wary;
+    }
+
+    method bool angry() {
+        return state == Awake.Angry;
+    }
+}
+
+Mood mood: Calm;
+mood: Awake.Wary;
+Guard guard: new Guard;
+guard.wake();
+is mood in Awake? then {
+    print("awake, and {guard.name}'s {guard.hp:000} hp");
+}
+is guard.state != Busy? then {
+    print('not busy: "{guard.angry()}"');
+}
+print('it\'s done');
+--[[ a short one ]] print(--[[ inside ]] 1);
+end

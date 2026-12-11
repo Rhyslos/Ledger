@@ -6,9 +6,7 @@ import twice from "maths-kit";
 print("veer-kit is ready");
 
 export module Button {
-    has {
-        string text: "";
-    }
+    string text: "";
 
     method string drawn() {
         return Frame.around(text);
@@ -16,10 +14,8 @@ export module Button {
 }
 
 export module Window {
-    has {
-        string title: "";
-        Array(Button) buttons: [];
-    }
+    string title: "";
+    Array(Button) buttons: [];
 
     method add(Button b) {
         buttons.add(b);
