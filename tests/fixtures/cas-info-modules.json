@@ -1,0 +1,831 @@
+{
+ "format": 1,
+ "cas": "0.18.0",
+ "file": "main.cas",
+ "files": [
+  "main.cas"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Hittable",
+   "kind": "ability",
+   "type": "ability",
+   "file": "main.cas",
+   "line": 1,
+   "column": 9,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 57
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "hit",
+     "kind": "method",
+     "type": "method(int damage)",
+     "definition": 1,
+     "from": "Hittable"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "name": "hit",
+   "kind": "method",
+   "type": "method(int damage)",
+   "file": "main.cas",
+   "line": 2,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 3
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 2,
+   "name": "damage",
+   "kind": "parameter",
+   "type": "int",
+   "file": "main.cas",
+   "line": 2,
+   "column": 20,
+   "endColumn": 26,
+   "visible": {
+    "file": "main.cas",
+    "from": 2,
+    "to": 2
+   },
+   "inside": 1,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 3,
+   "name": "Burnable",
+   "kind": "ability",
+   "type": "ability",
+   "file": "main.cas",
+   "line": 5,
+   "column": 9,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 57
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "can": [
+    "Hittable"
+   ],
+   "members": [
+    {
+     "name": "burn",
+     "kind": "method",
+     "type": "method()",
+     "definition": 4,
+     "from": "Burnable"
+    },
+    {
+     "name": "hit",
+     "kind": "method",
+     "type": "method(int damage)",
+     "definition": 1,
+     "from": "Hittable"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "burn",
+   "kind": "method",
+   "type": "method()",
+   "file": "main.cas",
+   "line": 6,
+   "column": 12,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.cas",
+    "from": 5,
+    "to": 7
+   },
+   "inside": 3,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 5,
+   "name": "Goblin",
+   "kind": "module",
+   "type": "module",
+   "file": "main.cas",
+   "line": 9,
+   "column": 8,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 57
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "can": [
+    "Burnable",
+    "Hittable"
+   ],
+   "members": [
+    {
+     "name": "count",
+     "kind": "field",
+     "type": "int",
+     "definition": 6,
+     "from": "Goblin",
+     "static": true
+    },
+    {
+     "name": "hp",
+     "kind": "field",
+     "type": "int",
+     "definition": 7,
+     "from": "Goblin"
+    },
+    {
+     "name": "rage",
+     "kind": "field",
+     "type": "int",
+     "definition": 8,
+     "from": "Goblin",
+     "private": true
+    },
+    {
+     "name": "hit",
+     "kind": "method",
+     "type": "method(int damage)",
+     "definition": 9,
+     "from": "Goblin"
+    },
+    {
+     "name": "burn",
+     "kind": "method",
+     "type": "method()",
+     "definition": 11,
+     "from": "Goblin"
+    },
+    {
+     "name": "growl",
+     "kind": "method",
+     "type": "method()",
+     "definition": 12,
+     "from": "Goblin",
+     "private": true
+    },
+    {
+     "name": "spawn",
+     "kind": "method",
+     "type": "method()",
+     "definition": 13,
+     "from": "Goblin",
+     "static": true
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "name": "count",
+   "kind": "field",
+   "type": "int",
+   "file": "main.cas",
+   "line": 10,
+   "column": 16,
+   "endColumn": 21,
+   "visible": {
+    "file": "main.cas",
+    "from": 9,
+    "to": 34
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 0
+   },
+   "static": true
+  },
+  {
+   "id": 7,
+   "name": "hp",
+   "kind": "field",
+   "type": "int",
+   "file": "main.cas",
+   "line": 11,
+   "column": 9,
+   "endColumn": 11,
+   "visible": {
+    "file": "main.cas",
+    "from": 9,
+    "to": 34
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 10
+   }
+  },
+  {
+   "id": 8,
+   "name": "rage",
+   "kind": "field",
+   "type": "int",
+   "file": "main.cas",
+   "line": 12,
+   "column": 17,
+   "endColumn": 21,
+   "visible": {
+    "file": "main.cas",
+    "from": 9,
+    "to": 34
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 0
+   },
+   "private": true
+  },
+  {
+   "id": 9,
+   "name": "hit",
+   "kind": "method",
+   "type": "method(int damage)",
+   "file": "main.cas",
+   "line": 18,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.cas",
+    "from": 9,
+    "to": 34
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 10,
+   "name": "damage",
+   "kind": "parameter",
+   "type": "int",
+   "file": "main.cas",
+   "line": 18,
+   "column": 20,
+   "endColumn": 26,
+   "visible": {
+    "file": "main.cas",
+    "from": 18,
+    "to": 21
+   },
+   "inside": 9,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 11,
+   "name": "burn",
+   "kind": "method",
+   "type": "method()",
+   "file": "main.cas",
+   "line": 23,
+   "column": 12,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.cas",
+    "from": 9,
+    "to": 34
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 12,
+   "name": "growl",
+   "kind": "method",
+   "type": "method()",
+   "file": "main.cas",
+   "line": 27,
+   "column": 20,
+   "endColumn": 25,
+   "visible": {
+    "file": "main.cas",
+    "from": 9,
+    "to": 34
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false,
+   "private": true
+  },
+  {
+   "id": 13,
+   "name": "spawn",
+   "kind": "method",
+   "type": "method()",
+   "file": "main.cas",
+   "line": 31,
+   "column": 19,
+   "endColumn": 24,
+   "visible": {
+    "file": "main.cas",
+    "from": 9,
+    "to": 34
+   },
+   "inside": 5,
+   "exported": false,
+   "locked": false,
+   "static": true
+  },
+  {
+   "id": 14,
+   "name": "Orc",
+   "kind": "module",
+   "type": "module",
+   "file": "main.cas",
+   "line": 36,
+   "column": 8,
+   "endColumn": 11,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 57
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "can": [
+    "Burnable",
+    "Hittable"
+   ],
+   "members": [
+    {
+     "name": "hit",
+     "kind": "method",
+     "type": "method(int damage)",
+     "definition": 15,
+     "from": "Orc"
+    },
+    {
+     "name": "count",
+     "kind": "field",
+     "type": "int",
+     "definition": 6,
+     "from": "Goblin",
+     "static": true
+    },
+    {
+     "name": "hp",
+     "kind": "field",
+     "type": "int",
+     "definition": 7,
+     "from": "Goblin"
+    },
+    {
+     "name": "rage",
+     "kind": "field",
+     "type": "int",
+     "definition": 8,
+     "from": "Goblin",
+     "private": true
+    },
+    {
+     "name": "burn",
+     "kind": "method",
+     "type": "method()",
+     "definition": 11,
+     "from": "Goblin"
+    },
+    {
+     "name": "growl",
+     "kind": "method",
+     "type": "method()",
+     "definition": 12,
+     "from": "Goblin",
+     "private": true
+    },
+    {
+     "name": "spawn",
+     "kind": "method",
+     "type": "method()",
+     "definition": 13,
+     "from": "Goblin",
+     "static": true
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "name": "hit",
+   "kind": "method",
+   "type": "method(int damage)",
+   "file": "main.cas",
+   "line": 37,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.cas",
+    "from": 36,
+    "to": 41
+   },
+   "inside": 14,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 16,
+   "name": "damage",
+   "kind": "parameter",
+   "type": "int",
+   "file": "main.cas",
+   "line": 37,
+   "column": 20,
+   "endColumn": 26,
+   "visible": {
+    "file": "main.cas",
+    "from": 37,
+    "to": 40
+   },
+   "inside": 15,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 17,
+   "name": "Game",
+   "kind": "module",
+   "type": "module",
+   "file": "main.cas",
+   "line": 43,
+   "column": 15,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 57
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "single": true,
+   "members": [
+    {
+     "name": "score",
+     "kind": "field",
+     "type": "int",
+     "definition": 18,
+     "from": "Game"
+    },
+    {
+     "name": "addPoint",
+     "kind": "method",
+     "type": "method()",
+     "definition": 19,
+     "from": "Game"
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "name": "score",
+   "kind": "field",
+   "type": "int",
+   "file": "main.cas",
+   "line": 44,
+   "column": 9,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.cas",
+    "from": 43,
+    "to": 49
+   },
+   "inside": 17,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 0
+   }
+  },
+  {
+   "id": 19,
+   "name": "addPoint",
+   "kind": "method",
+   "type": "method()",
+   "file": "main.cas",
+   "line": 46,
+   "column": 12,
+   "endColumn": 20,
+   "visible": {
+    "file": "main.cas",
+    "from": 43,
+    "to": 49
+   },
+   "inside": 17,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 20,
+   "name": "g",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.cas",
+   "line": 51,
+   "column": 8,
+   "endColumn": 9,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 57
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 21,
+   "name": "h",
+   "kind": "variable",
+   "type": "Hittable",
+   "file": "main.cas",
+   "line": 52,
+   "column": 10,
+   "endColumn": 11,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 57
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 22,
+   "name": "fresh",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.cas",
+   "line": 32,
+   "column": 16,
+   "endColumn": 21,
+   "visible": {
+    "file": "main.cas",
+    "from": 32,
+    "to": 33
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  }
+ ],
+ "uses": [
+  {
+   "file": "main.cas",
+   "line": 5,
+   "column": 22,
+   "length": 8,
+   "definition": 0
+  },
+  {
+   "file": "main.cas",
+   "line": 9,
+   "column": 19,
+   "length": 8,
+   "definition": 3
+  },
+  {
+   "file": "main.cas",
+   "line": 15,
+   "column": 9,
+   "length": 5,
+   "definition": 6
+  },
+  {
+   "file": "main.cas",
+   "line": 19,
+   "column": 9,
+   "length": 2,
+   "definition": 7
+  },
+  {
+   "file": "main.cas",
+   "line": 19,
+   "column": 15,
+   "length": 6,
+   "definition": 10
+  },
+  {
+   "file": "main.cas",
+   "line": 20,
+   "column": 9,
+   "length": 4,
+   "definition": 8
+  },
+  {
+   "file": "main.cas",
+   "line": 24,
+   "column": 9,
+   "length": 2,
+   "definition": 7
+  },
+  {
+   "file": "main.cas",
+   "line": 32,
+   "column": 9,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.cas",
+   "line": 32,
+   "column": 27,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.cas",
+   "line": 36,
+   "column": 17,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.cas",
+   "line": 38,
+   "column": 14,
+   "length": 3,
+   "definition": 9
+  },
+  {
+   "file": "main.cas",
+   "line": 38,
+   "column": 18,
+   "length": 6,
+   "definition": 16
+  },
+  {
+   "file": "main.cas",
+   "line": 39,
+   "column": 9,
+   "length": 5,
+   "definition": 12
+  },
+  {
+   "file": "main.cas",
+   "line": 47,
+   "column": 9,
+   "length": 5,
+   "definition": 18
+  },
+  {
+   "file": "main.cas",
+   "line": 51,
+   "column": 1,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.cas",
+   "line": 51,
+   "column": 15,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.cas",
+   "line": 52,
+   "column": 1,
+   "length": 8,
+   "definition": 0
+  },
+  {
+   "file": "main.cas",
+   "line": 52,
+   "column": 13,
+   "length": 1,
+   "definition": 20
+  },
+  {
+   "file": "main.cas",
+   "line": 53,
+   "column": 1,
+   "length": 1,
+   "definition": 21
+  },
+  {
+   "file": "main.cas",
+   "line": 53,
+   "column": 3,
+   "length": 3,
+   "definition": 1
+  },
+  {
+   "file": "main.cas",
+   "line": 54,
+   "column": 1,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.cas",
+   "line": 54,
+   "column": 8,
+   "length": 5,
+   "definition": 13
+  },
+  {
+   "file": "main.cas",
+   "line": 55,
+   "column": 1,
+   "length": 4,
+   "definition": 17
+  },
+  {
+   "file": "main.cas",
+   "line": 55,
+   "column": 6,
+   "length": 8,
+   "definition": 19
+  },
+  {
+   "file": "main.cas",
+   "line": 56,
+   "column": 7,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "main.cas",
+   "line": 56,
+   "column": 14,
+   "length": 5,
+   "definition": 6
+  },
+  {
+   "file": "main.cas",
+   "line": 56,
+   "column": 21,
+   "length": 1,
+   "definition": 20
+  },
+  {
+   "file": "main.cas",
+   "line": 56,
+   "column": 23,
+   "length": 2,
+   "definition": 7
+  },
+  {
+   "file": "main.cas",
+   "line": 56,
+   "column": 27,
+   "length": 4,
+   "definition": 17
+  },
+  {
+   "file": "main.cas",
+   "line": 56,
+   "column": 32,
+   "length": 5,
+   "definition": 18
+  }
+ ],
+ "mistakes": [],
+ "tools": [
+  {
+   "type": "int",
+   "name": "padded",
+   "signature": "method string padded(int width)",
+   "help": "the number as text, filled with zeros in front: \"007\"",
+   "box": false
+  }
+ ]
+}

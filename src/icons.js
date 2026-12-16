@@ -19,8 +19,8 @@ export function iconFor(path, dir = false, open = false, media = null) {
   if (/\.(lst|lust)$/.test(name)) return "lust";
   if (/\.lsc$/.test(name)) return "lust-script";
   if (/\.lql$/.test(name)) return "lust-query";
-  // Veer's own: Vr, in its green and blue.
-  if (/\.vr$/.test(name)) return "veer";
+  // Cas's own: Cas, in its green and blue.
+  if (/\.cas$/.test(name)) return "cas";
   if (MAP.name[name]) return MAP.name[name];
   for (let i = name.indexOf("."); i >= 0; i = name.indexOf(".", i + 1)) {
     const e = MAP.ext[name.slice(i + 1)];

@@ -54,16 +54,16 @@ import { Lsp, norm, uriToPath, pathToUri, toOffset, toPos, severity, unsnippet, 
 import { ansiToHtml, esc } from "./ansi.js";
 import { LANGS, langOf, dotOf, fenceLanguage } from "./langs.js";
 import { Keymap, keyString } from "./keys.js";
-import { settings, DEFAULTS, loadSettings, setSetting, initSettings, settingsHtml, applySettingsFind, wireSettings, isRecording, refreshSettingsTools, openInBrowser, browserApp, INSTALLS, INSTALL_FOR, installTool, findVeer, veerProgram } from "./settings.js";
-import { veerFolders, veerRoot, veerLibraryFolder, veerRel, parseVeerCheck, veerSeverity, veerCheckSummary, VEER_MISSING, veerVersion, compareVersions, veerColourSet } from "./veer.js";
-import { VeerRun, veerStrict, reloadNotice, reloadReport, reloadFiles, VEER_RELOAD_FROM, VEER_RELOAD_UPDATE, VEER_NOTHING_RUNNING } from "./veerreload.js";
+import { settings, DEFAULTS, loadSettings, setSetting, initSettings, settingsHtml, applySettingsFind, wireSettings, isRecording, refreshSettingsTools, openInBrowser, browserApp, INSTALLS, INSTALL_FOR, installTool, findCas, casProgram } from "./settings.js";
+import { casFolders, casRoot, casLibraryFolder, casRel, parseCasCheck, casSeverity, casCheckSummary, CAS_MISSING, casVersion, compareVersions, casColourSet } from "./cas.js";
+import { CasRun, casStrict, reloadNotice, reloadReport, reloadFiles, CAS_RELOAD_FROM, CAS_RELOAD_UPDATE, CAS_NOTHING_RUNNING } from "./casreload.js";
 import { APP_NAME } from "./app.js";
 import { bracketColors, indentGuides, stickyScroll } from "./editorx.js";
 import { followBottom } from "./follow.js";
 import { smoothScrolling } from "./smooth.js";
 import { initTerminal } from "./terminal.js";
 import { initNav } from "./nav.js";
-import { initVeerNav } from "./veernav.js";
+import { initCasNav } from "./casnav.js";
 import { initDeps } from "./deps.js";
 import { initSnippets } from "./snippets.js";
 import { initGit } from "./git.js";
@@ -685,7 +685,7 @@ function openServerSettings(id) {
 async function goToDefinition(path = S.active, pos) {
   const b = S.bufs.get(path);
   if (!b) return;
-  if (app.veerNav?.handles(b)) return app.veerNav.definition(path, pos);
+  if (app.casNav?.handles(b)) return app.casNav.definition(path, pos);
   if (app.textNav?.handles(b)) return app.textNav.definition();
   const srv = needServer(b, "Go to definition");
   if (!srv) return;
@@ -776,7 +776,7 @@ async function formatActive() {
 async function renameSymbol() {
   const path = S.active, b = S.bufs.get(path);
   if (!b || b.ro) return;
-  if (app.veerNav?.handles(b)) return app.veerNav.rename(path);
+  if (app.casNav?.handles(b)) return app.casNav.rename(path);
   if (app.textNav?.handles(b)) return app.textNav.rename();
   const srv = needServer(b, "Rename");
   if (!srv) return;
@@ -859,10 +859,10 @@ async function showInfo() {
     syncDoc(path, doc);
     const md = hoverMarkdown(await srv.request("textDocument/hover", srv.at(path, doc, pos)));
     if (md.trim()) parts.push(md);
-  } else if (app.veerNav?.handles(b)) {
-    // Veer: what the name is and its type, or a ready-made tool's signature and help (veer info).
-    const md = await app.veerNav.info(path, pos);
-    if (md == null) return; // it said why (Veer missing or too old)
+  } else if (app.casNav?.handles(b)) {
+    // Cas: what the name is and its type, or a ready-made tool's signature and help (cas info).
+    const md = await app.casNav.info(path, pos);
+    if (md == null) return; // it said why (Cas missing or too old)
     if (md) parts.push(md);
   } else if (app.textNav?.handles(b)) {
     // Lust: the same as the mouse hover (a style word or piece), else where the name is declared.
@@ -1222,7 +1222,7 @@ function makeBuffer(path, text, opts = {}) {
   if (srv && !b.ro) { b.sent = b.saved; b.pend = null; ensureServer(b.lang); srv.open(path, b.saved.toString(), LANGS[b.lang].languageId); scheduleHints(path, 300); }
   if (S.diags.has(path)) applyDiags(path);
   if (b.lang === "lust" && !b.virtual) setTimeout(() => lustCheck(path), 0);
-  if (b.lang === "veer" && !b.virtual) setTimeout(() => veerCheck(path), 0);
+  if (b.lang === "cas" && !b.virtual) setTimeout(() => casCheck(path), 0);
   return b;
 }
 
@@ -1547,8 +1547,8 @@ async function saveNow(path) {
   const b = S.bufs.get(path);
   if (!b || b.ro) return true;
   // A formatter that hangs (a busy server, a looping Prettier plugin) mustn't stop the save.
-  // Veer files follow Settings › Veer's own switch; the rest, Settings › Editing's.
-  const fmtOnSave = b.lang === "veer" ? settings.veerFormatOnSave : settings.formatOnSave;
+  // Cas files follow Settings › Cas's own switch; the rest, Settings › Editing's.
+  const fmtOnSave = b.lang === "cas" ? settings.casFormatOnSave : settings.formatOnSave;
   if (fmtOnSave && (formatterFor(path, b) || serverOf(b)?.alive) && b.dirty) {
     let slow = false;
     const late = { onSave: true };
@@ -1641,60 +1641,60 @@ async function lustCheck(path) {
 }
 // An edited .editorconfig applies to the open files at once.
 saveHooks.push((path) => { if (base(path) === ".editorconfig") { ecCache.clear(); for (const p of S.bufs.keys()) applyEditorConfig(p); } });
-saveHooks.push((path, b) => { if (b.lang === "lust") lustCheck(path); if (b.lang === "veer") veerCheck(path); if (/\.css$|tailwind\.config\./.test(path)) tailwindChanged(); });
+saveHooks.push((path, b) => { if (b.lang === "lust") lustCheck(path); if (b.lang === "cas") casCheck(path); if (/\.css$|tailwind\.config\./.test(path)) tailwindChanged(); });
 
-// ---------- Veer: mistakes in the Problems list ----------
-// When a .vr file is opened or saved, `veer check --json` runs quietly on it (and on the project's
-// main.vr, which brings in the files it imports), and the mistakes become problems and squiggles.
-// Hints (Veer 0.10: things that might be wrong but don't stop the program) show in the lighter
+// ---------- Cas: mistakes in the Problems list ----------
+// When a .cas file is opened or saved, `cas check --json` runs quietly on it (and on the project's
+// main.cas, which brings in the files it imports), and the mistakes become problems and squiggles.
+// Hints (Cas 0.10: things that might be wrong but don't stop the program) show in the lighter
 // info style, and aren't counted as errors.
-// Veer runs from the project folder, the nearest one up with a main.vr (veer's own rule), and
+// Cas runs from the project folder, the nearest one up with a main.cas (cas's own rule), and
 // names files from there, so clicking a mistake opens the right file.
-const veerProjects = new Map(); // a .vr file -> { root, main } (main: the project's main.vr, if it has one)
-async function veerProjectOf(path) {
-  const file = norm(path), dirs = veerFolders(file);
-  const stats = await invoke("file_stats", { paths: dirs.map((d) => join(d, "main.vr")) }).catch(() => []);
-  const root = norm(veerRoot(file, (d) => stats[dirs.indexOf(d)] != null));
-  const main = stats[dirs.indexOf(root)] != null ? join(root, "main.vr") : null;
+const casProjects = new Map(); // a .cas file -> { root, main } (main: the project's main.cas, if it has one)
+async function casProjectOf(path) {
+  const file = norm(path), dirs = casFolders(file);
+  const stats = await invoke("file_stats", { paths: dirs.map((d) => join(d, "main.cas")) }).catch(() => []);
+  const root = norm(casRoot(file, (d) => stats[dirs.indexOf(d)] != null));
+  const main = stats[dirs.indexOf(root)] != null ? join(root, "main.cas") : null;
   const p = { root, main };
-  veerProjects.set(file, p);
+  casProjects.set(file, p);
   return p;
 }
 // What each check found: the file checked -> Map(file -> its problems). A check speaks for the file
 // it checked and every file it found mistakes in, so older findings about those files are dropped.
-const veerFound = new Map(), veerShown = new Set(), veerSeqs = new Map();
-async function veerCheck(path) {
+const casFound = new Map(), casShown = new Set(), casSeqs = new Map();
+async function casCheck(path) {
   // A new, empty file isn't a mistake yet ("every file ends with end"): wait for something in it.
   if (!(S.bufs.get(path)?.state.doc.toString().trim() ?? "x")) return;
-  const { root, main } = await veerProjectOf(path);
+  const { root, main } = await casProjectOf(path);
   const targets = [norm(path), ...(main && norm(main) !== norm(path) ? [main] : [])];
-  const results = await Promise.all(targets.map((t) => veerCheckOne(t, root)));
+  const results = await Promise.all(targets.map((t) => casCheckOne(t, root)));
   return results[0];
 }
-/** Checks one file; gives its mistakes and hints (or null when veer couldn't check it). */
-async function veerCheckOne(target, root) {
-  const seq = (veerSeqs.get(target) || 0) + 1;
-  veerSeqs.set(target, seq);
+/** Checks one file; gives its mistakes and hints (or null when cas couldn't check it). */
+async function casCheckOne(target, root) {
+  const seq = (casSeqs.get(target) || 0) + 1;
+  casSeqs.set(target, seq);
   let r;
-  try { r = await invoke("run_capture", { cwd: root, program: veerProgram(), args: ["check", "--json", veerRel(root, target)], timeoutMs: 60000 }); }
-  catch { return null; } // veer isn't set up; Run and Check say how to fix that
-  if (seq !== veerSeqs.get(target)) return null; // a newer check of this file is on its way
-  const list = parseVeerCheck(r.out);
+  try { r = await invoke("run_capture", { cwd: root, program: casProgram(), args: ["check", "--json", casRel(root, target)], timeoutMs: 60000 }); }
+  catch { return null; } // cas isn't set up; Run and Check say how to fix that
+  if (seq !== casSeqs.get(target)) return null; // a newer check of this file is on its way
+  const list = parseCasCheck(r.out);
   if (!list) return null;
-  veerShowFound(target, root, list);
+  casShowFound(target, root, list);
   return list;
 }
 /**
- * Shows the mistakes `veer info` found while typing (veernav.js), in place of what the last check
+ * Shows the mistakes `cas info` found while typing (casnav.js), in place of what the last check
  * of this file found; a check of it still on its way is for older text, so it's dropped.
  */
-function veerShowTyped(path, root, list) {
+function casShowTyped(path, root, list) {
   const target = norm(path);
-  veerSeqs.set(target, (veerSeqs.get(target) || 0) + 1);
-  veerShowFound(target, root, list);
+  casSeqs.set(target, (casSeqs.get(target) || 0) + 1);
+  casShowFound(target, root, list);
 }
 /** Shows what a check (or a reload turned down) found: `target` speaks for itself and every file in `list`. */
-function veerShowFound(target, root, list) {
+function casShowFound(target, root, list) {
   const found = new Map([[target, []]]);
   for (const m of list) {
     const file = norm(isAbs(m.file) ? m.file : join(root, m.file));
@@ -1707,134 +1707,134 @@ function veerShowFound(target, root, list) {
       while (end < text.length && /\w/.test(text[end]) && /\w/.test(text[c] || "")) end++;
     }
     if (!found.has(file)) found.set(file, []);
-    found.get(file).push({ range: { start: { line: l, character: c }, end: { line: l, character: end } }, severity: veerSeverity(m.kind), message: m.message, source: "veer" });
+    found.get(file).push({ range: { start: { line: l, character: c }, end: { line: l, character: end } }, severity: casSeverity(m.kind), message: m.message, source: "cas" });
   }
-  for (const [t, m] of veerFound) if (t !== target) for (const f of found.keys()) m.delete(f);
-  veerFound.set(target, found);
+  for (const [t, m] of casFound) if (t !== target) for (const f of found.keys()) m.delete(f);
+  casFound.set(target, found);
   // Every file's problems: what the checks still speaking for it found, each mistake once.
   const all = new Map();
-  for (const m of veerFound.values()) for (const [f, l] of m) {
+  for (const m of casFound.values()) for (const [f, l] of m) {
     if (!all.has(f)) all.set(f, new Map());
     for (const d of l) all.get(f).set(`${d.range.start.line}:${d.range.start.character}:${d.message}`, d);
   }
-  for (const f of [...veerShown]) if (!all.get(f)?.size) { lspHandlers.diagnostics(f, []); veerShown.delete(f); }
-  for (const [f, l] of all) if (l.size) { veerShown.add(f); lspHandlers.diagnostics(f, [...l.values()]); }
+  for (const f of [...casShown]) if (!all.get(f)?.size) { lspHandlers.diagnostics(f, []); casShown.delete(f); }
+  for (const [f, l] of all) if (l.size) { casShown.add(f); lspHandlers.diagnostics(f, [...l.values()]); }
 }
-function openVeerSettings() { openSettings(); requestAnimationFrame(() => { const f = $("sVeerPath"); f?.focus(); f?.scrollIntoView({ block: "center" }); }); }
-/** Whether veer can be found; if not, says how to get it (with a way to Settings › Veer). */
-async function haveVeer() {
-  if (await invoke("tool_info", { name: veerProgram() }).catch(() => null)) return true;
-  const c = await choose(VEER_MISSING, ["Open Settings › Veer", "Get Veer (web page)", "Cancel"]);
-  if (c === "Get Veer (web page)") openInBrowser("https://github.com/Rhyslos/veer/releases").catch(() => {});
-  if (c === "Open Settings › Veer") openVeerSettings();
+function openCasSettings() { openSettings(); requestAnimationFrame(() => { const f = $("sCasPath"); f?.focus(); f?.scrollIntoView({ block: "center" }); }); }
+/** Whether cas can be found; if not, says how to get it (with a way to Settings › Cas). */
+async function haveCas() {
+  if (await invoke("tool_info", { name: casProgram() }).catch(() => null)) return true;
+  const c = await choose(CAS_MISSING, ["Open Settings › Cas", "Get Cas (web page)", "Cancel"]);
+  if (c === "Get Cas (web page)") openInBrowser("https://github.com/Rhyslos/Cas/releases").catch(() => {});
+  if (c === "Open Settings › Cas") openCasSettings();
   return false;
 }
-// Check (Ctrl Alt C) on a Veer file: check it now and show what was found.
-async function veerCheckNow() {
+// Check (Ctrl Alt C) on a Cas file: check it now and show what was found.
+async function casCheckNow() {
   const path = S.active;
   await saveAll();
-  if (!(await haveVeer())) return;
-  const list = await veerCheck(path);
-  if (list == null) { toast("Veer couldn't check " + base(path) + ". Is veer.exe in Settings › Veer the right one?", 6000); return; }
-  const said = veerCheckSummary(list, base(path));
+  if (!(await haveCas())) return;
+  const list = await casCheck(path);
+  if (list == null) { toast("Cas couldn't check " + base(path) + ". Is cas.exe in Settings › Cas the right one?", 6000); return; }
+  const said = casCheckSummary(list, base(path));
   if (said.panel) showPanel("problems", true);
   if (!said.panel || !list.some((m) => m.kind === "mistake")) toast(said.text);
 }
 
-// ---------- Veer: changing the running game ----------
-// With Veer 0.16 or newer, a game started with Run (veer run --reload) or Debug (veer run --debug)
-// takes new code while it runs, keeping its values (Veer's docs/reload-json.md). Saving a .vr file
-// of the game's project sends it (Settings › Veer can turn that off), and "Veer: apply changes to
-// the running game" sends the open files' texts, saved or not. Veer turns down new code with
+// ---------- Cas: changing the running game ----------
+// With Cas 0.16 or newer, a game started with Run (cas run --reload) or Debug (cas run --debug)
+// takes new code while it runs, keeping its values (Cas's docs/reload-json.md). Saving a .cas file
+// of the game's project sends it (Settings › Cas can turn that off), and "Cas: apply changes to
+// the running game" sends the open files' texts, saved or not. Cas turns down new code with
 // mistakes, and the game goes on with the code it had.
-let veerRunReloads = false; // whether the next Run starts the game with --reload (Veer 0.16+)
-async function veerVersionNow() {
-  const r = await invoke("run_capture", { cwd: ".", program: veerProgram(), args: ["--version"] }).catch(() => null);
-  return veerVersion(r?.out || "");
+let casRunReloads = false; // whether the next Run starts the game with --reload (Cas 0.16+)
+async function casVersionNow() {
+  const r = await invoke("run_capture", { cwd: ".", program: casProgram(), args: ["--version"] }).catch(() => null);
+  return casVersion(r?.out || "");
 }
-async function veerCanReload() {
-  const v = await veerVersionNow();
-  return !!v && compareVersions(v, VEER_RELOAD_FROM) >= 0;
+async function casCanReload() {
+  const v = await casVersionNow();
+  return !!v && compareVersions(v, CAS_RELOAD_FROM) >= 0;
 }
-/** The VeerRun for a Run step started with --reload: its output shown as plain veer run shows it. */
-async function veerRunFor(step, run, cwd) {
+/** The CasRun for a Run step started with --reload: its output shown as plain cas run shows it. */
+async function casRunFor(step, run, cwd) {
   const main = join(cwd, step.args.at(-1));
   const text = S.bufs.get(norm(main))?.state.doc.toString() ?? (await invoke("read_file", { path: main }).catch(() => ""));
-  const game = new VeerRun({
+  const game = new CasRun({
     send: (o) => { if (S.run === run) invoke("task_input", { text: JSON.stringify(o) }).catch(() => {}); },
     show: (text, partial) => showLine({ run, stream: "stdout", text, partial }),
-    onReload: (m) => veerReloadShow(m),
-    strict: veerStrict(text),
+    onReload: (m) => casReloadShow(m),
+    strict: casStrict(text),
   });
   game.run = run;
   game.root = norm(cwd);
   return game;
 }
-/** The Veer game running now that can take new code, with its project folder; null when none. */
-function veerGame() {
-  if (debug?.veerActive) return debug.veerReloadable ? { root: debug.veerRoot, reload: (files) => debug.veerReload(files) } : null;
-  if (S.veerRun?.running) return { root: S.veerRun.root, reload: (files) => S.veerRun.reload(files) };
+/** The Cas game running now that can take new code, with its project folder; null when none. */
+function casGame() {
+  if (debug?.casActive) return debug.casReloadable ? { root: debug.casRoot, reload: (files) => debug.casReload(files) } : null;
+  if (S.casRun?.running) return { root: S.casRun.root, reload: (files) => S.casRun.reload(files) };
   return null;
 }
-/** A Veer game is running but its Veer is too old to take new code (Run fell back to plain veer run). */
-const veerGameTooOld = () => (debug?.veerActive ? !!debug.veerTooOld : S.running && S.runLabel === "veer run" && !S.veerRun);
-let veerReloadWhy = "", veerReloadRoot = null;
-async function veerApply(files, why) {
-  const g = veerGame();
+/** A Cas game is running but its Cas is too old to take new code (Run fell back to plain cas run). */
+const casGameTooOld = () => (debug?.casActive ? !!debug.casTooOld : S.running && S.runLabel === "cas run" && !S.casRun);
+let casReloadWhy = "", casReloadRoot = null;
+async function casApply(files, why) {
+  const g = casGame();
   if (!g) return false;
-  veerReloadWhy = why;
-  veerReloadRoot = g.root;
+  casReloadWhy = why;
+  casReloadRoot = g.root;
   try { await g.reload(files); }
   catch (e) { toast(String(e.message || e), 6000); }
   return true;
 }
 /** What a reload did: a short notice, the details in the Output panel, and mistakes in Problems. */
-function veerReloadShow(m) {
-  const why = veerReloadWhy;
-  if (m.event !== "reloadWaiting") veerReloadWhy = "";
+function casReloadShow(m) {
+  const why = casReloadWhy;
+  if (m.event !== "reloadWaiting") casReloadWhy = "";
   const cls = m.event === "reloadMistakes" ? "bad" : m.event === "reloadWaiting" ? "warn" : "ok";
   for (const l of reloadReport(m, why)) appendOut(l.kind === "head" ? `<span class="done ${cls}">${ansiToHtml(l.text)}</span>` : ansiToHtml(l.text));
   toast(reloadNotice(m), m.event === "reloadMistakes" ? 7000 : 4000);
-  if (veerReloadRoot && m.event !== "reloadWaiting") {
+  if (casReloadRoot && m.event !== "reloadWaiting") {
     const mistakes = m.event === "reloadMistakes" && Array.isArray(m.mistakes) ? m.mistakes.filter((x) => x && x.file && x.line) : [];
-    veerShowFound("@reload", veerReloadRoot, mistakes.map((x) => ({ kind: x.kind === "hint" ? "hint" : "mistake", file: x.file, line: x.line, column: x.column || 1, message: x.message })));
+    casShowFound("@reload", casReloadRoot, mistakes.map((x) => ({ kind: x.kind === "hint" ? "hint" : "mistake", file: x.file, line: x.line, column: x.column || 1, message: x.message })));
   }
 }
 // Saving sends the saved files (several saved at once go together).
-const veerSaved = new Map();
-let veerSaveTimer = null;
+const casSaved = new Map();
+let casSaveTimer = null;
 saveHooks.push((path, b) => {
-  if (b.lang !== "veer" || b.virtual || !settings.veerReloadOnSave || startSteps.busy) return;
-  const g = veerGame();
+  if (b.lang !== "cas" || b.virtual || !settings.casReloadOnSave || startSteps.busy) return;
+  const g = casGame();
   if (!g || !isUnder(norm(path), g.root)) return;
-  if (debug?.veerActive) debug.veerReloadSoon(); // before the debugger sends this file's breakpoints (its save hook comes after this one)
-  veerSaved.set(norm(path), b.saved.toString());
-  clearTimeout(veerSaveTimer);
-  veerSaveTimer = setTimeout(() => {
-    const files = Object.fromEntries(veerSaved);
-    veerSaved.clear();
+  if (debug?.casActive) debug.casReloadSoon(); // before the debugger sends this file's breakpoints (its save hook comes after this one)
+  casSaved.set(norm(path), b.saved.toString());
+  clearTimeout(casSaveTimer);
+  casSaveTimer = setTimeout(() => {
+    const files = Object.fromEntries(casSaved);
+    casSaved.clear();
     const names = Object.keys(files).map(base);
-    veerApply(files, `${names.length === 1 ? names[0] : names.length + " files"} saved`);
+    casApply(files, `${names.length === 1 ? names[0] : names.length + " files"} saved`);
   }, 150);
 });
-async function veerApplyNow() {
-  const g = veerGame();
+async function casApplyNow() {
+  const g = casGame();
   if (!g) {
-    if (veerGameTooOld()) {
-      const c = await choose(VEER_RELOAD_UPDATE, ["Open Settings › Veer", "Cancel"]);
-      if (c === "Open Settings › Veer") openVeerSettings();
-    } else toast(VEER_NOTHING_RUNNING, 6000);
+    if (casGameTooOld()) {
+      const c = await choose(CAS_RELOAD_UPDATE, ["Open Settings › Cas", "Cancel"]);
+      if (c === "Open Settings › Cas") openCasSettings();
+    } else toast(CAS_NOTHING_RUNNING, 6000);
     return;
   }
-  const paths = [...S.bufs.keys()].filter((p) => { const b = S.bufs.get(p); return b.lang === "veer" && !b.virtual && isUnder(norm(p), g.root); });
-  veerApply(reloadFiles(paths, (p) => S.bufs.get(p)?.state.doc.toString()), "applied from the command list");
+  const paths = [...S.bufs.keys()].filter((p) => { const b = S.bufs.get(p); return b.lang === "cas" && !b.virtual && isUnder(norm(p), g.root); });
+  casApply(reloadFiles(paths, (p) => S.bufs.get(p)?.state.doc.toString()), "applied from the command list");
 }
 
 // ---------- Live Server ----------
 // Serves the open folder on localhost and reloads the page whenever a file in it is saved.
 const live = { port: 0, root: null };
 let updater = null;
-let testsUi = null; // the Tests panel (initTests), asked whether Veer's tests are running
+let testsUi = null; // the Tests panel (initTests), asked whether Cas's tests are running
 function liveUrl() {
   const b = S.bufs.get(S.active);
   const rel = b && !b.virtual && b.lang === "html" && isUnder(S.active, live.root) ? norm(S.active).slice(norm(live.root).length).replace(/^\/+/, "") : "";
@@ -2193,8 +2193,8 @@ function aggregateDirs() {
 function dirCounts(d) { return dirAgg.get(d) || { e: 0, w: 0 }; }
 const cntHtml = ({ e, w }, dirty) => (e ? `<span class="cnt e">${e}</span>` : w ? `<span class="cnt w">${w}</span>` : dirty ? `<span class="cnt" aria-label="unsaved">●</span>` : "");
 
-// A Veer game's libraries (Veer 0.25): its libraries/ folder, and each library in it, beside a main.vr.
-const veerHasMain = (dir) => !!S.kids.get(dir)?.some((k) => !k.dir && k.name === "main.vr");
+// A Cas game's libraries (Cas 0.25): its libraries/ folder, and each library in it, beside a main.cas.
+const casHasMain = (dir) => !!S.kids.get(dir)?.some((k) => !k.dir && k.name === "main.cas");
 function nodeHtml(n, depth) {
   const pad = 4 + depth * 14;
   const cur = S.sel === n.path;
@@ -2203,9 +2203,9 @@ function nodeHtml(n, depth) {
     const open = S.open.has(n.path);
     const c = dirCounts(n.path);
     const gd = app.treeDecor?.(n.path, true);
-    const lib = veerLibraryFolder(n.path, veerHasMain);
+    const lib = casLibraryFolder(n.path, casHasMain);
     const icon = lib ? iconHtml(parent(n.path) + "/lib", true, open) : iconHtml(n.path, true, open, n.media);
-    const tag = lib === "library" ? `<span class="tag" title="A Veer library: import it by its name, import … from &quot;${esc(n.name)}&quot;;">library</span>` : "";
+    const tag = lib === "library" ? `<span class="tag" title="A Cas library: import it by its name, import … from &quot;${esc(n.name)}&quot;;">library</span>` : "";
     let h = `<button class="node folder${DIMMED.has(n.name) ? " dim" : ""}${c.e ? " err" : c.w ? " warn" : ""}${cur ? " sel" : ""}${treeClip?.cut && treeClip.path === n.path ? " cut" : ""}${gd && !c.e && !c.w ? " " + gd.cls : ""}" ${common} style="padding-left:${pad}px" data-dir="${esc(n.path)}" aria-expanded="${open}"><span class="chev${open ? " open" : ""}">${CHEV}</span>${fileIcons() ? icon : `<span class="ico">${ICON_FOLDER}</span>`}<span class="lbl">${esc(n.name)}</span>${tag}${open ? "" : cntHtml(c)}</button>`;
     if (open) {
       const kids = S.kids.get(n.path);
@@ -2869,8 +2869,8 @@ async function updateCtx() {
 function taskKind(P = S.ctx) {
   // A .lust file runs with lust, whatever project it sits in (or none).
   if (S.bufs.get(S.active)?.lang === "lust" && !S.bufs.get(S.active).virtual) return "lust";
-  // A .vr file runs with veer, from its project folder.
-  if (S.bufs.get(S.active)?.lang === "veer" && !S.bufs.get(S.active).virtual) return "veer";
+  // A .cas file runs with cas, from its project folder.
+  if (S.bufs.get(S.active)?.lang === "cas" && !S.bufs.get(S.active).virtual) return "cas";
   // A .lua file runs on its own with the lua interpreter.
   if (S.bufs.get(S.active)?.lang === "lua" && !S.bufs.get(S.active).virtual) return "lua";
   const b = S.bufs.get(S.active), lang = b && !b.virtual ? b.lang : null;
@@ -2901,12 +2901,12 @@ function taskSteps(action, P = S.ctx) {
     // A release build takes longer and makes the fastest program, for sharing (.lst only).
     return { run: [step("run", true)], check: [step("check")], build: [step("build")], release: script ? null : [step("build", false, ["--release"])], lua: [step("lua")], rust: script ? null : [step("rust")] }[action] || null;
   }
-  if (kind === "veer") {
-    // Run starts the project's main.vr when it has one (that's where a Veer game begins), else the
+  if (kind === "cas") {
+    // Run starts the project's main.cas when it has one (that's where a Cas game begins), else the
     // open file, from the project folder so the files it imports and its saves are found.
-    const p = veerProjects.get(norm(S.active)) || { root: parent(S.active), main: null };
+    const p = casProjects.get(norm(S.active)) || { root: parent(S.active), main: null };
     const target = p.main || S.active;
-    return action === "run" ? [{ label: "veer run", program: veerProgram(), args: ["run", veerRel(p.root, target)], cwd: p.root, veer: true }] : null;
+    return action === "run" ? [{ label: "cas run", program: casProgram(), args: ["run", casRel(p.root, target)], cwd: p.root, cas: true }] : null;
   }
   const nodeFile = () => {
     const b = S.bufs.get(S.active);
@@ -2965,15 +2965,15 @@ function taskLabel(action) {
 async function runAction(action) {
   if (!S.root) { toast("Open a folder first."); return; }
   const P = await updateCtx();
-  // Veer: Check fills Problems (no output to read), Test runs through the Tests panel, and Run
-  // first finds the project folder and makes sure veer is there.
-  if (taskKind(P) === "veer") {
-    if (action === "check") return veerCheckNow();
+  // Cas: Check fills Problems (no output to read), Test runs through the Tests panel, and Run
+  // first finds the project folder and makes sure cas is there.
+  if (taskKind(P) === "cas") {
+    if (action === "check") return casCheckNow();
     if (action === "test" && keymap.cmds.has("tests.all")) return keymap.cmds.get("tests.all").run();
     if (action === "run") {
-      await veerProjectOf(S.active);
-      if (!(await haveVeer())) return;
-      veerRunReloads = await veerCanReload();
+      await casProjectOf(S.active);
+      if (!(await haveCas())) return;
+      casRunReloads = await casCanReload();
     }
   }
   // Test (status bar, Ctrl+Alt+T) in Rust and C# runs through the Tests panel, so the panel and
@@ -2997,9 +2997,9 @@ async function runAction(action) {
     return;
   }
   let steps = taskSteps(action, P);
-  // Veer 0.16 and newer: Run starts the game so its code can be changed while it runs (saving a
-  // .vr file sends the new code). It looks just as plain veer run did; VeerRun reads its messages.
-  if (steps && action === "run" && taskKind(P) === "veer" && veerRunReloads) steps = steps.map((s) => ({ ...s, args: [s.args[0], "--reload", ...s.args.slice(1)], veerReload: true }));
+  // Cas 0.16 and newer: Run starts the game so its code can be changed while it runs (saving a
+  // .cas file sends the new code). It looks just as plain cas run did; CasRun reads its messages.
+  if (steps && action === "run" && taskKind(P) === "cas" && casRunReloads) steps = steps.map((s) => ({ ...s, args: [s.args[0], "--reload", ...s.args.slice(1)], casReload: true }));
   if (!steps) {
     if (!P) toast(projectDirs().length > 1 ? "Open a file from the project you want. This folder holds several projects." : "No Cargo.toml, .csproj, .sln, project.godot or package.json here.", 5000);
     else if (taskKind(P) === "dotnet" && action === "run" && P.sln) { toast("This solution has several projects: pick the one Run starts.", 4000); dotnetHooks.pickStartup?.().then((ok) => ok && runAction("run")); }
@@ -3099,16 +3099,16 @@ async function startStep(step) {
   renderStatus();
   const run = ++S.runSeq;
   S.run = run; // set before starting, so events from an older run are ignored
-  S.veerRun?.exited(); // the game started before this is stopped as this starts
-  S.veerRun = step.veerReload ? await veerRunFor(step, run, cwd) : null;
+  S.casRun?.exited(); // the game started before this is stopped as this starts
+  S.casRun = step.casReload ? await casRunFor(step, run, cwd) : null;
   // lust run sends the States panel its things' states, once the panel has been opened (states.js).
   const isLustRun = !!step.lust && step.args[0] === "run";
   const states = isLustRun && !!statesPanel?.wants();
   if (isLustRun) statesPanel?.started(run, states);
-  try { await invoke("run_task", { run, root: cwd, program: step.program, args: step.args, install: !!step.install, env: step.env ? Object.entries(step.env).map(([k, v]) => [k, String(v)]) : null, states, messages: !!step.veerReload }); }
+  try { await invoke("run_task", { run, root: cwd, program: step.program, args: step.args, install: !!step.install, env: step.env ? Object.entries(step.env).map(([k, v]) => [k, String(v)]) : null, states, messages: !!step.casReload }); }
   catch (e) {
     S.running = false; S.runInput = false;
-    if (S.veerRun?.run === run) { S.veerRun.exited(); S.veerRun = null; }
+    if (S.casRun?.run === run) { S.casRun.exited(); S.casRun = null; }
     // A restricted folder: ask, and go on from this step if the answer is yes.
     if (isUntrustedError(e)) {
       renderStatus();
@@ -3120,7 +3120,7 @@ async function startStep(step) {
     S.queue = [];
     appendOut(`<span class="done bad">${esc(String(e))}</span>`);
     if (step.lust) appendOut(`<span class="done bad">Ledger couldn't start lust. Set where lust.exe is in Settings › Lust.</span>`);
-    if (step.veer) appendOut(`<span class="done bad">${esc(VEER_MISSING)}</span>`);
+    if (step.cas) appendOut(`<span class="done bad">${esc(CAS_MISSING)}</span>`);
     renderStatus(); const f = S.onFail; S.onFail = S.onDone = null; f?.();
   }
 }
@@ -3140,9 +3140,9 @@ listen("task-lines", (e) => {
   outFollow().changed();
 });
 function onLine(line) {
-  // A Veer game started to be changed while it runs: its lines are Veer's messages, which VeerRun
-  // turns into what plain veer run prints (and gives back through showLine).
-  if (S.veerRun && S.veerRun.run === line.run) { if (!line.partial) S.veerRun.receive(line.text); return; }
+  // A Cas game started to be changed while it runs: its lines are Cas's messages, which CasRun
+  // turns into what plain cas run prints (and gives back through showLine).
+  if (S.casRun && S.casRun.run === line.run) { if (!line.partial) S.casRun.receive(line.text); return; }
   showLine(line);
 }
 function showLine(line) {
@@ -3200,7 +3200,7 @@ listen("task-done", (e) => {
   const code = e.payload.run === S.stopped ? null : e.payload.code, secs = ((performance.now() - S.runStart) / 1000).toFixed(1);
   const stepWarn = code === 0 ? S.stepWarn : null;
   S.stepWarn = null;
-  if (S.veerRun?.run === e.payload.run) { S.veerRun.exited(); S.veerRun = null; } // its last unfinished line, then the exit code
+  if (S.casRun?.run === e.payload.run) { S.casRun.exited(); S.casRun = null; } // its last unfinished line, then the exit code
   if (stepWarn) S.runWarned = { label: S.runLabel, say: stepWarn };
   appendOut(`<span class="done ${stepWarn ? "warn" : code === 0 ? "ok" : "bad"}">${stepWarn ? "Finished, but " + esc(stepWarn) : code === 0 ? "Finished" : code == null ? "Stopped" : "Exited with code " + code} · ${secs}s</span>\n`);
   if (code === 0 && S.queue.length) { startStep(S.queue.shift()); return; }
@@ -3260,11 +3260,11 @@ function renderStatus() {
   if (tp) tp.hidden = !S.root || trusted() || !hasProjectCode();
   const kind = taskKind();
   const k = (id) => (keymap.label(id) ? ` (${keymap.label(id)})` : "");
-  const acts = !kind ? [] : kind === "lust" ? ["run", "check", "build"] : kind === "veer" ? ["run", "debug", "check", "test"] : kind === "html" || kind === "nodefile" || kind === "lua" ? ["run"] : kind === "node" ? ["run", "build", "test", "check", "scripts"].filter((a) => a === "scripts" || a === "run" || taskSteps(a)) : kind === "rust" ? ["run", "debug", "check", "test", "lint"] : kind === "dotnet" ? ["run", "debug", "build", "test"] : ["run", "debug", "scene", "build"].filter((a) => a === "debug" ? S.ctx?.dotnet : taskSteps(a));
+  const acts = !kind ? [] : kind === "lust" ? ["run", "check", "build"] : kind === "cas" ? ["run", "debug", "check", "test"] : kind === "html" || kind === "nodefile" || kind === "lua" ? ["run"] : kind === "node" ? ["run", "build", "test", "check", "scripts"].filter((a) => a === "scripts" || a === "run" || taskSteps(a)) : kind === "rust" ? ["run", "debug", "check", "test", "lint"] : kind === "dotnet" ? ["run", "debug", "build", "test"] : ["run", "debug", "scene", "build"].filter((a) => a === "debug" ? S.ctx?.dotnet : taskSteps(a));
   const id = { run: "task.run", build: "task.build", check: "task.check", test: "task.test", lint: "task.lint", scene: "task.scene", debug: "debug.start" };
   const hadFocus = $("stTasks").contains(document.activeElement) ? document.activeElement.dataset.task : null;
   // In restricted mode these run the project's code, so they ask for trust first: say so.
-  const locked = (a) => !!S.root && !trusted() && !(kind === "lust" && (a === "check" || a === "run")) && !(kind === "veer" && a === "check") && kind !== "html";
+  const locked = (a) => !!S.root && !trusted() && !(kind === "lust" && (a === "check" || a === "run")) && !(kind === "cas" && a === "check") && kind !== "html";
   $("stTasks").innerHTML = acts.map((a, i) => `<button data-task="${a}" class="${i === 0 ? "go" : ""}${locked(a) ? " locked" : ""}" title="${esc(taskLabel(a) + k(id[a]) + (locked(a) ? " · asks to trust this folder first" : ""))}">${i === 0 ? '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1.2l7 3.8-7 3.8z" fill="currentColor"/></svg>' : ""}${esc(taskLabel(a))}</button>`).join("");
   if (hadFocus) $("stTasks").querySelector(`[data-task="${hadFocus}"]`)?.focus();
   $("stStop").hidden = !S.running;
@@ -3293,7 +3293,7 @@ function renderStatus() {
   $("stSearch").hidden = true; // Ctrl E is on the welcome page and in the command list; the bar has better uses for the room
   // Pages without code (Settings, an image, a table) have no problems to count, unless some file does.
   // …or plain text and Markdown, which no checker looks at.
-  const ab = S.bufs.get(S.active), checked = ab && (serverOf(ab) || /^lust|^veer$/.test(ab.lang));
+  const ab = S.bufs.get(S.active), checked = ab && (serverOf(ab) || /^lust|^cas$/.test(ab.lang));
   $("stProblems").hidden = !checked && ![...S.diags.values()].some((l) => l?.length);
   $("stSettings").title = "Settings" + k("settings.open");
   $("stToggle").title = "Toggle explorer" + k("view.explorer");
@@ -3372,7 +3372,7 @@ function applyTheme() {
   if (settings.theme === "light" || settings.theme === "dark") document.documentElement.dataset.theme = settings.theme;
   else delete document.documentElement.dataset.theme;
   document.documentElement.dataset.code = settings.codeColours === "colourful" ? "colourful" : "quiet";
-  document.documentElement.dataset.veerColours = veerColourSet(settings.veerColours);
+  document.documentElement.dataset.casColours = casColourSet(settings.casColours);
   document.documentElement.toggleAttribute("data-smooth-caret", !!settings.smoothCaret);
   document.documentElement.dataset.cursor = ["block", "underline"].includes(settings.cursorStyle) ? settings.cursorStyle : "line";
 }
@@ -3393,7 +3393,7 @@ function applySetting(key) {
   if (key === "fileIcons") { renderTree(); renderTabs(); renderPaneHeads(); }
   if ((key === "luaVersion" || key === "luaServer") && started(servers.lua)) startServer("lua");
   if (key === "detectIndent") reconfigureAll();
-  if (key === "theme" || key === "codeColours" || key === "veerColours" || key === "smoothCaret" || key === "cursorStyle") applyTheme();
+  if (key === "theme" || key === "codeColours" || key === "casColours" || key === "smoothCaret" || key === "cursorStyle") applyTheme();
   if (["fontSize", "fontFamily", "uiFont", "uiSize"].includes(key)) applyFonts();
   if (key === "tabSize" || key === "wordWrap" || key === "markdownWrap") reconfigureAll();
   if (key === "inlayHints") for (const p of S.bufs.keys()) refreshHints(p);
@@ -3898,7 +3898,7 @@ C("task.stop", "Stop (the debugger, or the running task)", "Shift+F5", () => (de
 C("task.build", "Build", "Ctrl+Shift+B", () => runAction("build"));
 C("task.test", "Run tests", "Ctrl+Alt+T", () => runAction("test"));
 C("run.options", "Run and Debug: arguments and input for the program…", [], editRunOpts, { alias: "args argv command line parameters stdin input debug" });
-C("task.check", "Check for mistakes (cargo check, lust check, veer check, or the project's lint)", "Ctrl+Alt+C", () => runAction("check"));
+C("task.check", "Check for mistakes (cargo check, lust check, cas check, or the project's lint)", "Ctrl+Alt+C", () => runAction("check"));
 C("task.lint", "Clippy (Rust)", [], () => runAction("lint"));
 C("app.update", "Check for updates", [], () => updater?.check()?.catch(() => {}));
 C("panel.dock", "Move the panel (terminal, output) to the right or the bottom", [], togglePanelDock);
@@ -3906,14 +3906,14 @@ C("lust.lua", "Lust: show the Lua this file turns into", [], () => runAction("lu
 C("lust.rust", "Lust: show the Rust this file turns into (.lst)", [], () => runAction("rust"));
 C("lust.release", "Lust: build for release, the fastest program to share (.lst)", [], () => runAction("release"));
 // The guides open in the browser (they're carried inside Ledger, so they work offline).
-const GUIDE_NAMES = { lust: "Lust language guide", veer: "Veer language guide", ledger: "Ledger user guide" };
+const GUIDE_NAMES = { lust: "Lust language guide", cas: "Cas language guide", ledger: "Ledger user guide" };
 async function openGuide(name) {
   try { await invoke("open_guide", { name, browser: browserApp() || null }); toast(`The ${GUIDE_NAMES[name]} is opening in your browser.`); }
   catch (e) { toast(`Couldn't open the ${GUIDE_NAMES[name]}: ${e}`, 6000); }
 }
 C("docs.lust", "Docs: Lust language guide (in your browser)", [], () => openGuide("lust"), { alias: "help manual reference syntax documentation guide rulebook how lust" });
-C("veer.reload", "Veer: apply changes to the running game", [], veerApplyNow, { alias: "hot reload live code change update running game play veer vr apply" });
-C("docs.veer", "Docs: Veer language guide (in your browser)", [], () => openGuide("veer"), { alias: "help manual reference syntax documentation guide rulebook how veer vr learn" });
+C("cas.reload", "Cas: apply changes to the running game", [], casApplyNow, { alias: "hot reload live code change update running game play cas apply" });
+C("docs.cas", "Docs: Cas language guide (in your browser)", [], () => openGuide("cas"), { alias: "help manual reference syntax documentation guide rulebook how cas learn" });
 C("docs.ledger", "Docs: Ledger user guide (in your browser)", [], () => openGuide("ledger"), { alias: "help manual documentation guide shortcuts keys how" });
 C("view.zen", "Toggle zen mode (just the editor, full screen)", "Ctrl+Alt+Z", toggleZen);
 C("big.end", "Big file: show the end (read-only)", [], () => { const b = S.bufs.get(S.active); if (b?.bigPath) openBig(b.bigPath, true); else toast("This is for files too big to edit: open one and choose “Read it”."); }, { alias: "log tail last lines" });
@@ -4269,11 +4269,11 @@ async function closeFolder() {
   renderMain(); renderProblems();
 }
 async function newProject() {
-  const kinds = ["Web app with Vite (React, Vue, Svelte…)", "Next.js app", "Website (plain HTML, CSS and JS)", "Node.js program", "TypeScript program (Node.js, no framework)", "Lua program", "Lust program", "LustScript (.lsc, turns into Lua)", "Veer program", "Rust program", "Rust library", "C# console app", "C# class library", "Other .NET project (Web API, Blazor, MVC, WPF, tests…)"];
+  const kinds = ["Web app with Vite (React, Vue, Svelte…)", "Next.js app", "Website (plain HTML, CSS and JS)", "Node.js program", "TypeScript program (Node.js, no framework)", "Lua program", "Lust program", "LustScript (.lsc, turns into Lua)", "Cas program", "Rust program", "Rust library", "C# console app", "C# class library", "Other .NET project (Web API, Blazor, MVC, WPF, tests…)"];
   const i = await choose("What kind of project?", kinds, true);
   if (i == null || i < 0) return;
   if (i === kinds.length - 1) { dotnetHooks.newProject?.(); return; }
-  let kind = ["vite", "next", "web", "node", "ts", "lua", "lust", "lustscript", "veer", "rust", "rust-lib", "console", "classlib"][i];
+  let kind = ["vite", "next", "web", "node", "ts", "lua", "lust", "lustscript", "cas", "rust", "rust-lib", "console", "classlib"][i];
   if (kind === "lust") {
     // Every Lust program can have a view; this only picks the starting point.
     const w = await choose("Start with a window?", ["Yes: a window, with a piece of it in ui/", "No: a plain program"], true);
@@ -4329,7 +4329,7 @@ async function newProject() {
       () => openNewProject(at, "main.lst", null));
     return;
   }
-  const MAIN = { lust: "main.lst", "lust-app": "main.lst", lustscript: "main.lsc", veer: "main.vr", rust: "src/main.rs", "rust-lib": "src/lib.rs", console: "Program.cs", classlib: "Class1.cs", web: "index.html", node: "index.js", ts: "src/index.ts", lua: "main.lua" };
+  const MAIN = { lust: "main.lst", "lust-app": "main.lst", lustscript: "main.lsc", cas: "main.cas", rust: "src/main.rs", "rust-lib": "src/lib.rs", console: "Program.cs", classlib: "Class1.cs", web: "index.html", node: "index.js", ts: "src/index.ts", lua: "main.lua" };
   const plain = !["rust", "rust-lib", "console", "classlib"].includes(kind); // no language server to start
   try {
     const make = () => invoke("new_project", { parent: dir, name, kind });
@@ -4452,7 +4452,7 @@ const app = {
   ensureTrusted, isUntrustedError, askTrust, trustHooks,
   indentOf,
   updateCtx, taskKind, projectFor, projectDirs, invoke, keyString, openFolder, closeFolder,
-  veerProjectOf, veerProgram, haveVeer, veerRel, openVeerSettings, veerReloadShow, veerShowTyped, veerCheck, pathToUri,
+  casProjectOf, casProgram, haveCas, casRel, openCasSettings, casReloadShow, casShowTyped, casCheck, pathToUri,
   run: (id) => keymap.cmds.get(id)?.run(),
   openPaletteWith: (prefix) => openPalette("files", prefix),
   get fp() { return fp; },
@@ -4514,7 +4514,7 @@ listen("update-aborted", (e) => { if (e.payload?.from !== winLabel) updateAborte
 listen("settings-changed", (e) => { if (e.payload?.from !== winLabel) reloadSettingsFromFile(true); });
 async function boot() {
   await loadSettings();
-  await findVeer(); // a veer.exe Ledger installed, for Veer's Run and checks
+  await findCas(); // a cas.exe Ledger installed, for Cas's Run and checks
   settingsFile = norm(await invoke("settings_path").catch(() => "")) || null;
   initSettings({
     keymap, apply: applySetting, toast, choose, appName: APP_NAME,
@@ -4529,8 +4529,8 @@ async function boot() {
     installDebugger: (kind) => debug?.install(kind),
     debuggerFor: async (kind) => debug?.adapterPath(kind),
     checkUpdate: () => updater?.check()?.catch(() => {}),
-    // Veer isn't replaced while it runs: a program started with Run or the debugger, or the Tests panel running.
-    veerBusy: () => (S.running && S.runLabel === "veer run") || !!testsUi?.running?.() || !!debug?.veerActive,
+    // Cas isn't replaced while it runs: a program started with Run or the debugger, or the Tests panel running.
+    casBusy: () => (S.running && S.runLabel === "cas run") || !!testsUi?.running?.() || !!debug?.casActive,
   });
   updater = initUpdate({
     aborted: () => { updateAborted(); emit("update-aborted", { from: winLabel }).catch(() => {}); },
@@ -4581,7 +4581,7 @@ async function boot() {
   showSideView(sideViews[sideView] ? sideView : "files");
   term = initTerminal(app);
   navx = initNav(app);
-  initVeerNav(app, formatters);
+  initCasNav(app, formatters);
   initDeps(app);
   snippets = initSnippets(app, () => settingsFile);
   initGitMore(app, initGit(app));

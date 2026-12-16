@@ -1201,8 +1201,8 @@ struct Win {
 }
 
 /// A process spoken to over stdio with Content-Length framing: language
-/// servers ("rust", "csharp") and debug adapters ("dap"). Veer's debugger
-/// (`veer run --debug`) is spoken to one JSON message to a line instead.
+/// servers ("rust", "csharp") and debug adapters ("dap"). Cas's debugger
+/// (`cas run --debug`) is spoken to one JSON message to a line instead.
 struct Pipe {
     child: Child,
     /// Messages for the process, written in order by one thread (see lsp_start).
@@ -1489,7 +1489,7 @@ fn char_cut(b: &[u8], max: usize) -> usize {
 }
 
 /// `cargo`: cargo's JSON, turned into its readable messages. `whole`: every line is a message that
-/// only makes sense whole (cargo's JSON, `veer run --reload`'s), so it's never cut or shown half-way.
+/// only makes sense whole (cargo's JSON, `cas run --reload`'s), so it's never cut or shown half-way.
 fn pump(app: AppHandle, label: String, run: u64, stream: impl Read + Send + 'static, name: &'static str, cargo: bool, whole: bool) -> thread::JoinHandle<()> {
     let (tx, rx) = std::sync::mpsc::channel::<Vec<u8>>();
     thread::spawn(move || {
@@ -1631,7 +1631,7 @@ fn push_line(app: &AppHandle, label: &str, run: u64, name: &'static str, cargo: 
 /// finishing with `task-done`. `program` is "cargo", "dotnet" or a path (Godot).
 /// Anything already running in this window is stopped first.
 /// `run` is chosen by the frontend, so it knows the id before any event arrives.
-/// `messages`: the program writes one JSON message to a line (`veer run --reload`), which the
+/// `messages`: the program writes one JSON message to a line (`cas run --reload`), which the
 /// frontend reads and shows; such lines are never cut or sent half-way.
 #[tauri::command]
 async fn run_task(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_, Procs>, run: u64, root: String, program: String, args: Vec<String>, install: Option<bool>, env: Option<Vec<(String, String)>>, states: Option<bool>, messages: Option<bool>) -> Res<u64> {
@@ -1726,11 +1726,11 @@ async fn run_task(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_,
     Ok(run)
 }
 
-/// The guides (the Lust and Veer language guides and the Ledger user guide), carried inside the
+/// The guides (the Lust and Cas language guides and the Ledger user guide), carried inside the
 /// app. scripts/guides.mjs makes them from guides/; the Docs commands open them.
 const GUIDES: [(&str, &str); 3] = [
     ("lust.html", include_str!("../guides/lust.html")),
-    ("veer.html", include_str!("../guides/veer.html")),
+    ("cas.html", include_str!("../guides/cas.html")),
     ("ledger.html", include_str!("../guides/ledger.html")),
 ];
 
@@ -2184,17 +2184,17 @@ fn web_template(kind: &str, name: &str) -> Option<Vec<(&'static str, String)>> {
             (".gitignore", "node_modules/\ndist/\n".into()),
         ],
         "lua" => vec![("main.lua", format!("-- {name}\n-- F5 runs this file with lua.\n\nlocal function greet(who)\n  return \"Hello, \" .. who .. \"!\"\nend\n\nprint(greet(\"{name}\"))\n"))],
-        // Veer: a folder with main.vr. Running it from Ledger comes later; veer run main.vr runs it now.
-        "veer" => vec![("main.vr", VEER_MAIN.replace("NAME", name))],
+        // Cas: a folder with main.cas. Running it from Ledger comes later; cas run main.cas runs it now.
+        "cas" => vec![("main.cas", CAS_MAIN.replace("NAME", name))],
         _ => return None,
     })
 }
 
-/// A new Veer program's main.vr. NAME is the project's name.
-const VEER_MAIN: &str = r#"-- NAME: where the program starts.
+/// A new Cas program's main.cas. NAME is the project's name.
+const CAS_MAIN: &str = r#"-- NAME: where the program starts.
 --
--- Welcome to Veer! Run it with: veer run main.vr
--- Every Veer file ends with the word end, on its last line.
+-- Welcome to Cas! Run it with: cas run main.cas
+-- Every Cas file ends with the word end, on its last line.
 
 string who: "NAME";
 
@@ -2404,7 +2404,7 @@ fn stop_pipe(procs: &Procs, label: &str, id: &str) {
 /// `probe`: check the program answers `--version` before trusting it (rustup
 /// leaves stubs that don't). Debug adapters skip that.
 /// `framing`: "lines" for a program that reads and writes one message to a line
-/// (Veer's debugger); otherwise Content-Length headers.
+/// (Cas's debugger); otherwise Content-Length headers.
 #[tauri::command]
 #[allow(clippy::too_many_arguments)]
 async fn lsp_start(app: AppHandle, window: tauri::WebviewWindow, procs: State<'_, Procs>, id: String, root: String, exe: String, args: Vec<String>, probe: Option<bool>, framing: Option<String>) -> Res<Started> {
@@ -3090,7 +3090,7 @@ mod trust;
 mod job;
 mod live;
 mod states;
-mod veer_get;
+mod cas_get;
 mod user_env;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -3207,7 +3207,7 @@ pub fn run() {
             http_get,
             debugger_path,
             install_debugger,
-            veer_get::install_veer,
+            cas_get::install_cas,
             new_window,
             set_window_root,
             set_window_trust,

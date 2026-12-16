@@ -1,17 +1,17 @@
 // The debugger: breakpoints in the gutter (F9), start with Shift+F9, step with
 // F10 / F11 / Shift+F11, continue with F5. Rust uses codelldb; C# and Godot
-// use netcoredbg; Veer files use `veer run --debug` through VeerDap (dap.js and
-// veerdap.js). Variables, watches, the call stack and breakpoints live in the
+// use netcoredbg; Cas files use `cas run --debug` through CasDap (dap.js and
+// casdap.js). Variables, watches, the call stack and breakpoints live in the
 // Debug side view; program output and an evaluate box in the Debug console (a
-// Veer program's output goes to the Output panel, as with Run).
+// Cas program's output goes to the Output panel, as with Run).
 import { invoke } from "@tauri-apps/api/core";
 import { StateField, StateEffect, Facet, RangeSet, Prec } from "@codemirror/state";
 import { EditorView, Decoration, gutter, GutterMarker, hoverTooltip } from "@codemirror/view";
 import { on } from "./win.js";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { Dap, VeerDap } from "./dap.js";
-import { VEER_DEBUG_FROM, VEER_DEBUG_UPDATE, movedBreakpoints, replacedAnswers } from "./veerdap.js";
-import { veerVersion, compareVersions } from "./veer.js";
+import { Dap, CasDap } from "./dap.js";
+import { CAS_DEBUG_FROM, CAS_DEBUG_UPDATE, movedBreakpoints, replacedAnswers } from "./casdap.js";
+import { casVersion, compareVersions } from "./cas.js";
 import { ansiToHtml } from "./ansi.js";
 import { norm } from "./lsp.js";
 import { dotOf } from "./langs.js";
@@ -225,25 +225,25 @@ export function initDebugger(app) {
     if (kind === "rust") return debugRust(P, { build: ["build"], pick: (a) => a.kind.includes("bin"), args: app.splitArgs(app.runOpts(P.dir).args), input: app.runOpts(P.dir).input, label: "Debug " + app.base(P.dir) });
     if (kind === "dotnet") return debugDotnet(P);
     if (kind === "godot") return debugGodot(P);
-    if (kind === "veer") return debugVeer();
+    if (kind === "cas") return debugCas();
   }
-  /** Veer: the project's main.vr (or the open file), as Run starts it, with `veer run --debug`. */
-  async function debugVeer() {
+  /** Cas: the project's main.cas (or the open file), as Run starts it, with `cas run --debug`. */
+  async function debugCas() {
     const file = S.active;
-    const { root, main } = await app.veerProjectOf(file);
-    if (!(await app.haveVeer())) return;
-    const prog = app.veerProgram();
+    const { root, main } = await app.casProjectOf(file);
+    if (!(await app.haveCas())) return;
+    const prog = app.casProgram();
     const r = await invoke("run_capture", { cwd: ".", program: prog, args: ["--version"], timeoutMs: 10000 }).catch(() => null);
-    const v = veerVersion(r?.out || "");
-    if (v && compareVersions(v, VEER_DEBUG_FROM) < 0) { veerTooOld(); return; }
+    const v = casVersion(r?.out || "");
+    if (v && compareVersions(v, CAS_DEBUG_FROM) < 0) { casTooOld(); return; }
     await app.saveAll();
     const target = main || file;
-    const rel = app.veerRel(root, target);
-    launch({ kind: "veer", adapter: prog, program: target, args: [], veerArgs: ["run", "--debug", rel], cwd: root, label: "Debug " + app.base(target) });
+    const rel = app.casRel(root, target);
+    launch({ kind: "cas", adapter: prog, program: target, args: [], casArgs: ["run", "--debug", rel], cwd: root, label: "Debug " + app.base(target) });
   }
-  async function veerTooOld() {
-    const c = await app.choose(VEER_DEBUG_UPDATE, ["Open Settings › Veer", "Cancel"]);
-    if (c === "Open Settings › Veer") app.openVeerSettings?.();
+  async function casTooOld() {
+    const c = await app.choose(CAS_DEBUG_UPDATE, ["Open Settings › Cas", "Cancel"]);
+    if (c === "Open Settings › Cas") app.openCasSettings?.();
   }
   async function debugRust(P, { build, pick, args, input, label }) {
     const adapter = await ensureAdapter("rust");
@@ -398,28 +398,28 @@ export function initDebugger(app) {
   }
 
   async function launch(cfg) {
-    const veer = cfg.kind === "veer";
-    const dap = new (veer ? VeerDap : Dap)({ event: (n, b) => onEvent(n, b), exit: (why) => ended(why) });
+    const cas = cfg.kind === "cas";
+    const dap = new (cas ? CasDap : Dap)({ event: (n, b) => onEvent(n, b), exit: (why) => ended(why) });
     ses = { dap, cfg, state: "starting", threadId: null, frames: [], frame: 0, scopes: [], vars: new Map(), open: new Set(), configured: false, out: {} };
     $("dconOut").innerHTML = "";
     dconFollow().reset();
     dconsole(`<span class="dim">${esc(cfg.label)}${cfg.program ? " · " + esc(app.base(cfg.program)) : ""}${cfg.args.length ? " " + esc(cfg.args.join(" ")) : ""}</span>`);
-    if (veer) {
+    if (cas) {
       // What the program prints goes where Run puts it, the Output panel, with its links.
       app.showPanel("output");
-      app.S.runDir = cfg.cwd; // the places Veer names (hero.vr, line 14) are from the project folder
-      app.appendOut(`<span class="cmd">$ veer ${esc(cfg.veerArgs.join(" "))}</span>`);
-      dconsole(esc("The program's output is in the Output panel. Veer can't work out expressions yet: watches and this box show plain names and their fields (hero.hp)."), "hint");
+      app.S.runDir = cfg.cwd; // the places Cas names (hero.cas, line 14) are from the project folder
+      app.appendOut(`<span class="cmd">$ cas ${esc(cfg.casArgs.join(" "))}</span>`);
+      dconsole(esc("The program's output is in the Output panel. Cas can't work out expressions yet: watches and this box show plain names and their fields (hero.hp)."), "hint");
     } else app.showPanel("dconsole");
     app.showSideView("debug");
     render();
     try {
-      await dap.start(cfg.adapter, veer ? cfg.veerArgs : cfg.kind === "rust" ? [] : ["--interpreter=vscode"], cfg.cwd);
+      await dap.start(cfg.adapter, cas ? cfg.casArgs : cfg.kind === "rust" ? [] : ["--interpreter=vscode"], cfg.cwd);
       ses.caps = await dap.request("initialize", {
-        clientID: "ledger", clientName: "Ledger", adapterID: veer ? "veer" : cfg.kind === "rust" ? "lldb" : "coreclr", pathFormat: "path",
+        clientID: "ledger", clientName: "Ledger", adapterID: cas ? "cas" : cfg.kind === "rust" ? "lldb" : "coreclr", pathFormat: "path",
         linesStartAt1: true, columnsStartAt1: true, supportsVariableType: true, supportsRunInTerminalRequest: false, locale: "en",
       }, 20000);
-      const args = veer ? { type: "veer", request: "launch", name: cfg.label }
+      const args = cas ? { type: "cas", request: "launch", name: cfg.label }
         : cfg.pid
         ? (cfg.kind === "rust" ? { type: "lldb", request: "attach", name: cfg.label, pid: cfg.pid } : { type: "coreclr", request: "attach", name: cfg.label, processId: cfg.pid, justMyCode: true })
         : cfg.kind === "rust"
@@ -438,8 +438,8 @@ export function initDebugger(app) {
       if (ses?.dap !== dap) return;
       const msg = String(e.message || e);
       dconsole(esc(msg), "err");
-      if (veer) app.appendOut(`<span class="done bad">${esc(msg)}</span>`);
-      if (veer && msg === VEER_DEBUG_UPDATE) { await stop(true); veerTooOld(); return; }
+      if (cas) app.appendOut(`<span class="done bad">${esc(msg)}</span>`);
+      if (cas && msg === CAS_DEBUG_UPDATE) { await stop(true); casTooOld(); return; }
       app.toast("Couldn't start debugging: " + msg, 7000);
       await stop(true);
     }
@@ -453,12 +453,12 @@ export function initDebugger(app) {
   }
   // Break on exceptions: never, unhandled ones (the default) or every thrown one. The filter
   // names come from the debugger (netcoredbg: all, user-unhandled; codelldb: rust_panic, cpp_throw).
-  const BREAK_ON = [["never", "Never"], ["unhandled", "Unhandled exceptions (and Rust panics, Veer problems)"], ["all", "Every thrown exception"]];
+  const BREAK_ON = [["never", "Never"], ["unhandled", "Unhandled exceptions (and Rust panics, Cas problems)"], ["all", "Every thrown exception"]];
   function exceptionFilters() {
     const want = settings.debugBreakOn || "unhandled";
     const ids = (ses?.caps?.exceptionBreakpointFilters || []).map((f) => f.filter);
     if (want === "never") return [];
-    if (want === "all") return ids.filter((id) => /^all$|throw|panic|unhandled/i.test(id)); // Veer has "unhandled" only
+    if (want === "all") return ids.filter((id) => /^all$|throw|panic|unhandled/i.test(id)); // Cas has "unhandled" only
     return ids.filter((id) => /unhandled|panic/i.test(id));
   }
   async function sendExceptionFilters() {
@@ -475,8 +475,8 @@ export function initDebugger(app) {
     app.toast("Pause on exceptions: " + BREAK_ON[i][1].toLowerCase() + ".");
     renderView();
   }
-  // A Veer program has only .vr files: breakpoints in the project's other files aren't sent.
-  const wants = (path) => ses?.cfg.kind !== "veer" || /\.vr$/i.test(path);
+  // A Cas program has only .cas files: breakpoints in the project's other files aren't sent.
+  const wants = (path) => ses?.cfg.kind !== "cas" || /\.cas$/i.test(path);
   async function sendBreakpoints(path) {
     if (!ses?.dap.alive || !ses.configured && ses.state !== "starting" || !wants(path)) return;
     const list = model.get(path) || [];
@@ -484,10 +484,10 @@ export function initDebugger(app) {
     try {
       const r = await ses.dap.request("setBreakpoints", { source: { path: native(path), name: app.base(path) }, breakpoints: on.map((b) => ({ line: b.line })), sourceModified: false });
       (r.breakpoints || []).forEach((rb, i) => { if (on[i]) { on[i].verified = rb.verified !== false; on[i].id = rb.id; on[i].why = rb.message; } });
-      // Veer puts a breakpoint on a line with no code (blank, a comment) on the next line below
+      // Cas puts a breakpoint on a line with no code (blank, a comment) on the next line below
       // that has some: shown where it really went. Not while new code is on its way: these lines
-      // are the new code's, which Veer places once the code is in (veerBreakpoints, below).
-      if (ses?.cfg.kind === "veer" && !ses.reloading) {
+      // are the new code's, which Cas places once the code is in (casBreakpoints, below).
+      if (ses?.cfg.kind === "cas" && !ses.reloading) {
         const moved = movedBreakpoints(model.get(path) || [], on, r.breakpoints || []);
         if (moved) { setModel(path, moved); return; }
       }
@@ -499,11 +499,11 @@ export function initDebugger(app) {
   function onEvent(name, b) {
     if (!ses) return;
     if (name === "initialized") { ses.onInitialized?.(); configure(); return; }
-    if (name === "veerWaiting") { ses.waiting = true; render(); return; }
-    if (name === "veerReload") { if (b.event !== "reloadWaiting") ses.reloading = false; app.veerReloadShow?.(b); return; }
-    if (name === "veerBreakpoints") { veerReplaced(b.path, b.lines); return; }
-    if (name === "veerMistakes") { app.toast("The program has mistakes to fix before it can run. They're in the Output panel (click one to go to its line).", 6000); return; }
-    if (name === "output" && ses.cfg.kind === "veer") { veerOut(b); return; }
+    if (name === "casWaiting") { ses.waiting = true; render(); return; }
+    if (name === "casReload") { if (b.event !== "reloadWaiting") ses.reloading = false; app.casReloadShow?.(b); return; }
+    if (name === "casBreakpoints") { casReplaced(b.path, b.lines); return; }
+    if (name === "casMistakes") { app.toast("The program has mistakes to fix before it can run. They're in the Output panel (click one to go to its line).", 6000); return; }
+    if (name === "output" && ses.cfg.kind === "cas") { casOut(b); return; }
     if (name === "output") {
       const cat = b.category || "console";
       if (cat === "telemetry") return;
@@ -527,8 +527,8 @@ export function initDebugger(app) {
       renderView();
     }
   }
-  /** After a reload, a file's breakpoints shown where Veer put them in the new code. */
-  function veerReplaced(path, lines) {
+  /** After a reload, a file's breakpoints shown where Cas put them in the new code. */
+  function casReplaced(path, lines) {
     const key = [...model.keys()].find((p) => p.replace(/\\/g, "/").toLowerCase() === String(path).toLowerCase()) || path;
     const list = model.get(key) || [];
     const on = list.filter((b) => b.enabled);
@@ -541,26 +541,26 @@ export function initDebugger(app) {
     renderView();
   }
   /**
-   * Puts new code into the Veer program being debugged (Veer 0.16): the breakpoints first, at the
-   * lines they're on now in the edited files, so Veer places them in the new code once it's in.
+   * Puts new code into the Cas program being debugged (Cas 0.16): the breakpoints first, at the
+   * lines they're on now in the edited files, so Cas places them in the new code once it's in.
    */
-  async function veerReload(files) {
+  async function casReload(files) {
     const s = ses;
-    if (s?.cfg.kind !== "veer") throw new Error("Not debugging a Veer program.");
+    if (s?.cfg.kind !== "cas") throw new Error("Not debugging a Cas program.");
     s.reloading = true;
-    for (const p of model.keys()) if (/\.vr$/i.test(p) && app.isUnder(p, s.cfg.cwd)) await sendBreakpoints(p);
+    for (const p of model.keys()) if (/\.cas$/i.test(p) && app.isUnder(p, s.cfg.cwd)) await sendBreakpoints(p);
     try { return await s.dap.adapter.reload(files); }
     catch (e) { if (ses === s) s.reloading = false; throw e; }
   }
-  /** A Veer program's output, line by line into the Output panel, as Run shows it. */
-  function veerOut(b) {
+  /** A Cas program's output, line by line into the Output panel, as Run shows it. */
+  function casOut(b) {
     const stream = b.category === "stdout" ? "out" : "err";
     const text = (ses.out[stream] || "") + String(b.output || "");
     const lines = text.split("\n");
     ses.out[stream] = lines.pop();
     for (const l of lines) app.appendOut(stream === "err" && b.category === "console" ? `<span class="a-90">${esc(l)}</span>` : ansiToHtml(l));
   }
-  function veerOutDone(s) {
+  function casOutDone(s) {
     for (const k of ["out", "err"]) if (s.out?.[k]) { app.appendOut(ansiToHtml(s.out[k])); s.out[k] = ""; }
   }
   async function paused(b) {
@@ -664,8 +664,8 @@ export function initDebugger(app) {
     }
     await s.dap.stop();
     dconsole(`<span class="dim">Debugging ended${s.exitCode != null ? ` · the program exited with code ${s.exitCode}` : ""}.</span>`);
-    if (s.cfg.kind === "veer") {
-      veerOutDone(s);
+    if (s.cfg.kind === "cas") {
+      casOutDone(s);
       app.appendOut(`<span class="done ${s.exitCode === 0 ? "ok" : "bad"}">${s.exitCode == null ? "Stopped" : s.exitCode === 0 ? "Finished" : "Exited with code " + s.exitCode} · debugging ended</span>\n`);
     }
     render();
@@ -770,7 +770,7 @@ export function initDebugger(app) {
     let h = "";
     if (!ses) {
       h += `<div class="dbg-tools"><button class="btn primary" data-dbg="start" id="dbgStart">Start debugging${k("debug.start") ? ` <kbd>${esc(k("debug.start"))}</kbd>` : ""}</button></div>
-        <p class="dbg-state">${kind ? `${kind === "veer" ? "Runs the project's main.vr (or this file) with veer run --debug." : `Builds ${esc(app.base(app.S.ctx?.dir || S.root || ""))} and runs it under the ${kind === "rust" ? "Rust (codelldb)" : "C# (netcoredbg)"} debugger${kind === "godot" ? ", inside Godot" : ""}.`} Set breakpoints with ${esc(k("debug.toggleBreakpoint") || "F9")} or by clicking left of the line numbers.` : "Open a file from a Rust, C#, Godot or Veer project to debug it."}</p>`;
+        <p class="dbg-state">${kind ? `${kind === "cas" ? "Runs the project's main.cas (or this file) with cas run --debug." : `Builds ${esc(app.base(app.S.ctx?.dir || S.root || ""))} and runs it under the ${kind === "rust" ? "Rust (codelldb)" : "C# (netcoredbg)"} debugger${kind === "godot" ? ", inside Godot" : ""}.`} Set breakpoints with ${esc(k("debug.toggleBreakpoint") || "F9")} or by clicking left of the line numbers.` : "Open a file from a Rust, C#, Godot or Cas project to debug it."}</p>`;
     } else {
       const f = ses.frames[ses.frame];
       h += `<div class="dbg-tools">${ses.state === "paused"
@@ -888,14 +888,14 @@ export function initDebugger(app) {
   return {
     start, runnable, install, adapterPath, stop, debugDotnetTest, attach,
     get active() { return !!ses; },
-    get veerActive() { return ses?.cfg.kind === "veer"; },
-    // Changing the Veer program being debugged (Veer 0.16 and newer).
-    get veerReloadable() { return ses?.cfg.kind === "veer" && !!ses.dap.adapter?.started && !!ses.dap.adapter?.reloadable; },
-    get veerTooOld() { return ses?.cfg.kind === "veer" && !!ses.dap.adapter?.veer && !ses.dap.adapter.reloadable; },
+    get casActive() { return ses?.cfg.kind === "cas"; },
+    // Changing the Cas program being debugged (Cas 0.16 and newer).
+    get casReloadable() { return ses?.cfg.kind === "cas" && !!ses.dap.adapter?.started && !!ses.dap.adapter?.reloadable; },
+    get casTooOld() { return ses?.cfg.kind === "cas" && !!ses.dap.adapter?.cas && !ses.dap.adapter.reloadable; },
     // A save is about to send new code: the breakpoints sent meanwhile are the new code's lines.
-    veerReloadSoon() { if (ses?.cfg.kind === "veer") ses.reloading = true; },
-    get veerRoot() { return ses?.cfg.kind === "veer" ? ses.cfg.cwd : null; },
-    veerReload,
+    casReloadSoon() { if (ses?.cfg.kind === "cas") ses.reloading = true; },
+    get casRoot() { return ses?.cfg.kind === "cas" ? ses.cfg.cwd : null; },
+    casReload,
     get paused() { return can("paused"); },
     cont,
   };

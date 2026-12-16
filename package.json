@@ -9,7 +9,7 @@
     "tauri": "tauri",
     "rename": "node scripts/rename.mjs",
     "guides": "node scripts/guides.mjs",
-    "veer-examples": "node scripts/veer-examples.mjs",
+    "cas-examples": "node scripts/cas-examples.mjs",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
