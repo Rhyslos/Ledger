@@ -408,6 +408,7 @@ export function initDebugger(app) {
       // What the program prints goes where Run puts it, the Output panel, with its links.
       app.showPanel("output");
       app.S.runDir = cfg.cwd; // the places Cas names (hero.cas, line 14) are from the project folder
+      app.casWarningsClear?.(); // the last game's warnings (Cas 0.36) go
       app.appendOut(`<span class="cmd">$ cas ${esc(cfg.casArgs.join(" "))}</span>`);
       dconsole(esc("The program's output is in the Output panel. Cas can't work out expressions yet: watches and this box show plain names and their fields (hero.hp)."), "hint");
     } else app.showPanel("dconsole");
@@ -502,6 +503,7 @@ export function initDebugger(app) {
     if (name === "casWaiting") { ses.waiting = true; render(); return; }
     if (name === "casReload") { if (b.event !== "reloadWaiting") ses.reloading = false; app.casReloadShow?.(b); return; }
     if (name === "casBreakpoints") { casReplaced(b.path, b.lines); return; }
+    if (name === "casWarning") { app.casWarning?.(ses.cfg.cwd, b); return; } // never a pause, never a problem: Problems lists it as a warning
     if (name === "casMistakes") { app.toast("The program has mistakes to fix before it can run. They're in the Output panel (click one to go to its line).", 6000); return; }
     if (name === "output" && ses.cfg.kind === "cas") { casOut(b); return; }
     if (name === "output") {

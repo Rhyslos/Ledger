@@ -6,7 +6,7 @@
 <p><strong>A new name.</strong> Cas is the scripting language for Cascade Engine. It was called Veer until 0.35, when only the name changed: files end in <code>.cas</code> (a game starts from <code>main.cas</code>) and the command is <code>cas</code>. Code written for Veer works as it is once its files are renamed.</p>
 </div>
 <div class="note">
-<p>This guide follows Cas 0.35, which only gave the language its new name. 0.30 to 0.33 made Cas faster without changing what any program does, and 0.34 added a tool for game engines only, and gave <a href="#vectors">vectors with a part that is nothing</a> a proper message. Before that, 0.29's <a href="#statements">comments over several lines</a> and <a href="#text">text in single quotes</a>, 0.28's <a href="#module">fields written straight in a module</a> (<code>has { }</code> is gone: see <a href="#no-has">Changing your code</a>), 0.27's <a href="#short-options">options written without the state's name</a>, 0.26's game extras (<a href="#spring">smooth following with a <code>Spring</code></a>, <a href="#easing-tool">easing as a tool</a>, <a href="#angles">angles the short way round</a>, <a href="#curves">curves</a>, <a href="#vectors">vector</a> and <a href="#colours">colour</a> extras, <a href="#looping-tweens">tweens that go round again</a>, <a href="#tween-values">a tween kept as a value</a>, <a href="#random">more random tools</a> and <a href="#own-random">random numbers of the game's own</a>; <code>Spring</code> and <code>Tween</code> are now Cas's words, see <a href="#types">Every type</a>), 0.25's <a href="#libraries">libraries</a>, <a href="#typed-modules">modules that take a type</a> and <a href="#number-patterns">number patterns in text</a> (nothing written for 0.24 needs changing), 0.24's <a href="#blueprints">blueprints</a> (called kinds before), 0.23's <a href="#new-blueprint">modules made from a blueprint</a> and <a href="#short-fields">short re-given fields</a>, 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/Cas">Cas's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Cas 0.35.0, and laid out as <code>cas format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Cas 0.36, which added <a href="#json"><code>Json</code></a>: values as JSON text and back, for data files, settings, mods and the web (<code>Json</code> is now one of Cas's words), and <a href="#warnings">warnings</a>, shown when something goes wrong that the code carries on from. 0.35 only gave the language its new name. 0.30 to 0.33 made Cas faster without changing what any program does, and 0.34 added a tool for game engines only, and gave <a href="#vectors">vectors with a part that is nothing</a> a proper message. Before that, 0.29's <a href="#statements">comments over several lines</a> and <a href="#text">text in single quotes</a>, 0.28's <a href="#module">fields written straight in a module</a> (<code>has { }</code> is gone: see <a href="#no-has">Changing your code</a>), 0.27's <a href="#short-options">options written without the state's name</a>, 0.26's game extras (<a href="#spring">smooth following with a <code>Spring</code></a>, <a href="#easing-tool">easing as a tool</a>, <a href="#angles">angles the short way round</a>, <a href="#curves">curves</a>, <a href="#vectors">vector</a> and <a href="#colours">colour</a> extras, <a href="#looping-tweens">tweens that go round again</a>, <a href="#tween-values">a tween kept as a value</a>, <a href="#random">more random tools</a> and <a href="#own-random">random numbers of the game's own</a>; <code>Spring</code> and <code>Tween</code> are now Cas's words, see <a href="#types">Every type</a>), 0.25's <a href="#libraries">libraries</a>, <a href="#typed-modules">modules that take a type</a> and <a href="#number-patterns">number patterns in text</a> (nothing written for 0.24 needs changing), 0.24's <a href="#blueprints">blueprints</a> (called kinds before), 0.23's <a href="#new-blueprint">modules made from a blueprint</a> and <a href="#short-fields">short re-given fields</a>, 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/Cas">Cas's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Cas 0.36.0, and laid out as <code>cas format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -63,8 +63,8 @@ Ada has 8 hp left, and feels Grumpy.
 <a href="#over-time"><strong>Reacting over time</strong><code>update</code>, <code>enter</code>, <code>exit</code>, events, <code>link</code>, <code>quit</code></a>
 <a href="#waiting"><strong>Waiting and timing</strong><code>wait</code>, <code>async</code>, <code>after</code>, <code>Cooldown</code>, <code>tween</code>, <code>Tween</code>, <code>Spring</code></a>
 <a href="#game-maths"><strong>Game maths</strong><code>Vector3</code>, <code>Rotation</code>, <code>Colour</code>, <code>Random</code>, <code>Random dice: 42;</code></a>
-<a href="#saving"><strong>Saving</strong><code>Save.write</code>, <code>Save.read</code>, saving a module</a>
-<a href="#problems"><strong>Finding problems</strong><code>strict</code>, <code>try</code>, <code>assert</code>, <code>test</code></a>
+<a href="#saving"><strong>Saving and JSON</strong><code>Save.write</code>, <code>Save.read</code>, saving a module, <code>Json.write</code>, <code>Json.read</code></a>
+<a href="#problems"><strong>Finding problems</strong><code>strict</code>, <code>try</code>, warnings, <code>assert</code>, <code>test</code></a>
 <a href="#sharing"><strong>Sharing between files</strong><code>export</code>, <code>import</code>, libraries</a>
 <a href="#commands"><strong>Commands</strong><code>cas run</code>, <code>check</code>, <code>test</code>, debugging, changing code while the game runs</a>
 <a href="#from-lust"><strong>Coming from Lust</strong>what changed, and words from other languages</a>
@@ -4245,7 +4245,7 @@ ace 6.89
 </section>
 
 <section class="chapter" id="saving">
-<h2>Saving and loading</h2>
+<h2>Saving and JSON</h2>
 
 <section id="save">
 <h3>Save</h3>
@@ -4368,6 +4368,216 @@ No mistakes found in main.cas.
 </pre>
 <p>An array with a <a href="#module-keys">module as a key</a> can't be saved either: key it by something that can, like the module's name.</p>
 </section>
+
+<section id="json">
+<h3>Values as JSON text: Json</h3>
+<p><strong>JSON</strong> is the kind of text most programs and websites use to hand data to each other: names in quotes, values after a <code>:</code>, objects in <code>{ }</code> and lists in <code>[ ]</code>. <code>Json</code> (Cas 0.36) turns Cas values into JSON text and back, for data files, settings a player can change by hand, mods, and later the web. <code>Json.write(value)</code> gives the text; <code>Json.read(text)</code> reads it back as the type of the place it goes, as <a href="#save"><code>Save.read</code></a> does:</p>
+<pre data-lang="cas">
+state Mood = [Calm, Angry];
+
+data Item {
+    string name;
+    int price;
+}
+
+module Shopkeeper {
+    string name: "Bo";
+    Vector2 at: [3, 4];
+    Array(Item) stock: [];
+    private int mood: 5;
+    static int made: 0;
+    state: Mood.Calm;
+}
+
+Shopkeeper bo: new Shopkeeper;
+bo.stock.add({ name: "rope", price: 3 });
+string text: Json.write(bo);
+print(text);
+
+Shopkeeper copy: Json.read(text);
+print(copy.name, copy.at, copy.stock[0].price);
+end
+</pre>
+<pre data-lang="text" data-output>
+{"state":"Calm","name":"Bo","at":{"x":3.0,"y":4.0},"stock":[{"name":"rope","price":3}]}
+Bo [3.0, 4.0] 3
+</pre>
+<ul>
+<li><strong>The type comes from where it goes:</strong> <code>Shopkeeper copy: Json.read(text);</code> reads a Shopkeeper, <code>Array(int) scores: Json.read(text);</code> a list of whole numbers. Where there's no type to read into, it's a mistake showing the typed form.</li>
+<li><strong>A module is written as its fields,</strong> with <code>"state"</code> first when it has a state of its own, and its <a href="#assemblies">parts</a> inside, each as an object. <a href="#private">Private</a> and <a href="#static">static</a> fields are left out (above, <code>mood</code> and <code>made</code>), and so is what's happening (timers, tasks, tweens). A <a href="#save-modules">save</a> still keeps private fields.</li>
+<li><strong>Reading a module makes a new one without running its <code>init</code> or <code>enter</code>,</strong> in the option <code>"state"</code> names, as reading a save does.</li>
+<li><strong>A field holding another module is written as <code>null</code></strong> (an array of them as <code>[]</code>), with the same hint before running that <code>Save.write</code> gives. A plain <code>Array</code>, an array or grid of modules, an array with a module as a key and methods can't be written at all: each is a mistake that says what to do instead.</li>
+</ul>
+
+<p><strong>How each kind of value is written,</strong> with no spaces:</p>
+<pre data-lang="cas">
+state Mood = [Calm, Awake [Wary, Bold]];
+
+module Ogre {
+    int hp: 30;
+}
+
+Mood mood: Awake.Wary;
+Blueprint b: Ogre;
+bigInt gold: 123456789012345678901234567890;
+Colour c: [1, 0.5, 0];
+Vector3 v: [1, 2, 3];
+Array(int) scores: [10, 20, 30];
+Array(int) bag: ["sword": 3, "apple": 5];
+Grid(int) tiles: Grid.filled(3, 2, 0);
+tiles[2, 1]: 5;
+
+print(Json.write(mood), Json.write(b), Json.write(gold));
+print(Json.write(c), Json.write(v));
+print(Json.write(scores), Json.write(bag), Json.write(tiles));
+end
+</pre>
+<pre data-lang="text" data-output>
+"Awake.Wary" "Ogre" "123456789012345678901234567890"
+{"r":1.0,"g":0.5,"b":0.0,"a":1.0} {"x":1.0,"y":2.0,"z":3.0}
+[10,20,30] {"sword":3,"apple":5} [[0,0,0],[0,0,5]]
+</pre>
+<table>
+<thead><tr><th>Value</th><th>JSON</th></tr></thead>
+<tbody>
+<tr><td>numbers, text, <code>true</code> and <code>false</code></td><td>as they are: <code>12</code>, <code>2.5</code>, <code>"Bo"</code>, <code>true</code> (a <code>float</code> always with its point: <code>3.0</code>)</td></tr>
+<tr><td><code>bigInt</code></td><td>text, <code>"123456789012345678901234567890"</code>, since most other programs lose digits of numbers that big</td></tr>
+<tr><td><code>nothing</code></td><td><code>null</code></td></tr>
+<tr><td>vectors and rotations</td><td>their parts by name: <code>{"x":3.0,"y":4.0}</code>, with <code>"z"</code> for a <code>Vector3</code> or a <code>Rotation</code> (in degrees)</td></tr>
+<tr><td>colours</td><td><code>{"r":1.0,"g":0.5,"b":0.0,"a":1.0}</code></td></tr>
+<tr><td>a state's option</td><td>its name as text: <code>"Calm"</code>, and <code>"Awake.Wary"</code> for an option inside another</td></tr>
+<tr><td>a <a href="#blueprints">blueprint</a></td><td>its module's name: <code>"Ogre"</code></td></tr>
+<tr><td>a <a href="#data">data block</a></td><td>an object of its values</td></tr>
+<tr><td>an array keyed 0, 1, 2 …</td><td>a list: <code>[10,20,30]</code></td></tr>
+<tr><td>any other array</td><td>an object, each key written as text: <code>{"sword":3,"apple":5}</code>, <code>{"0":10,"2":30}</code> for whole numbers, <code>{"Mood.Calm":1}</code> for an option (its state and name)</td></tr>
+<tr><td>a <a href="#grids">grid</a></td><td>a list of rows, top row first: <code>[[0,0,0],[0,0,5]]</code> for a grid 3 wide and 2 high</td></tr>
+<tr><td>a module</td><td>an object of its public fields, <code>"state"</code> first, and its parts inside</td></tr>
+</tbody>
+</table>
+<p>Reading turns each back the same way. An object's names become an array's keys: a whole number written plainly (<code>"12"</code>) is that number, a state's option by its state and name (<code>"Mood.Calm"</code>) is that option, and anything else is text.</p>
+
+<p><strong>Changing your code from 0.35 or older.</strong> <code>Json</code> is one of Cas's own words from 0.36, as <code>Save</code> and <code>Maths</code> are, so a module, variable, field or method called <code>Json</code> needs another name (<code>cas check</code> points at each one, and <kbd>F2</kbd> in Ledger renames it everywhere). Nothing else written for 0.35 changes.</p>
+<pre data-lang="cas" data-check="mistake">
+module Json {
+    int x: 1;
+}
+end
+</pre>
+<pre data-lang="text" data-output>
+main.cas, line 1: `Json` is one of Cas's own words, so it can't be used as a name. Give it another name, like `myJson`.
+Nothing was run.
+</pre>
+
+<p><strong>Braces in JSON written in your code.</strong> In Cas text, <code>{ }</code> holds a <a href="#values-in-text">value</a> (<code>"{hp} hp"</code>), so JSON typed straight into the code needs a <code>\</code> before each brace: <code>'\{"price": 12\}'</code>. Single quotes save escaping the <code>"</code> inside. Text read from a file or the web needs nothing, since its braces never pass through Cas's text. Without the <code>\</code>, Cas reads what's in the braces as a value, and its message is about that value, not JSON:</p>
+<pre data-lang="cas" data-check="mistake">
+string text: '{"name": "lamp"}';
+end
+</pre>
+<pre data-lang="text" data-output>
+main.cas, line 1: `"lamp"` isn't a number's pattern. A number's pattern after `:` is written with `000` (at least that many digits, zeros in front: `007`), or a width like `3` (spaces in front: `  7`), then `.00` for that many decimals (`0.00` gives `3.50`), and `+` first to always show the sign (`+0` gives `+3`).
+Nothing was run.
+</pre>
+</section>
+
+<section id="json-names">
+<h3>Extra names and missing names</h3>
+<p>Data from elsewhere rarely matches a game's types exactly, so <code>Json.read</code> is forgiving about names:</p>
+<ul>
+<li><strong>A name the text has that the type doesn't is passed over quietly,</strong> since web data often has more than a game needs (<code>"colour"</code> below).</li>
+<li><strong>A name the text leaves out keeps its starting value:</strong> a module's field as written in the module, a data block's value <code>nothing</code> (<code>weight</code> below). <code>null</code> gives <code>nothing</code> too.</li>
+</ul>
+<pre data-lang="cas">
+data Item {
+    string name;
+    int price;
+    int weight;
+}
+
+-- From a website: more names than an Item has, and no weight
+string text: '[\{"name": "lamp", "price": 12, "colour": "red"\}, \{"name": "rope", "price": 3, "weight": null\}]';
+Array(Item) items: Json.read(text);
+
+loop (Item item in items) {
+    print(item);
+}
+end
+</pre>
+<pre data-lang="text" data-output>
+Item { name: "lamp", price: 12, weight: nothing }
+Item { name: "rope", price: 3, weight: nothing }
+</pre>
+</section>
+
+<section id="json-into">
+<h3>Reading into a module: Json.read(text, Game)</h3>
+<p>A <a href="#one-of-a-kind">single module</a> is never made a second time, so it can't be read as a new one. <strong><code>Json.read(text, Settings);</code> puts the text's values into a module already made</strong> instead, and works for any module you have (<code>Json.read(text, bo);</code>). Fields the text leaves out keep what they hold, which makes it a good fit for a settings file a player edits by hand:</p>
+<pre data-lang="cas">
+single module Settings {
+    float volume: 0.8;
+    bool subtitles: false;
+    string language: "en";
+}
+
+-- settings.json, as a player might have changed it by hand
+string text: '\{"volume": 0.5, "subtitles": true\}';
+Json.read(text, Settings);
+print(Settings.volume, Settings.subtitles, Settings.language);
+print(Json.write(Settings));
+end
+</pre>
+<pre data-lang="text" data-output>
+0.5 true en
+{"volume":0.5,"subtitles":true,"language":"en"}
+</pre>
+<ul>
+<li>It's written on a line of its own: it gives nothing back, so <code>Json.read(text, Settings)</code> used as a value is a mistake.</li>
+<li>Put into a module already made, fields holding other modules keep what they hold.</li>
+<li>When the text doesn't fit (below), nothing in the module changes.</li>
+</ul>
+</section>
+
+<section id="json-warnings">
+<h3>When the text doesn't fit</h3>
+<p>Text from a file or the web can be anything, so <code>Json.read</code> never stops the code over it. When the text isn't JSON at all, or a value anywhere in it is of the wrong type, <strong><code>Json.read</code> gives <code>nothing</code>, never half a value,</strong> and shows a <a href="#warnings">warning</a> naming the line and the first thing wrong, with where it is in the text (<code>items[2].price</code>). So <strong>ask before using what it gave:</strong> <code>is shop != nothing? then { … }</code>, or give a fallback with <a href="#fallback"><code>??</code></a>:</p>
+<pre data-lang="cas">
+data Item {
+    string name;
+    int price;
+}
+
+Item shop: Json.read('\{"name": "lamp", "price": "ten"\}');
+
+is shop != nothing? then {
+    print("{shop.name} costs {shop.price}");
+} or {
+    print("The shop's data didn't fit, so the game carries on without it");
+}
+
+Array(int) scores: Json.read("not JSON at all");
+print(scores ?? []);
+end
+</pre>
+<pre data-lang="text" data-output>
+main.cas, line 6: Warning: Json.read gave nothing: `price` should be a whole number (int), but the text has "ten". Check the text, or ask `is shop != nothing?` before using it.
+The shop's data didn't fit, so the game carries on without it
+main.cas, line 14: Warning: Json.read gave nothing: the text isn't JSON: at letter 1, a value (a number, text in quotes, true, false, null, a list or an object) should come next, but the text has `not`. Check the text, or ask `is scores != nothing?` before using it.
+[]
+</pre>
+<p>Read into a module already made, text that doesn't fit changes nothing in it, and the warning says so:</p>
+<pre data-lang="cas">
+single module Settings {
+    float volume: 0.8;
+}
+
+Json.read('\{"volume": "loud"\}', Settings);
+print(Settings.volume);
+end
+</pre>
+<pre data-lang="text" data-output>
+main.cas, line 5: Warning: Json.read changed nothing in `Settings`: `volume` should be a number (float), but the text has "loud". Check the text: `Settings` keeps the values it had.
+0.8
+</pre>
+</section>
 </section>
 
 <section class="chapter" id="problems">
@@ -4399,7 +4609,7 @@ Healing from 5
 main.cas, line 2: hp can't be below 0
 The game carries on
 </pre>
-<p>In Ledger, these messages show in the output as they happen, and each place named is a link to its line.</p>
+<p>In Ledger, these messages show in the output as they happen, and each place named is a link to its line. Something that goes wrong without stopping any code, such as <code>Json.read</code> given text that doesn't fit, is a <a href="#warnings">warning</a> instead.</p>
 </section>
 
 <section id="strict">
@@ -4452,6 +4662,61 @@ Couldn't hit: target is nothing, so its hp can't be changed. Give target a value
 The game carries on
 </pre>
 <p>If anything in the <code>try</code> block goes wrong, the rest of it is skipped and the <code>error</code> block runs, with the message, and nothing is shown. The <code>error</code> block is always written, so a problem is never swallowed silently.</p>
+</section>
+
+<section id="warnings">
+<h3>Warnings: problems the code carries on from</h3>
+<p>A <strong>warning</strong> (Cas 0.36) is shown when something went wrong that the code can carry on from, such as <a href="#json-warnings"><code>Json.read</code> given text that doesn't fit</a>, which gives <code>nothing</code>. It's shown where problems are, with <code>Warning:</code> after the line (<code>main.cas, line 9: Warning: …</code>), but it <strong>stops nothing</strong>:</p>
+<ul>
+<li><strong>Not even with <a href="#strict"><code>strict;</code></a>.</strong> A warning isn't a problem, so the program goes on.</li>
+<li><strong><a href="#try"><code>try</code></a> doesn't catch it:</strong> the <code>error</code> block runs only for problems, and the code in the <code>try</code> carries on past the warning.</li>
+<li><strong>It never fails a <a href="#tests">test</a>:</strong> <code>cas test</code> shows it under what the test printed, and the test passes or fails by its own <code>assert</code>s.</li>
+<li><code>cas run</code> doesn't end with a failure code for a warning alone.</li>
+<li>Each is shown once for each line and message, and at most ten different ones for a line, so a warning in a loop or an <code>update</code> doesn't fill the screen.</li>
+</ul>
+<pre data-lang="cas">
+strict;
+
+data Item {
+    string name;
+    int price;
+}
+
+try {
+    Item lamp: Json.read('\{"name": "lamp", "price": "ten"\}');
+    print("try carries on, and lamp is nothing: {lamp == nothing}");
+} error (string message) {
+    print("Never shown: a warning isn't caught");
+}
+print("strict; didn't stop the program");
+end
+</pre>
+<pre data-lang="text" data-output>
+main.cas, line 9: Warning: Json.read gave nothing: `price` should be a whole number (int), but the text has "ten". Check the text, or ask `is lamp != nothing?` before using it.
+try carries on, and lamp is nothing: true
+strict; didn't stop the program
+</pre>
+<p>In a test:</p>
+<pre data-lang="cas" data-file="shop.cas" data-run="test">
+data Item {
+    string name;
+    int price;
+}
+
+test "broken text gives nothing" {
+    Item lamp: Json.read('\{"price": "ten"\}');
+    assert lamp == nothing;
+}
+end
+</pre>
+<pre data-lang="text" data-output>
+shop.cas:
+  passed: broken text gives nothing (line 6)
+    shop.cas, line 7: Warning: Json.read gave nothing: `price` should be a whole number (int), but the text has "ten". Check the text, or ask `is lamp != nothing?` before using it.
+
+1 test: 1 passed.
+</pre>
+<p>In Ledger, a warning shows in the output in the warning colour, and in <strong>Problems</strong> as a warning on its line (not counted as a mistake) until the game is run again. The debugger never pauses for one.</p>
 </section>
 
 <section id="assert">
@@ -4719,11 +4984,12 @@ Nothing was run.
 <tr><td>See mistakes</td><td>As you type, a moment after you stop (Cas 0.14 or newer; Settings › Cas › Show mistakes while typing), and on every save, as wavy lines and in <strong>Problems</strong>; <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>C</kbd> checks at once</td></tr>
 <tr><td>See hints</td><td>In <strong>Problems</strong> too, in the lighter info style, and not counted as mistakes</td></tr>
 <tr><td>See problems while the game runs</td><td>In the output as they happen; click the place named to go to its line</td></tr>
+<tr><td>See <a href="#warnings">warnings</a></td><td>In the output in the warning colour, and in <strong>Problems</strong> as warnings on their lines (not counted as mistakes) until the game runs again; the debugger never pauses for one, and in the <strong>Tests</strong> panel they're shown with what the test printed</td></tr>
 <tr><td>Run tests</td><td>The <strong>Tests</strong> panel</td></tr>
 <tr><td>Go to where a name is defined</td><td><kbd>F12</kbd>, or <kbd>Ctrl</kbd>+click it, into a <a href="#libraries">library</a>'s files too; on the name after <code>from</code> (<code>"cas-kit"</code>), it opens that library's <code>main.cas</code> or that file; <kbd>Shift</kbd>+<kbd>F12</kbd> lists every place it's used</td></tr>
 <tr><td>Rename a name everywhere</td><td><kbd>F2</kbd>: in every file that uses it, and only that name, not others spelled the same</td></tr>
-<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a blueprint in plain words; on a <a href="#short-fields">short re-given field</a> (<code>cost: 7;</code>), that it's Card's <code>cost</code>, re-given here, with its type (<kbd>F12</kbd> goes to Card's field); on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Cas's own tools, how they're written and what they do (on <code>Save.read</code> and <code>Save.write</code>, what saving a module does); on <code>key</code>, what a key can hold; on <code>g</code> in <code>loop (Goblin g, int n in loot)</code>, that it's each key; on a variable of a <a href="#typed-modules">module that takes a type</a>, the module with <code>T</code> filled in (<code>Pool(Bullet)</code>: <code>take</code> gives a <code>Bullet</code>), and on <code>T</code> what it is and its limit; on a <a href="#number-patterns">number pattern</a> (<code>{gold:000}</code>), what it does, with examples; on a <a href="#spring"><code>Spring</code></a>, a <a href="#tween-values"><code>Tween</code></a> or a <a href="#own-random">game's own <code>Random</code></a> (the word, or a name holding one), what it does and how it's used; on an <a href="#short-options">option written short</a> (<code>Busy</code> in <code>mood: Busy;</code>), which state it's from</td></tr>
-<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its blueprint, after <code>new </code> the modules that can be made and the blueprints you have, after <code>loot[</code> or <code>loot.get(</code> the modules you have, as keys, after <code>Save.read("game", </code> the modules a save can be put back into, after <code>bullets.</code> (a <code>Pool(Bullet)</code>) its parts with <code>T</code> filled in, after <code>from "</code> the libraries in the game's <code>libraries/</code> folder, after <code>import </code> what the library named after <code>from</code> shares, after <code>dice.</code> (a <code>Random dice: 42;</code>) the generator's own tools, after <code>deck.shuffle(</code> the generators you have, and after <code>mood: </code>, <code>mood == </code>, <code>mood in </code> or a module's <code>state: </code> the state's options, written short</td></tr>
+<tr><td>See what a name is</td><td>Rest the mouse on it, or <kbd>Ctrl</kbd>+<kbd>K</kbd>: <code>hp — field, int</code>, <code>count — static field, int</code>, <code>Game — single module</code>, <code>Hittable — ability</code>, and the abilities a module can; a field's starting value and hints (<code>speed — field, float = 5, 0 to 10, "How fast it walks"</code>, and its group); a blueprint in plain words; on a <a href="#short-fields">short re-given field</a> (<code>cost: 7;</code>), that it's Card's <code>cost</code>, re-given here, with its type (<kbd>F12</kbd> goes to Card's field); on <code>self</code>, which module it is (<code>self — this Goblin itself</code>); on Cas's own tools, how they're written and what they do (on <code>Save.read</code> and <code>Save.write</code>, what saving a module does; on <code>Json.write</code>, what it leaves out of a module); on <code>key</code>, what a key can hold; on <code>g</code> in <code>loop (Goblin g, int n in loot)</code>, that it's each key; on a variable of a <a href="#typed-modules">module that takes a type</a>, the module with <code>T</code> filled in (<code>Pool(Bullet)</code>: <code>take</code> gives a <code>Bullet</code>), and on <code>T</code> what it is and its limit; on a <a href="#number-patterns">number pattern</a> (<code>{gold:000}</code>), what it does, with examples; on a <a href="#spring"><code>Spring</code></a>, a <a href="#tween-values"><code>Tween</code></a> or a <a href="#own-random">game's own <code>Random</code></a> (the word, or a name holding one), what it does and how it's used; on an <a href="#short-options">option written short</a> (<code>Busy</code> in <code>mood: Busy;</code>), which state it's from</td></tr>
+<tr><td>Get suggestions</td><td>As you type, or <kbd>Ctrl</kbd>+<kbd>Space</kbd>: after <code>goblin.</code> what a Goblin has (its private parts only inside Goblin's own code), after <code>Goblin.</code> its static parts, after <code>self.</code> the module's own fields and methods (private ones too), after <code>h.</code> a Hittable's methods, after <code>scores.</code> the array tools, after <code>hero.get(</code> the modules that fit its blueprint, after <code>new </code> the modules that can be made and the blueprints you have, after <code>loot[</code> or <code>loot.get(</code> the modules you have, as keys, after <code>Save.read("game", </code> the modules a save can be put back into, after <code>Json.read(text, </code> the modules the text can be put into, after <code>bullets.</code> (a <code>Pool(Bullet)</code>) its parts with <code>T</code> filled in, after <code>from "</code> the libraries in the game's <code>libraries/</code> folder, after <code>import </code> what the library named after <code>from</code> shares, after <code>dice.</code> (a <code>Random dice: 42;</code>) the generator's own tools, after <code>deck.shuffle(</code> the generators you have, and after <code>mood: </code>, <code>mood == </code>, <code>mood in </code> or a module's <code>state: </code> the state's options, written short</td></tr>
 <tr><td>Write a block</td><td>Typing <code>{</code> straight after a word or <code>)</code> puts a space before it (<code>then {</code>), and its <code>}</code> comes with a space between, <code>{ }</code>, as an empty block is written; <kbd>Enter</kbd> between <code>{</code> and <code>}</code> puts the cursor on a new line inside, with the <code>}</code> on its own line below. None of this happens inside text or a comment, <code>--[[ … ]]</code> over several lines too</td></tr>
 <tr><td>Type quotes</td><td><code>"</code> and <code>'</code> come in pairs in code, with the cursor between; in a comment, or inside text in the other quote (an apostrophe in <code>"it's"</code>), a quote is typed on its own</td></tr>
 <tr><td>Lay the code out neatly</td><td><kbd>Shift</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>, or on every save (Settings › Cas › Format Cas files when saving). From 0.21.1, <code>cas format</code> lays blocks out the same way as Ledger types them: a block with something in it always on its own lines, an empty <code>{ }</code> kept on one</td></tr>
@@ -4839,6 +5105,7 @@ end
 <tr><td><code>pass Thing;</code>, <code>fetch "path":Thing;</code></td><td><code>export module Thing</code>, <code>import Thing from "path";</code></td></tr>
 <tr><td><code>save</code>, <code>load</code></td><td><code>Save.write</code>, <code>Save.read</code>, <code>Save.has</code>, <code>Save.delete</code>; a whole module can be saved, and <a href="#save-modules"><code>Save.read("game", Game);</code></a> puts it back</td></tr>
 <tr><td>Test programs with their expected output, run by <code>lust test</code></td><td><code>test "…" { }</code> blocks anywhere, run with <code>cas test</code></td></tr>
+<tr><td><code>Json</code></td><td><a href="#json"><code>Json.write(value)</code> and <code>Json.read(text)</code></a>, which reads as the type of the place it goes, and gives <code>nothing</code> with a <a href="#warnings">warning</a> when the text doesn't fit</td></tr>
 <tr><td>Windows (<code>view</code>), files, the web, databases</td><td>Not in Cas: it's for games first. Apps may come later as a library</td></tr>
 </tbody>
 </table>

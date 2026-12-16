@@ -90,7 +90,7 @@ test("cas test: passed and failed, with what was printed and where it went wrong
   assert.equal(f.file, "sub/hero.cas");
   assert.deepEqual(f.mistakes, []);
   assert.equal(f.tests.length, 2);
-  assert.deepEqual(f.tests[0], { name: "a hero can't go below 0 hp", line: 5, passed: true, printed: [], message: "", at: null });
+  assert.deepEqual(f.tests[0], { name: "a hero can't go below 0 hp", line: 5, passed: true, printed: [], warnings: [], message: "", at: null });
   const t = f.tests[1];
   assert.equal(t.passed, false);
   assert.equal(t.line, 10);

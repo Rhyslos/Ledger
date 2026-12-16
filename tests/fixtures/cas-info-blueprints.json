@@ -919,7 +919,8 @@
    "Maths",
    "Random",
    "Save",
-   "Ease"
+   "Ease",
+   "Json"
   ],
   "inPlace": [
    "from",
