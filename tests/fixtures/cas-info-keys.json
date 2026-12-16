@@ -1,0 +1,882 @@
+{
+ "format": 1,
+ "cas": "0.24.0",
+ "file": "main.cas",
+ "files": [
+  "main.cas"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Died",
+   "kind": "event",
+   "type": "event(Goblin who)",
+   "file": "main.cas",
+   "line": 1,
+   "column": 7,
+   "endColumn": 11,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 55
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 1,
+   "name": "who",
+   "kind": "parameter",
+   "type": "Goblin",
+   "file": "main.cas",
+   "line": 1,
+   "column": 19,
+   "endColumn": 22,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 1
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 2,
+   "name": "Goblin",
+   "kind": "module",
+   "type": "module",
+   "file": "main.cas",
+   "line": 3,
+   "column": 8,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 55
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "members": [
+    {
+     "name": "name",
+     "kind": "field",
+     "type": "string",
+     "definition": 3,
+     "from": "Goblin"
+    },
+    {
+     "name": "hp",
+     "kind": "field",
+     "type": "int",
+     "definition": 4,
+     "from": "Goblin"
+    },
+    {
+     "name": "die",
+     "kind": "method",
+     "type": "method()",
+     "definition": 5,
+     "from": "Goblin"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "name": "name",
+   "kind": "field",
+   "type": "string",
+   "file": "main.cas",
+   "line": 4,
+   "column": 12,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.cas",
+    "from": 3,
+    "to": 11
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "string",
+    "value": "Grub"
+   }
+  },
+  {
+   "id": 4,
+   "name": "hp",
+   "kind": "field",
+   "type": "int",
+   "file": "main.cas",
+   "line": 5,
+   "column": 9,
+   "endColumn": 11,
+   "visible": {
+    "file": "main.cas",
+    "from": 3,
+    "to": 11
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 10
+   }
+  },
+  {
+   "id": 5,
+   "name": "die",
+   "kind": "method",
+   "type": "method()",
+   "file": "main.cas",
+   "line": 7,
+   "column": 12,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.cas",
+    "from": 3,
+    "to": 11
+   },
+   "inside": 2,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 6,
+   "name": "Game",
+   "kind": "module",
+   "type": "module",
+   "file": "main.cas",
+   "line": 13,
+   "column": 15,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 55
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "single": true,
+   "members": [
+    {
+     "name": "level",
+     "kind": "field",
+     "type": "int",
+     "definition": 7,
+     "from": "Game"
+    },
+    {
+     "name": "mourn",
+     "kind": "method",
+     "type": "method(Goblin who)",
+     "definition": 8,
+     "from": "Game"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "name": "level",
+   "kind": "field",
+   "type": "int",
+   "file": "main.cas",
+   "line": 14,
+   "column": 9,
+   "endColumn": 14,
+   "visible": {
+    "file": "main.cas",
+    "from": 13,
+    "to": 21
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 1
+   }
+  },
+  {
+   "id": 8,
+   "name": "mourn",
+   "kind": "method",
+   "type": "method(Goblin who)",
+   "file": "main.cas",
+   "line": 18,
+   "column": 12,
+   "endColumn": 17,
+   "visible": {
+    "file": "main.cas",
+    "from": 13,
+    "to": 21
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 9,
+   "name": "who",
+   "kind": "parameter",
+   "type": "Goblin",
+   "file": "main.cas",
+   "line": 18,
+   "column": 25,
+   "endColumn": 28,
+   "visible": {
+    "file": "main.cas",
+    "from": 18,
+    "to": 20
+   },
+   "inside": 8,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 10,
+   "name": "loot",
+   "kind": "variable",
+   "type": "Array(int)",
+   "file": "main.cas",
+   "line": 23,
+   "column": 12,
+   "endColumn": 16,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 55
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 11,
+   "name": "grub",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.cas",
+   "line": 24,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 55
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 12,
+   "name": "snag",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.cas",
+   "line": 25,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 55
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 13,
+   "name": "back",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.cas",
+   "line": 39,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 55
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 14,
+   "name": "lives",
+   "kind": "variable",
+   "type": "int",
+   "file": "main.cas",
+   "line": 43,
+   "column": 5,
+   "endColumn": 10,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 55
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "int",
+    "value": 2
+   }
+  },
+  {
+   "id": 15,
+   "name": "word",
+   "kind": "variable",
+   "type": "string",
+   "file": "main.cas",
+   "line": 44,
+   "column": 8,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.cas",
+    "from": 1,
+    "to": 55
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false,
+   "start": null
+  },
+  {
+   "id": 16,
+   "name": "g",
+   "kind": "variable",
+   "type": "Goblin",
+   "file": "main.cas",
+   "line": 28,
+   "column": 14,
+   "endColumn": 15,
+   "visible": {
+    "file": "main.cas",
+    "from": 28,
+    "to": 30
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 17,
+   "name": "n",
+   "kind": "variable",
+   "type": "int",
+   "file": "main.cas",
+   "line": 28,
+   "column": 21,
+   "endColumn": 22,
+   "visible": {
+    "file": "main.cas",
+    "from": 28,
+    "to": 30
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 18,
+   "name": "k",
+   "kind": "variable",
+   "type": "key",
+   "file": "main.cas",
+   "line": 31,
+   "column": 11,
+   "endColumn": 12,
+   "visible": {
+    "file": "main.cas",
+    "from": 31,
+    "to": 33
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 19,
+   "name": "n",
+   "kind": "variable",
+   "type": "int",
+   "file": "main.cas",
+   "line": 31,
+   "column": 18,
+   "endColumn": 19,
+   "visible": {
+    "file": "main.cas",
+    "from": 31,
+    "to": 33
+   },
+   "inside": null,
+   "exported": false,
+   "locked": false
+  }
+ ],
+ "uses": [
+  {
+   "file": "main.cas",
+   "line": 1,
+   "column": 12,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.cas",
+   "line": 8,
+   "column": 14,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.cas",
+   "line": 16,
+   "column": 10,
+   "length": 4,
+   "definition": 0
+  },
+  {
+   "file": "main.cas",
+   "line": 16,
+   "column": 16,
+   "length": 5,
+   "definition": 8
+  },
+  {
+   "file": "main.cas",
+   "line": 18,
+   "column": 18,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.cas",
+   "line": 19,
+   "column": 17,
+   "length": 3,
+   "definition": 9
+  },
+  {
+   "file": "main.cas",
+   "line": 19,
+   "column": 21,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.cas",
+   "line": 19,
+   "column": 38,
+   "length": 3,
+   "definition": 9
+  },
+  {
+   "file": "main.cas",
+   "line": 19,
+   "column": 42,
+   "length": 2,
+   "definition": 4
+  },
+  {
+   "file": "main.cas",
+   "line": 24,
+   "column": 1,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.cas",
+   "line": 24,
+   "column": 18,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.cas",
+   "line": 25,
+   "column": 1,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.cas",
+   "line": 25,
+   "column": 18,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.cas",
+   "line": 25,
+   "column": 27,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.cas",
+   "line": 26,
+   "column": 1,
+   "length": 4,
+   "definition": 10
+  },
+  {
+   "file": "main.cas",
+   "line": 26,
+   "column": 6,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.cas",
+   "line": 27,
+   "column": 1,
+   "length": 4,
+   "definition": 10
+  },
+  {
+   "file": "main.cas",
+   "line": 27,
+   "column": 6,
+   "length": 4,
+   "definition": 12
+  },
+  {
+   "file": "main.cas",
+   "line": 28,
+   "column": 7,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.cas",
+   "line": 28,
+   "column": 26,
+   "length": 4,
+   "definition": 10
+  },
+  {
+   "file": "main.cas",
+   "line": 29,
+   "column": 13,
+   "length": 1,
+   "definition": 16
+  },
+  {
+   "file": "main.cas",
+   "line": 29,
+   "column": 15,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.cas",
+   "line": 29,
+   "column": 30,
+   "length": 1,
+   "definition": 17
+  },
+  {
+   "file": "main.cas",
+   "line": 31,
+   "column": 23,
+   "length": 4,
+   "definition": 10
+  },
+  {
+   "file": "main.cas",
+   "line": 32,
+   "column": 11,
+   "length": 1,
+   "definition": 18
+  },
+  {
+   "file": "main.cas",
+   "line": 32,
+   "column": 16,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.cas",
+   "line": 35,
+   "column": 1,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.cas",
+   "line": 35,
+   "column": 6,
+   "length": 5,
+   "definition": 7
+  },
+  {
+   "file": "main.cas",
+   "line": 36,
+   "column": 20,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.cas",
+   "line": 37,
+   "column": 1,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.cas",
+   "line": 37,
+   "column": 6,
+   "length": 5,
+   "definition": 7
+  },
+  {
+   "file": "main.cas",
+   "line": 38,
+   "column": 20,
+   "length": 4,
+   "definition": 12
+  },
+  {
+   "file": "main.cas",
+   "line": 39,
+   "column": 1,
+   "length": 6,
+   "definition": 2
+  },
+  {
+   "file": "main.cas",
+   "line": 40,
+   "column": 19,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.cas",
+   "line": 41,
+   "column": 7,
+   "length": 4,
+   "definition": 13
+  },
+  {
+   "file": "main.cas",
+   "line": 41,
+   "column": 12,
+   "length": 4,
+   "definition": 3
+  },
+  {
+   "file": "main.cas",
+   "line": 41,
+   "column": 18,
+   "length": 4,
+   "definition": 6
+  },
+  {
+   "file": "main.cas",
+   "line": 41,
+   "column": 23,
+   "length": 5,
+   "definition": 7
+  },
+  {
+   "file": "main.cas",
+   "line": 44,
+   "column": 20,
+   "length": 5,
+   "definition": 14
+  },
+  {
+   "file": "main.cas",
+   "line": 50,
+   "column": 10,
+   "length": 5,
+   "definition": 14
+  },
+  {
+   "file": "main.cas",
+   "line": 51,
+   "column": 17,
+   "length": 4,
+   "definition": 15
+  },
+  {
+   "file": "main.cas",
+   "line": 53,
+   "column": 1,
+   "length": 4,
+   "definition": 11
+  },
+  {
+   "file": "main.cas",
+   "line": 53,
+   "column": 6,
+   "length": 3,
+   "definition": 5
+  },
+  {
+   "file": "main.cas",
+   "line": 54,
+   "column": 7,
+   "length": 4,
+   "definition": 10
+  }
+ ],
+ "links": [
+  {
+   "kind": "link",
+   "event": "Died",
+   "from": "game",
+   "fromName": null,
+   "sender": null,
+   "method": "mourn",
+   "receiver": "Game",
+   "module": "Game",
+   "file": "main.cas",
+   "line": 16,
+   "column": 5
+  }
+ ],
+ "mistakes": [],
+ "tools": [
+  {
+   "type": "Array",
+   "name": "get",
+   "signature": "method T get(key k, T fallback: nothing)",
+   "help": "the item with that key, or the fallback (nothing when left out) when there's none",
+   "box": false
+  },
+  {
+   "type": "Array",
+   "name": "count",
+   "signature": "method int count(method bool(T item) rule)",
+   "help": "how many items (with a rule: how many it says yes to)",
+   "box": false
+  },
+  {
+   "type": "Save",
+   "name": "write",
+   "signature": "method write(string name, T value)",
+   "help": "keeps a value under that name",
+   "box": true
+  },
+  {
+   "type": "Save",
+   "name": "read",
+   "signature": "method T read(string name)",
+   "help": "the value kept under that name, or nothing",
+   "box": true
+  }
+ ],
+ "words": {
+  "kept": [
+   "int",
+   "bigInt",
+   "float",
+   "bool",
+   "string",
+   "Array",
+   "key",
+   "Timer",
+   "Cooldown",
+   "Task",
+   "Grid",
+   "Vector2",
+   "Vector3",
+   "Rotation",
+   "Colour",
+   "Color",
+   "Blueprint",
+   "Spring",
+   "Tween",
+   "true",
+   "false",
+   "nothing",
+   "delta",
+   "dt",
+   "print",
+   "end",
+   "lock",
+   "is",
+   "or",
+   "not",
+   "check",
+   "state",
+   "loop",
+   "stop",
+   "skip",
+   "return",
+   "in",
+   "either",
+   "module",
+   "assembly",
+   "method",
+   "new",
+   "like",
+   "destroy",
+   "data",
+   "attach",
+   "update",
+   "enter",
+   "exit",
+   "event",
+   "send",
+   "link",
+   "unlink",
+   "async",
+   "await",
+   "wait",
+   "after",
+   "every",
+   "tween",
+   "try",
+   "assert",
+   "test",
+   "export",
+   "import",
+   "init",
+   "quit",
+   "single",
+   "private",
+   "static",
+   "base",
+   "ability",
+   "self",
+   "Maths",
+   "Random",
+   "Save",
+   "Ease"
+  ],
+  "inPlace": [
+   "from",
+   "by",
+   "over",
+   "ease",
+   "then",
+   "when",
+   "error",
+   "all",
+   "first",
+   "strict",
+   "can",
+   "group",
+   "has"
+  ]
+ }
+}

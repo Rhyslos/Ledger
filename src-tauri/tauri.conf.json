@@ -49,7 +49,7 @@
       "icons/lst.ico": "lst.ico",
       "icons/lsc.ico": "lsc.ico",
       "icons/lql.ico": "lql.ico",
-      "icons/vr.ico": "vr.ico"
+      "icons/cas.ico": "cas.ico"
     },
     "fileAssociations": [
       {
@@ -82,10 +82,10 @@
       },
       {
         "ext": [
-          "vr"
+          "cas"
         ],
-        "name": "Veer.Program",
-        "description": "Veer program",
+        "name": "Cas.Program",
+        "description": "Cas program",
         "role": "Editor",
         "mimeType": "text/plain"
       }

@@ -181,89 +181,89 @@ test("Start a repository: a .gitignore for what the folder holds", async () => {
   assert.equal(gitignoreFor(["notes.md", "a.txt"]), "");
 });
 
-// ---------- braces while typing in Veer files (src/veeredit.js) ----------
+// ---------- braces while typing in Cas files (src/casedit.js) ----------
 import { StreamLanguage, LanguageSupport, indentUnit } from "@codemirror/language";
 import { closeBrackets, insertBracket } from "@codemirror/autocomplete";
 import { history, undo, insertNewlineAndIndent } from "@codemirror/commands";
 import { spawnSync } from "node:child_process";
-import { veerMode, veerVersion, compareVersions } from "../src/veer.js";
-import { braceTyped, braceEnter, braceBackspace, spaceBeforeBrace, inTextOrComment, veerBraces } from "../src/veeredit.js";
+import { casMode, casVersion, compareVersions } from "../src/cas.js";
+import { braceTyped, braceEnter, braceBackspace, spaceBeforeBrace, inTextOrComment, casBraces } from "../src/casedit.js";
 
-/** A Veer editor state from text with | for the cursor, with auto-close and undo as in Ledger. */
-function vr(src, unit = "    ") {
+/** A Cas editor state from text with | for the cursor, with auto-close and undo as in Ledger. */
+function inCas(src, unit = "    ") {
   const pos = src.indexOf("|");
-  return EditorState.create({ doc: src.replace("|", ""), selection: EditorSelection.cursor(pos), extensions: [new LanguageSupport(StreamLanguage.define(veerMode)), closeBrackets(), history(), indentUnit.of(unit), veerBraces()] });
+  return EditorState.create({ doc: src.replace("|", ""), selection: EditorSelection.cursor(pos), extensions: [new LanguageSupport(StreamLanguage.define(casMode)), closeBrackets(), history(), indentUnit.of(unit), casBraces()] });
 }
 const shown = (st) => { const d = st.doc.toString(), p = st.selection.main.head; return d.slice(0, p) + "|" + d.slice(p); };
 const undone = (st) => { let out = st; undo({ state: st, dispatch: (tr) => (out = tr.state) }); return out; };
 
-test("veer braces: { after a character gets a space before it, and its } comes with a space between", () => {
-  assert.equal(shown(braceTyped(vr("is hp <= 0? then|")).state), "is hp <= 0? then { |}");
-  assert.equal(shown(braceTyped(vr("method HealthCheck()|")).state), "method HealthCheck() { |}");
-  assert.equal(shown(braceTyped(vr('test "adds up"|')).state), 'test "adds up" { |}');
+test("cas braces: { after a character gets a space before it, and its } comes with a space between", () => {
+  assert.equal(shown(braceTyped(inCas("is hp <= 0? then|")).state), "is hp <= 0? then { |}");
+  assert.equal(shown(braceTyped(inCas("method HealthCheck()|")).state), "method HealthCheck() { |}");
+  assert.equal(shown(braceTyped(inCas('test "adds up"|')).state), 'test "adds up" { |}');
   // A space already there: only the braces, laid out the same.
-  assert.equal(shown(braceTyped(vr("then |")).state), "then { |}");
-  assert.equal(shown(braceTyped(vr("make(|)")).state), "make({ |})", "after an opening bracket: no space before");
+  assert.equal(shown(braceTyped(inCas("then |")).state), "then { |}");
+  assert.equal(shown(braceTyped(inCas("make(|)")).state), "make({ |})", "after an opening bracket: no space before");
   // Before a word auto-close doesn't add the }, so only the space and the { go in.
-  assert.equal(shown(braceTyped(vr("then|x")).state), "then {|x");
-  assert.equal(braceTyped(vr("then |x")), null, "nothing to add: typed as usual");
+  assert.equal(shown(braceTyped(inCas("then|x")).state), "then {|x");
+  assert.equal(braceTyped(inCas("then |x")), null, "nothing to add: typed as usual");
 });
 
-test("veer braces: an empty block typed is { }, as veer format writes it, and } steps over its }", () => {
-  const typed = braceTyped(vr("method HealthCheck()|")).state;
+test("cas braces: an empty block typed is { }, as cas format writes it, and } steps over its }", () => {
+  const typed = braceTyped(inCas("method HealthCheck()|")).state;
   const closed = insertBracket(typed, "}");
   assert.ok(closed, "auto-close still knows the } is its own");
   assert.equal(shown(closed.state), "method HealthCheck() { }|");
   // Backspace in an empty { } takes it all out, as Backspace in {} does.
   assert.equal(shown(braceBackspace(typed).state), "method HealthCheck() |");
-  assert.equal(braceBackspace(vr("{ x|}")), null);
-  assert.equal(braceBackspace(vr('print("{ |}")')), null, "in text");
+  assert.equal(braceBackspace(inCas("{ x|}")), null);
+  assert.equal(braceBackspace(inCas('print("{ |}")')), null, "in text");
 });
 
-test("veer braces: no space or braces of their own inside text and comments, or with several cursors", () => {
-  assert.equal(braceTyped(vr('print("hp: |')), null, "a { value } in text");
-  assert.equal(braceTyped(vr('print("a {x} b|')), null, "still text after a value");
-  assert.equal(braceTyped(vr("-- then|")), null, "a comment");
-  assert.ok(braceTyped(vr('print("x");|')), "after text that has ended");
+test("cas braces: no space or braces of their own inside text and comments, or with several cursors", () => {
+  assert.equal(braceTyped(inCas('print("hp: |')), null, "a { value } in text");
+  assert.equal(braceTyped(inCas('print("a {x} b|')), null, "still text after a value");
+  assert.equal(braceTyped(inCas("-- then|")), null, "a comment");
+  assert.ok(braceTyped(inCas('print("x");|')), "after text that has ended");
   assert.equal(braceTyped(EditorState.create({ doc: "ab", selection: EditorSelection.create([EditorSelection.cursor(1), EditorSelection.cursor(2)]), extensions: [EditorState.allowMultipleSelections.of(true), closeBrackets()] })), null, "several cursors: typed as usual");
   assert.ok(spaceBeforeBrace("then") && !spaceBeforeBrace("then ") && !spaceBeforeBrace("a.") && !spaceBeforeBrace(""));
   assert.ok(inTextOrComment('x "a\\"b') && !inTextOrComment('x "a\\"b" ') && inTextOrComment("x -- y") && !inTextOrComment('"--" x'));
 });
 
-test("veer braces: Enter between { and } opens a clean block, with the } on its own line", () => {
-  assert.equal(shown(braceEnter(vr("something {|}")).state), "something {\n    |\n}");
-  assert.equal(shown(braceEnter(vr("something { | }")).state), "something {\n    |\n}", "the spaces between go");
-  assert.equal(shown(braceEnter(vr("    method f() {|}")).state), "    method f() {\n        |\n    }", "at the line's own indentation");
-  assert.equal(shown(braceEnter(vr("after 2 {|});")).state), "after 2 {\n    |\n});", "what followed the } stays after it");
-  assert.equal(shown(braceEnter(vr("\tthen {|}", "\t")).state), "\tthen {\n\t\t|\n\t}", "tabs, when the file uses them");
-  assert.equal(shown(braceEnter(vr("x {|}", "  ")).state), "x {\n  |\n}", "two spaces, when the file uses them");
+test("cas braces: Enter between { and } opens a clean block, with the } on its own line", () => {
+  assert.equal(shown(braceEnter(inCas("something {|}")).state), "something {\n    |\n}");
+  assert.equal(shown(braceEnter(inCas("something { | }")).state), "something {\n    |\n}", "the spaces between go");
+  assert.equal(shown(braceEnter(inCas("    method f() {|}")).state), "    method f() {\n        |\n    }", "at the line's own indentation");
+  assert.equal(shown(braceEnter(inCas("after 2 {|});")).state), "after 2 {\n    |\n});", "what followed the } stays after it");
+  assert.equal(shown(braceEnter(inCas("\tthen {|}", "\t")).state), "\tthen {\n\t\t|\n\t}", "tabs, when the file uses them");
+  assert.equal(shown(braceEnter(inCas("x {|}", "  ")).state), "x {\n  |\n}", "two spaces, when the file uses them");
 });
 
-test("veer braces: Enter anywhere else is Enter as usual", () => {
-  assert.equal(braceEnter(vr("something {|")), null);
-  assert.equal(braceEnter(vr("something {x|}")), null);
-  assert.equal(braceEnter(vr("|{}")), null);
-  assert.equal(braceEnter(vr('print("{|}")')), null, "a { } in text");
-  assert.equal(braceEnter(vr("-- a {|}")), null, "a comment");
+test("cas braces: Enter anywhere else is Enter as usual", () => {
+  assert.equal(braceEnter(inCas("something {|")), null);
+  assert.equal(braceEnter(inCas("something {x|}")), null);
+  assert.equal(braceEnter(inCas("|{}")), null);
+  assert.equal(braceEnter(inCas('print("{|}")')), null, "a { } in text");
+  assert.equal(braceEnter(inCas("-- a {|}")), null, "a comment");
 });
 
-test("veer braces: typing { and pressing Enter are each undone in one step", () => {
-  const typed = braceTyped(vr("then|")).state;
+test("cas braces: typing { and pressing Enter are each undone in one step", () => {
+  const typed = braceTyped(inCas("then|")).state;
   assert.equal(shown(undone(typed)), "then|", "the space, the { and the } come out together");
   const opened = braceEnter(typed).state;
   assert.equal(shown(opened), "then {\n    |\n}");
   assert.equal(shown(undone(opened)), "then { |}", "one Ctrl Z takes the block's lines back out");
-  assert.equal(shown(undone(braceBackspace(vr("then { |}")).state)), "then { |}", "and Backspace's { } comes back in one step");
+  assert.equal(shown(undone(braceBackspace(inCas("then { |}")).state)), "then { |}", "and Backspace's { } comes back in one step");
 });
 
 /**
- * Types `keys` into an empty Veer editor as a person would: brackets and quotes through auto-close
- * (a typed } or ) or " steps over the one auto-close put there), { and Enter through veeredit.js
+ * Types `keys` into an empty Cas editor as a person would: brackets and quotes through auto-close
+ * (a typed } or ) or " steps over the one auto-close put there), { and Enter through casedit.js
  * when it has something to do, else Enter as usual (a new line, indented), and ↓ to move to the end
  * of the next line (out of a block whose } is already there).
  */
-function typeVeer(keys) {
-  let st = vr("|");
+function typeCas(keys) {
+  let st = inCas("|");
   const run = (cmd) => { let out = null; cmd({ state: st, dispatch: (tr) => (out = tr.state) }); return out; };
   for (const k of keys) {
     let tr = null;
@@ -278,29 +278,29 @@ function typeVeer(keys) {
   return st.doc.toString();
 }
 
-// What typing gives is what `veer format` (0.21.1 and newer) lays out, so format on save changes nothing.
-// Checked against that layout written out, and against veer format itself where veer can be found
-// (VEER=path/to/veer npm test, or veer on PATH).
-const TYPED_VEER = [
+// What typing gives is what `cas format` (0.21.1 and newer) lays out, so format on save changes nothing.
+// Checked against that layout written out, and against cas format itself where cas can be found
+// (CAS=path/to/cas npm test, or cas on PATH).
+const TYPED_CAS = [
   'module Dog{\nmethod bark(){}\nmethod sit(){\nprint("sit");↓↓\nint hp: 0;\nis hp <= 0? then{\nprint("x");↓ or{\nprint("y");↓\ncheck hp{\nwhen 0 => print("out");\nwhen 1, 2 => {\nprint("low");↓\nor => {}↓\nstring w: check{\nwhen hp <= 0 => "dead";\nor => "alive";↓;\nTimer t: every 0.5{\nprint("tick");↓;\nend',
 ];
-const TYPED_VEER_LAID_OUT = [
+const TYPED_CAS_LAID_OUT = [
   'module Dog {\n    method bark() { }\n    method sit() {\n        print("sit");\n    }\n}\nint hp: 0;\nis hp <= 0? then {\n    print("x");\n} or {\n    print("y");\n}\ncheck hp {\n    when 0 => print("out");\n    when 1, 2 => {\n        print("low");\n    }\n    or => { }\n}\nstring w: check {\n    when hp <= 0 => "dead";\n    or => "alive";\n};\nTimer t: every 0.5 {\n    print("tick");\n};\nend',
 ];
 
-const veerFormat = (text) => {
-  const r = spawnSync(process.env.VEER || "veer", ["format", "--stdin"], { input: text, encoding: "utf8" });
+const casFormat = (text) => {
+  const r = spawnSync(process.env.CAS || "cas", ["format", "--stdin"], { input: text, encoding: "utf8" });
   return r.status === 0 ? r.stdout.replace(/\r\n/g, "\n").replace(/\n$/, "") : null;
 };
-const veerFormats = veerVersion(spawnSync(process.env.VEER || "veer", ["--version"], { encoding: "utf8" }).stdout || "");
+const casFormats = casVersion(spawnSync(process.env.CAS || "cas", ["--version"], { encoding: "utf8" }).stdout || "");
 
-test("veer braces: a program typed with them comes out as veer format lays it out", () => {
-  TYPED_VEER.forEach((keys, i) => assert.equal(typeVeer(keys), TYPED_VEER_LAID_OUT[i]));
+test("cas braces: a program typed with them comes out as cas format lays it out", () => {
+  TYPED_CAS.forEach((keys, i) => assert.equal(typeCas(keys), TYPED_CAS_LAID_OUT[i]));
 });
 
-test("veer braces: veer format leaves what was typed as it is", { skip: veerFormats && compareVersions(veerFormats, "0.21.1") >= 0 ? false : "needs veer 0.21.1 or newer (set VEER to its path to run this)" }, () => {
-  for (const keys of TYPED_VEER) {
-    const typed = typeVeer(keys);
-    assert.equal(veerFormat(typed), typed);
+test("cas braces: cas format leaves what was typed as it is", { skip: casFormats && compareVersions(casFormats, "0.21.1") >= 0 ? false : "needs cas 0.21.1 or newer (set CAS to its path to run this)" }, () => {
+  for (const keys of TYPED_CAS) {
+    const typed = typeCas(keys);
+    assert.equal(casFormat(typed), typed);
   }
 });

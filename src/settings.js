@@ -7,7 +7,7 @@ import { keyString, showKey } from "./keys.js";
 import { esc } from "./ansi.js";
 import { parseSdks, parseRuntimes, parseWorkloads, globalJsonProblem } from "./dotnetsdk.js";
 import { appLocalDataDir } from "@tauri-apps/api/path";
-import { VEER_OWN, pickVeer, veerVersion, veerOffer, findVeerRelease, VEER_GET, VEER_COLOUR_SETS, veerPreviewHtml, VEER_PREVIEW_CODE } from "./veer.js";
+import { CAS_OWN, pickCas, carryOverOldSettings, casVersion, casOffer, findCasRelease, CAS_GET, CAS_COLOUR_SETS, casPreviewHtml, CAS_PREVIEW_CODE } from "./cas.js";
 
 export const DEFAULTS = {
   theme: "system",
@@ -55,11 +55,11 @@ export const DEFAULTS = {
   csharpArgs: "",
   godot: "",
   lust: "lust",
-  veer: "", // empty: the veer.exe Ledger installed, else veer on PATH
-  veerFormatOnSave: false, // Settings › Veer: lay out .vr files with veer format when saving
-  veerReloadOnSave: true, // Settings › Veer: saving a .vr file puts the new code into the game running from Ledger
-  veerTyping: true, // Settings › Veer: Veer's mistakes shown as you type (from veer info), not only on save
-  veerColours: "veer", // Settings › Veer › Colours: "veer" (Veer's own), "lust" (Lust's) or "mix"
+  cas: "", // empty: the cas.exe Ledger installed, else cas on PATH
+  casFormatOnSave: false, // Settings › Cas: lay out .cas files with cas format when saving
+  casReloadOnSave: true, // Settings › Cas: saving a .cas file puts the new code into the game running from Ledger
+  casTyping: true, // Settings › Cas: Cas's mistakes shown as you type (from cas info), not only on save
+  casColours: "cas", // Settings › Cas › Colours: "cas" (Cas's own), "lust" (Lust's) or "mix"
   lua: "lua",
   luaVersion: "Lua 5.4",
   luaServer: "",
@@ -110,6 +110,13 @@ export async function loadSettings(strict = false) {
       const parsed = JSON.parse(raw);
       if (strict) { for (const k of Object.keys(settings)) delete settings[k]; Object.assign(settings, structuredClone(DEFAULTS)); }
       Object.assign(settings, parsed);
+      // Settings saved while the language was called Veer, read once into Cas's (cas.js says how).
+      const carried = carryOverOldSettings(parsed);
+      if (Object.keys(carried).length) {
+        Object.assign(settings, carried);
+        for (const k of Object.keys(carried)) changed.add(k);
+        save();
+      }
     }
   } catch (e) { if (strict) throw e; }
   settings.keys = settings.keys || {};
@@ -202,61 +209,61 @@ export function openInBrowser(url) {
 
 export const refreshSettingsTools = () => refreshTools();
 
-// Veer: Settings › Veer's path when one is set; otherwise a veer.exe Ledger installed in its own
-// data folder (Install Veer in Settings › Veer puts it there); otherwise veer on PATH.
-let veerOwn = null;
-export async function findVeer() {
+// Cas: Settings › Cas's path when one is set; otherwise a cas.exe Ledger installed in its own
+// data folder (Install Cas in Settings › Cas puts it there); otherwise cas on PATH.
+let casOwn = null;
+export async function findCas() {
   try {
-    const p = (await appLocalDataDir()).replace(/\\/g, "/").replace(/\/$/, "") + "/" + VEER_OWN(navigator.userAgent.includes("Windows"));
-    veerOwn = (await invoke("file_stats", { paths: [p] }))[0] != null ? p : null;
-  } catch { veerOwn = null; }
-  return veerOwn;
+    const p = (await appLocalDataDir()).replace(/\\/g, "/").replace(/\/$/, "") + "/" + CAS_OWN(navigator.userAgent.includes("Windows"));
+    casOwn = (await invoke("file_stats", { paths: [p] }))[0] != null ? p : null;
+  } catch { casOwn = null; }
+  return casOwn;
 }
-export const veerProgram = () => pickVeer(settings.veer, veerOwn);
+export const casProgram = () => pickCas(settings.cas, casOwn);
 
-// The newest Veer release, looked up once when Settings first opens (and again by Install,
+// The newest Cas release, looked up once when Settings first opens (and again by Install,
 // Update or Look again): { version, zip, zipUrl, sha256 }, or { error } saying why there's none.
-let veerRelease = null;
-let veerLooked = false;
+let casRelease = null;
+let casLooked = false;
 const onWindows = () => navigator.userAgent.includes("Windows");
-async function lookForVeer() {
-  veerLooked = true;
-  try { veerRelease = await findVeerRelease((url) => invoke("http_get", { url }), onWindows()); }
-  catch (e) { veerRelease = { error: e.message || String(e) }; }
-  return veerRelease;
+async function lookForCas() {
+  casLooked = true;
+  try { casRelease = await findCasRelease((url) => invoke("http_get", { url }), onWindows()); }
+  catch (e) { casRelease = { error: e.message || String(e) }; }
+  return casRelease;
 }
 
 /**
- * Install Veer and Update Veer: the newest release's zip for this computer, checked against its
- * SHA256SUMS, with veer.exe swapped into Ledger's own folder by the backend. Not while Veer is
+ * Install Cas and Update Cas: the newest release's zip for this computer, checked against its
+ * SHA256SUMS, with cas.exe swapped into Ledger's own folder by the backend. Not while Cas is
  * running (a program or the tests). `step(text)` shows how it's going.
  */
-async function installVeer(step) {
-  if (ctx.veerBusy?.()) throw new Error(VEER_GET.busy);
-  step("Looking for the newest Veer…");
-  const r = await lookForVeer();
+async function installCas(step) {
+  if (ctx.casBusy?.()) throw new Error(CAS_GET.busy);
+  step("Looking for the newest Cas…");
+  const r = await lookForCas();
   if (r.error) throw new Error(r.error);
-  step(`Downloading Veer ${r.version}…`);
-  await invoke("install_veer", { url: r.zipUrl, sha256: r.sha256 }).catch((e) => { throw new Error(String(e)); });
+  step(`Downloading Cas ${r.version}…`);
+  await invoke("install_cas", { url: r.zipUrl, sha256: r.sha256 }).catch((e) => { throw new Error(String(e)); });
   // A path set by hand would hide the copy just installed: use the installed one, as Install Lust does.
-  if (String(settings.veer ?? "").trim()) setSetting("veer", "");
-  await findVeer();
+  if (String(settings.cas ?? "").trim()) setSetting("cas", "");
+  await findCas();
   return r.version;
 }
 
 async function refreshTools() {
   const names = { ef: "dotnet-ef", roslyn: "roslyn-language-server", cargo: "cargo", ra: settings.rustAnalyzer || "rust-analyzer", dotnet: "dotnet", cs: settings.csharpServer || "csharp-ls", godot: settings.godot, git: "git", lust: settings.lust || "lust", lua: settings.lua || "lua", node: "node", rust: "cargo", tsls: "typescript-language-server", htmlls: "vscode-html-language-server", luals: settings.luaServer || "lua-language-server" };
   const out = {};
-  // The newest Veer release, asked of GitHub the first time only, alongside the rest.
-  const looking = veerLooked ? null : lookForVeer();
+  // The newest Cas release, asked of GitHub the first time only, alongside the rest.
+  const looking = casLooked ? null : lookForCas();
   await Promise.all(Object.entries(names).map(async ([k, n]) => { out[k] = n ? await invoke("tool_info", { name: n }).catch(() => null) : null; }));
   out.lldb = await ctx.debuggerFor?.("rust").catch(() => null);
   out.netcoredbg = await ctx.debuggerFor?.("csharp").catch(() => null);
   // Which .NET SDKs are installed ("10.0.100 [C:\\Program Files\\dotnet\\sdk]" per line): csharp-ls needs 10.
   // "Lust 2.0.0-alpha.17", shown in Settings › Lust.
-  await findVeer();
-  out.veer = await invoke("tool_info", { name: veerProgram() }).catch(() => null);
-  out.veerVersion = out.veer ? ((await invoke("run_capture", { cwd: ".", program: veerProgram(), args: ["--version"] }).catch(() => null))?.out || "").trim() : "";
+  await findCas();
+  out.cas = await invoke("tool_info", { name: casProgram() }).catch(() => null);
+  out.casVersion = out.cas ? ((await invoke("run_capture", { cwd: ".", program: casProgram(), args: ["--version"] }).catch(() => null))?.out || "").trim() : "";
   out.lustVersion = out.lust ? ((await invoke("run_capture", { cwd: ".", program: settings.lust || "lust", args: ["version"] }).catch(() => null))?.out || "").trim() : "";
   out.shellMenu = await invoke("shell_menu_state").catch(() => false);
   out.tsserver = await invoke("global_tsserver").catch(() => null);
@@ -279,20 +286,20 @@ async function refreshTools() {
 }
 
 // ---------- page ----------
-// Settings › Veer's install line: the newest release, and Install or Update when there's one to get.
-let veerStep = ""; // "Downloading Veer 0.9.0…" while installing
-let veerProblem = ""; // what went wrong with the last install, shown until the next try
-function veerRow() {
-  if (veerStep) return `<div class="bar"><button class="btn" disabled>${esc(veerStep)}</button></div>`;
-  const newest = veerRelease && !veerRelease.error ? veerRelease.version : "";
-  const offer = veerOffer(!!tools.veer, veerVersion(tools.veerVersion), newest);
-  const note = veerProblem ? `<span class="bad">${esc(veerProblem)}</span>` : !veerLooked ? "" : newest ? (offer === "update" ? `Veer ${esc(newest)} is out.` : offer === "install" ? `The newest is Veer ${esc(newest)}.` : `Veer ${esc(newest)} is the newest.`) : esc(veerRelease?.error || "");
-  const btn = offer ? `<button class="btn" data-act="veer-install">${offer === "update" ? "Update Veer" : "Install Veer"}</button>` : "";
-  return `<div class="bar">${btn}<button class="btn" data-act="veer-look">Look again</button></div>${note ? `<div class="tool">${note}</div>` : ""}`;
+// Settings › Cas's install line: the newest release, and Install or Update when there's one to get.
+let casStep = ""; // "Downloading Cas 0.9.0…" while installing
+let casProblem = ""; // what went wrong with the last install, shown until the next try
+function casRow() {
+  if (casStep) return `<div class="bar"><button class="btn" disabled>${esc(casStep)}</button></div>`;
+  const newest = casRelease && !casRelease.error ? casRelease.version : "";
+  const offer = casOffer(!!tools.cas, casVersion(tools.casVersion), newest);
+  const note = casProblem ? `<span class="bad">${esc(casProblem)}</span>` : !casLooked ? "" : newest ? (offer === "update" ? `Cas ${esc(newest)} is out.` : offer === "install" ? `The newest is Cas ${esc(newest)}.` : `Cas ${esc(newest)} is the newest.`) : esc(casRelease?.error || "");
+  const btn = offer ? `<button class="btn" data-act="cas-install">${offer === "update" ? "Update Cas" : "Install Cas"}</button>` : "";
+  return `<div class="bar">${btn}<button class="btn" data-act="cas-look">Look again</button></div>${note ? `<div class="tool">${note}</div>` : ""}`;
 }
-// A few lines of Veer under Settings › Veer › Colours, coloured as the editor colours them, so they
-// change with the setting (they read the same --veer-* colours).
-const VEER_PREVIEW = `<pre class="veer-preview" aria-hidden="true">${veerPreviewHtml(VEER_PREVIEW_CODE)}</pre>`;
+// A few lines of Cas under Settings › Cas › Colours, coloured as the editor colours them, so they
+// change with the setting (they read the same --cas-* colours).
+const CAS_PREVIEW = `<pre class="cas-preview" aria-hidden="true">${casPreviewHtml(CAS_PREVIEW_CODE)}</pre>`;
 const row = (label, control, hint = "", id = "") =>
   `<div class="srow"><label class="sl"${id ? ` for="${id}"` : ""}>${label}</label><div class="sc">${control}${hint ? `<div class="hint">${hint}</div>` : ""}</div></div>`;
 const select = (id, key, opts) =>
@@ -353,7 +360,7 @@ export function settingsHtml() {
       ${row("Wrapping", check("sWrap", "wordWrap", "Wrap long lines") + check("sMdWrap", "markdownWrap", "Wrap long lines in Markdown files"), "Alt+Z turns it on and off from anywhere (for Markdown files when one is in front).")}
       ${row("Markdown", select("sMdOpen", "markdownOpen", [["editor", "Open Markdown files in the editor"], ["preview", "Open Markdown files as the preview"], ["side", "Open Markdown files with the preview beside them"]]), "Ctrl+Shift+V shows only the preview, Ctrl+Alt+V shows it beside the editor. Double-click the preview to edit there.", "sMdOpen")}
       ${row("Type hints", check("sHints", "inlayHints", "Show the types and parameter names the language server works out, in grey"), "They aren't part of your file. Rust, C#, TypeScript and Lua send them.")}
-      ${row("Formatting", check("sFmt", "formatOnSave", "Format files when saving (Prettier for web files, the language server for the rest)"), "Veer files have their own switch, in Settings › Veer.")}
+      ${row("Formatting", check("sFmt", "formatOnSave", "Format files when saving (Prettier for web files, the language server for the rest)"), "Cas files have their own switch, in Settings › Cas.")}
       ${row("Web formatting", select("sWebFmt", "webFormatter", [["prettier", "Prettier"], ["server", "The language servers"]]), "Prettier formats JavaScript, TypeScript, HTML, CSS, JSON, Markdown and YAML: the project's own Prettier when it has one (in a trusted folder), otherwise the one built into Ledger, with your .prettierrc either way.", "sWebFmt")}
       ${row("Suggestions", check("sTabAccepts", "tabAccepts", "Tab takes the highlighted suggestion"), "Enter takes it too. With this off, Tab always indents.")}
       ${row("Emmet", check("sEmmet", "emmet", "Expand Emmet abbreviations with Tab in HTML, JSX and CSS (ul>li*3, div.card, m10, df…)"))}
@@ -412,8 +419,8 @@ export function settingsHtml() {
     <section aria-labelledby="sDbg"><h2 id="sDbg">Debugging</h2>
       ${row("Rust debugger", text("sDbgRs", "debugRust", "Downloaded codelldb") + `<div class="tool">${found(tools.lldb, "Not installed yet.")}</div><div class="bar"><button class="btn" data-act="dbg-install-rust">Download codelldb</button></div>`, "Leave empty to use the one Ledger downloads (about 40 MB, from github.com/vadimcn/codelldb).", "sDbgRs")}
       ${row("C# and Godot debugger", text("sDbgCs", "debugCsharp", "Downloaded netcoredbg") + `<div class="tool">${found(tools.netcoredbg, "Not installed yet.")}</div><div class="bar"><button class="btn" data-act="dbg-install-csharp">Download netcoredbg</button></div>`, "Leave empty to use the one Ledger downloads (about 10 MB, from github.com/Samsung/netcoredbg).", "sDbgCs")}
-      ${row("Pause on exceptions", select("sDbgBreak", "debugBreakOn", [["unhandled", "When nothing catches them (and on Rust panics and Veer problems)"], ["all", "Whenever one is thrown"], ["never", "Never"]]), "While debugging. Also in the command palette: Debug: pause on exceptions. Veer pauses on a problem that's about to stop a piece of code (one a try doesn't catch), unless this is Never; then the problem only shows in the output, as with Run.", "sDbgBreak")}
-      ${row("Veer debugger", '<div class="tool">Veer debugs its own files: <code>veer run --debug</code>, in Veer 0.15 or newer (Settings › Veer). Nothing else to install.</div>', "")}
+      ${row("Pause on exceptions", select("sDbgBreak", "debugBreakOn", [["unhandled", "When nothing catches them (and on Rust panics and Cas problems)"], ["all", "Whenever one is thrown"], ["never", "Never"]]), "While debugging. Also in the command palette: Debug: pause on exceptions. Cas pauses on a problem that's about to stop a piece of code (one a try doesn't catch), unless this is Never; then the problem only shows in the output, as with Run.", "sDbgBreak")}
+      ${row("Cas debugger", '<div class="tool">Cas debugs its own files: <code>cas run --debug</code> (Settings › Cas). Nothing else to install.</div>', "")}
     </section>
 
     <section aria-labelledby="sRust"><h2 id="sRust">Rust</h2>
@@ -441,12 +448,12 @@ export function settingsHtml() {
       ${row("lust", text("sLustPath", "lust", "lust") + `<div class="tool">${tools.lustVersion ? esc(tools.lustVersion) + " · " : ""}${found(tools.lust, 'Use <b>Install Lust</b> below, or put the full path to lust.exe here.')}</div><div class="bar"><button class="btn" data-act="lust-install">${tools.lust ? "Update" : "Install"} Lust</button></div>`, "On Windows, Install runs Lust's installer from github.com/Rhyslos/Lust and Update runs lust update: both get a ready-made lust.exe, with nothing to compile. Building programs (Build) also needs Rust. Elsewhere, Install builds Lust with Rust. Runs Lust files, .lst and .lsc (Run, Check, Build), and checks them for mistakes when you save. A name on PATH or a full path to lust.exe.", "sLustPath")}
     </section>
 
-    <section aria-labelledby="sVeer"><h2 id="sVeer">Veer</h2>
-      ${row("veer", text("sVeerPath", "veer", "Find it for me") + `<div class="tool">${tools.veerVersion ? esc(tools.veerVersion) + " · " : ""}${found(tools.veer, "Use <b>Install Veer</b> below, or put the full path to veer.exe here.")}</div>${veerRow()}`, "Runs Veer files, .vr (Run, Check and the Tests panel), and checks them for mistakes when you save. Install and Update download Veer's ready-made release from github.com/Rhyslos/veer, check it against the release's checksums, and keep it in Ledger's own folder; nothing is compiled. Leave the path empty and Ledger finds Veer for you: the copy Ledger installed, or else veer on PATH. Or put the full path to veer.exe here. To learn Veer: Ctrl Shift P › Docs: Veer language guide.", "sVeerPath")}
-      ${row("Colours", select("sVeerColours", "veerColours", VEER_COLOUR_SETS) + VEER_PREVIEW, "The colours Veer files (.vr) are shown in. <b>Veer</b> is Veer's own: greens for the words that shape a program, blues for states and values. <b>Lust</b> is Lust's colours, as Lust files have them: red for structure, teal states, blue module names, gold values, green comments. <b>Mix</b> is a mix of the two: green structure, gold values, green comments, red types and states. Open files change at once, in light and dark. The Veer guide always shows Veer's own.", "sVeerColours")}
-      ${row("Mistakes", check("sVeerTyping", "veerTyping", "Show mistakes while typing"), "Shows Veer's mistakes and hints in Problems and as squiggles a moment after you stop typing, without saving. Only the newest answer is shown, so a line you're still writing doesn't flash red; saving still checks the whole project as before. Turn this off to see mistakes only when you save. Needs Veer 0.14 or newer; with an older Veer, mistakes show on save only.")}
-      ${row("Formatting", check("sVeerFmt", "veerFormatOnSave", "Format Veer files when saving"), "Lays out the file the standard Veer way (veer format) each time you save it. Off at first, so nothing moves without you asking; Shift Alt F formats the open file any time. A file with mistakes is left exactly as it is, and the mistakes show in Problems. Needs Veer 0.14 or newer, as do go to definition, rename, types on hover and suggestions after a dot.")}
-      ${row("Running game", check("sVeerReload", "veerReloadOnSave", "Change the running game when you save"), "While a Veer game runs from Ledger (Run or Debug), saving one of its .vr files puts the new code into the game at once, and the game carries on from where it was: its values, modules, timers and saves are kept, and only what you changed runs differently. Code with mistakes isn't put in; the game keeps the code it had. Turn this off to change the game only when you ask, with Ctrl Shift P › Veer: apply changes to the running game. Needs Veer 0.16 or newer.")}
+    <section aria-labelledby="sCas"><h2 id="sCas">Cas</h2>
+      ${row("cas", text("sCasPath", "cas", "Find it for me") + `<div class="tool">${tools.casVersion ? esc(tools.casVersion) + " · " : ""}${found(tools.cas, "Use <b>Install Cas</b> below, or put the full path to cas.exe here.")}</div>${casRow()}`, "Runs Cas files, .cas (Run, Check and the Tests panel), and checks them for mistakes when you save. Install and Update download Cas's ready-made release from github.com/Rhyslos/Cas, check it against the release's checksums, and keep it in Ledger's own folder; nothing is compiled. Leave the path empty and Ledger finds Cas for you: the copy Ledger installed, or else cas on PATH. Or put the full path to cas.exe here. To learn Cas: Ctrl Shift P › Docs: Cas language guide.", "sCasPath")}
+      ${row("Colours", select("sCasColours", "casColours", CAS_COLOUR_SETS) + CAS_PREVIEW, "The colours Cas files (.cas) are shown in. <b>Cas</b> is Cas's own: greens for the words that shape a program, blues for states and values. <b>Lust</b> is Lust's colours, as Lust files have them: red for structure, teal states, blue module names, gold values, green comments. <b>Mix</b> is a mix of the two: green structure, gold values, green comments, red types and states. Open files change at once, in light and dark. The Cas guide always shows Cas's own.", "sCasColours")}
+      ${row("Mistakes", check("sCasTyping", "casTyping", "Show mistakes while typing"), "Shows Cas's mistakes and hints in Problems and as squiggles a moment after you stop typing, without saving. Only the newest answer is shown, so a line you're still writing doesn't flash red; saving still checks the whole project as before. Turn this off to see mistakes only when you save.")}
+      ${row("Formatting", check("sCasFmt", "casFormatOnSave", "Format Cas files when saving"), "Lays out the file the standard Cas way (cas format) each time you save it. Off at first, so nothing moves without you asking; Shift Alt F formats the open file any time. A file with mistakes is left exactly as it is, and the mistakes show in Problems.")}
+      ${row("Running game", check("sCasReload", "casReloadOnSave", "Change the running game when you save"), "While a Cas game runs from Ledger (Run or Debug), saving one of its .cas files puts the new code into the game at once, and the game carries on from where it was: its values, modules, timers and saves are kept, and only what you changed runs differently. Code with mistakes isn't put in; the game keeps the code it had. Turn this off to change the game only when you ask, with Ctrl Shift P › Cas: apply changes to the running game.")}
     </section>
 
     <section aria-labelledby="sLua"><h2 id="sLua">Lua</h2>
@@ -503,7 +510,7 @@ export function wireSettings(root, redraw) {
     if (el.type === "number") { v = parseFloat(v); if (!isFinite(v)) return; v = Math.min(+el.max || 99, Math.max(+el.min || 1, v)); }
     if (key === "tabSize") v = +v;
     setSetting(key, v);
-    if (["rustAnalyzer", "csharpServer", "godot", "debugRust", "debugCsharp", "lust", "veer"].includes(key)) refreshTools().then(() => rerender(true));
+    if (["rustAnalyzer", "csharpServer", "godot", "debugRust", "debugCsharp", "lust", "cas"].includes(key)) refreshTools().then(() => rerender(true));
     if (key === "csharpKind") rerender(true);
   };
   root.oninput = (ev) => {
@@ -549,15 +556,15 @@ export function wireSettings(root, redraw) {
       ctx.runTask("dotnet", ["tool", tools.ef ? "update" : "install", "--global", "dotnet-ef"], "Installing dotnet-ef", async () => { await invoke("refresh_path").catch(() => {}); await refreshTools(); rerender(true); });
       return;
     }
-    if (act === "veer-install" || act === "veer-look") {
-      if (veerStep) return;
-      const show = (t) => { veerStep = t; rerender(true); };
-      veerProblem = "";
+    if (act === "cas-install" || act === "cas-look") {
+      if (casStep) return;
+      const show = (t) => { casStep = t; rerender(true); };
+      casProblem = "";
       try {
-        if (act === "veer-look") { show("Looking for the newest Veer…"); await lookForVeer(); }
-        else { const v = await installVeer(show); veerStep = ""; await refreshTools(); ctx.toast(`Veer ${v} is ready.`); }
-      } catch (e) { veerProblem = e.message || String(e); }
-      veerStep = "";
+        if (act === "cas-look") { show("Looking for the newest Cas…"); await lookForCas(); }
+        else { const v = await installCas(show); casStep = ""; await refreshTools(); ctx.toast(`Cas ${v} is ready.`); }
+      } catch (e) { casProblem = e.message || String(e); }
+      casStep = "";
       rerender(true);
       return;
     }

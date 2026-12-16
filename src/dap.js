@@ -1,10 +1,10 @@
 // A small Debug Adapter Protocol client. The adapter (codelldb for Rust,
 // netcoredbg for C# and Godot) runs as a child process; the Rust side frames
 // its stdio exactly like a language server's, under the pipe id "dap".
-// Veer has its own small protocol; VeerDap (below) puts it behind the same face.
+// Cas has its own small protocol; CasDap (below) puts it behind the same face.
 import { invoke } from "@tauri-apps/api/core";
 import { pipeClients, ensureListening } from "./lsp.js";
-import { VeerAdapter } from "./veerdap.js";
+import { CasAdapter } from "./casdap.js";
 
 export class Dap {
   /** on: { event(name, body), exit(why), request(msg) } */
@@ -83,11 +83,11 @@ export class Dap {
 const fill = (fmt, vars = {}) => fmt.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`);
 
 /**
- * Veer's debugger (`veer run --debug`), behind the same face as Dap: Veer speaks one JSON message
- * to a line, not the Debug Adapter Protocol, so VeerAdapter (veerdap.js) answers the debugger's
- * requests from Veer's messages. The Rust side runs veer under the same pipe id, "dap".
+ * Cas's debugger (`cas run --debug`), behind the same face as Dap: Cas speaks one JSON message
+ * to a line, not the Debug Adapter Protocol, so CasAdapter (casdap.js) answers the debugger's
+ * requests from Cas's messages. The Rust side runs cas under the same pipe id, "dap".
  */
-export class VeerDap {
+export class CasDap {
   constructor(on) {
     this.on = on;
     this.pid = null;
@@ -97,7 +97,7 @@ export class VeerDap {
   get alive() { return !!this.adapter?.alive; }
 
   async start(exe, args, cwd) {
-    this.adapter = new VeerAdapter({ cwd, on: this.on, send: (obj) => invoke("lsp_send", { id: "dap", msg: JSON.stringify(obj) }).catch(() => {}) });
+    this.adapter = new CasAdapter({ cwd, on: this.on, send: (obj) => invoke("lsp_send", { id: "dap", msg: JSON.stringify(obj) }).catch(() => {}) });
     pipeClients.set("dap", this);
     await ensureListening();
     const r = await invoke("lsp_start", { id: "dap", root: cwd, exe, args, probe: false, framing: "lines" });
