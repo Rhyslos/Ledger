@@ -216,15 +216,18 @@ function moduleValues(info, file, line) {
 }
 
 /**
- * What can go second in `Save.read("game", …)` (Cas 0.22): the single modules (`Game`), then the
- * module values in reach (`hero`), each of which a save can be put back into. [] for an older Cas.
+ * What can go second in `Save.read("game", …)` (Cas 0.22), or in `Json.read(text, …)` when `from`
+ * is "json" (Cas 0.36): the single modules (`Game`), then the module values in reach (`hero`), each
+ * of which a save, or JSON text, can be put into. [] for a Cas too old for it.
  */
-export function saveIntoSuggestions(info, file, line) {
-  if (!info || !atLeast(info.cas, "0.22.0")) return [];
+export function saveIntoSuggestions(info, file, line, from = "save") {
+  const json = from === "json";
+  if (!info || !atLeast(info.cas, json ? "0.36.0" : "0.22.0")) return [];
+  const say = json ? "Put the text's values into it" : "Put the save back into it";
   const singles = info.definitions.filter((d) => (d.kind === "module" || d.kind === "assembly") && d.single === true && d.inside == null);
   return [
-    ...singles.map((d) => ({ label: d.name, detail: `single ${d.kind}`, kind: d.kind, info: "Put the save back into it", insert: d.name })),
-    ...moduleValues(info, file, line).map((d) => ({ label: d.name, detail: d.type, kind: d.kind, info: "Put the save back into it", insert: d.name })),
+    ...singles.map((d) => ({ label: d.name, detail: `single ${d.kind}`, kind: d.kind, info: say, insert: d.name })),
+    ...moduleValues(info, file, line).map((d) => ({ label: d.name, detail: d.type, kind: d.kind, info: say, insert: d.name })),
   ];
 }
 
@@ -370,9 +373,12 @@ const atLeast = (cas, want) => {
 /**
  * What Cas 0.22 added to Save's tools, which `cas info` doesn't list in their signatures: saving
  * a module and reading one back (decision 172). Said on hover and in the suggestion's help, so
- * `Save.read("game", Game)` is known while typing. "" for other tools, or an older Cas.
+ * `Save.read("game", Game)` is known while typing; and for `Json.write` (Cas 0.36), what it leaves
+ * out of a module. "" for other tools, or an older Cas.
  */
 export function toolNote(tool, cas) {
+  // Json (Cas 0.36): its help says what read does with text that doesn't fit; write's leaves out what isn't written.
+  if (tool?.type === "Json" && tool.box && tool.name === "write") return "A module is written as its public fields, `\"state\"` first: private and static fields are left out, and a field holding another module is written as `null`.";
   if (tool?.type !== "Save" || !tool.box || !atLeast(cas, "0.22.0")) return "";
   if (tool.name === "read" && !/,/.test(tool.signature)) return "A module comes back too: `Hero h: Save.read(\"hero\");` makes a new Hero with the saved values, without running its `init` or `enter`. `Save.read(\"game\", Game);` puts a save back into a module already made (a single module, or any you have), and a missing save changes nothing.";
   if (tool.name === "write") return "A module can be saved: its fields (private and locked ones too, not static ones), its parts and its state's option. A field holding another module comes back as `nothing`, and an array of modules empty (`cas check` names each with a hint). An array with a module as a key can't be saved.";

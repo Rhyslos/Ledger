@@ -1,0 +1,16 @@
+data Item {
+    string name;
+    int price;
+}
+
+test "broken text gives nothing" {
+    print("reading");
+    Item lamp: Json.read('\{"price": "ten"\}');
+    assert lamp == nothing;
+}
+
+test "a warning is not why a test fails" {
+    Item lamp: Json.read("nope");
+    assert lamp != nothing;
+}
+end

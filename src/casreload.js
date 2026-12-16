@@ -28,17 +28,21 @@ export function casStrict(text) {
  * so Run looks exactly as it did: the program's output, its problems (`main.cas, line 4: …`), its
  * mistakes and "Nothing was run.", and "The program stopped." when a problem stopped the whole
  * program (Cas 0.17's `"stopped"` on the problem, or for an older Cas, the program's `strict;`).
+ * Cas 0.36's warnings are shown as `cas run` shows them (`main.cas, line 12: Warning: …`), and
+ * told to onWarning for Problems: they stop nothing and never count as problems.
  */
 export class CasRun {
   /**
    * send(obj): writes a message to Cas. show(text, partial): a line for the Output panel.
    * onReload(message): what a reload did (reloaded, reloadMistakes or reloadWaiting).
    * strict: whether the program starts with `strict;`, used only when Cas doesn't say `"stopped"`.
+   * onWarning({ file, line, message }): a warning Cas showed (Cas 0.36), its message without "Warning: ".
    */
-  constructor({ send, show, onReload = () => {}, strict = false }) {
+  constructor({ send, show, onReload = () => {}, onWarning = () => {}, strict = false }) {
     this.sendRaw = send;
     this.show = show;
     this.onReload = onReload;
+    this.onWarning = onWarning;
     this.strict = strict;
     this.ready = false;
     this.started = false;
@@ -104,6 +108,12 @@ export class CasRun {
       case "problem":
         this.write(problemLine(m.file, m.line, m.message) + "\n" + (problemStopped(m, this.strict) ? "The program stopped.\n" : ""));
         break;
+      case "warning":
+        // Cas 0.36: something went wrong that the code carried on from. It stops nothing, even with
+        // `strict;`, so there's never "The program stopped." after it.
+        this.write(warningLine(m.file, m.line, m.message) + "\n");
+        try { this.onWarning({ file: typeof m.file === "string" ? m.file : null, line: Number.isInteger(m.line) ? m.line : null, message: String(m.message ?? "") }); } catch (e) { console.error(e); }
+        break;
       case "mistakes":
         // As `cas run` shows them: the mistakes (hints are only for Problems), then "Nothing was run."
         this.write((Array.isArray(m.mistakes) ? m.mistakes : []).filter((x) => x && x.kind !== "hint").map((x) => problemLine(x.file, x.line, x.message) + "\n").join("") + "Nothing was run.\n");
@@ -152,6 +162,9 @@ export function problemStopped(m, strict = false) {
 export function problemLine(file, line, message) {
   return file ? `${file}${line != null ? `, line ${line}` : ""}: ${message ?? ""}` : String(message ?? "");
 }
+
+/** A warning as `cas run` writes it (Cas 0.36): `main.cas, line 12: Warning: …`. */
+export const warningLine = (file, line, message) => problemLine(file, line, "Warning: " + (message ?? ""));
 
 const list = (m, k) => (Array.isArray(m?.[k]) ? m[k].filter((x) => x && typeof x === "object") : []);
 

@@ -499,12 +499,12 @@ export function initCasNav(app, formatters) {
       const first = entry.doc === ctx.state.doc && at >= line.from ? { line: line.number, column: letterCol(line.text, at - line.from) } : null;
       return optionSuggestions(entry.info, entry.rel, line.number, chain, first, { type, groups });
     },
-    async saveInto(ctx) {
+    async saveInto(ctx, from = "save") {
       const path = pathOfState(ctx.state);
       if (!path || (await casSupport()) !== "ok") return null;
       const entry = await quickInfo(path);
       if (!entry) return null;
-      return saveIntoSuggestions(entry.info, entry.rel, ctx.state.doc.lineAt(ctx.pos).number);
+      return saveIntoSuggestions(entry.info, entry.rel, ctx.state.doc.lineAt(ctx.pos).number, from);
     },
     // Libraries (Cas 0.25): after `from "`, the folders in the game's libraries/ folder.
     async libraries(ctx) {

@@ -12,7 +12,7 @@ import { gutter, GutterMarker, Decoration, EditorView } from "@codemirror/view";
 import { StateField, StateEffect, RangeSet } from "@codemirror/state";
 import { on } from "./win.js";
 import { parseCobertura, coveredPercent } from "./coverage.js";
-import { casTestsIn, parseCasTests, casFailure, casRel, CAS_MISSING } from "./cas.js";
+import { casTestsIn, parseCasTests, casFailure, casPassedOutput, casRel, CAS_MISSING } from "./cas.js";
 
 export function initTests(app) {
   const { S, invoke, esc, toast, choose, norm, join, base, parent, isUnder } = app;
@@ -300,7 +300,7 @@ export function initTests(app) {
       for (const t of mine) {
         const v = found.tests.find((x) => x.line === t.line + 1 && x.name === t.name) || found.tests.find((x) => x.name === t.name);
         if (!v) continue;
-        set(t, v.passed ? "pass" : "fail", { message: v.passed ? "" : casFailure(v), at: v.at ? { file: norm(join(root, v.at.file)), line: v.at.line - 1 } : null, output: v.passed ? v.printed.join("\n") : "" }); // a failure's message starts with what it printed
+        set(t, v.passed ? "pass" : "fail", { message: v.passed ? "" : casFailure(v), at: v.at ? { file: norm(join(root, v.at.file)), line: v.at.line - 1 } : null, output: v.passed ? casPassedOutput(v) : "" }); // a failure's message starts with what it printed
       }
     }
   }

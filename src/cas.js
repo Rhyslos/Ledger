@@ -29,8 +29,9 @@ export const CAS_FLOW = "is then or either check when loop stop skip return quit
 export const CAS_TYPES = "int bigInt float bool string Array Vector2 Vector3 Rotation Colour Color key Grid Timer Cooldown Task Blueprint Spring Tween";
 // self (Cas 0.21) is a value too: the module whose code is running, so it's coloured as one.
 export const CAS_VALUES = "true false nothing delta dt self";
-// Cas's own modules, used by name: Maths.sqrt(16), Random.int(1, 6), Save.read("slot1"), Ease.Out.
-export const CAS_MODULES = "Maths Random Save Ease";
+// Cas's own modules, used by name: Maths.sqrt(16), Random.int(1, 6), Save.read("slot1"), Ease.Out,
+// and Json.write(hero) (Cas 0.36: values as JSON text and back).
+export const CAS_MODULES = "Maths Random Save Ease Json";
 
 // Since Cas 0.20 these words have a job in only one place, and are names everywhere else
 // (`int first: 1;`, `string error: "";`, `method bool has(Blueprint K)`), as `cas info` lists them under
@@ -506,6 +507,8 @@ const LIB = {
   // read(name, module) (Cas 0.22) puts a save back into a module already made: Save.read("game", Game).
   Save: ["write(name, value)", "read(name)", "read(name, module)", "has(name)", "delete(name)"],
   Ease: ["Linear", "In", "Out", "InOut", "Bounce", "Elastic", "Back"],
+  // Cas 0.36: read(text, module) puts the values into a module already made: Json.read(text, Game).
+  Json: ["write(value)", "read(text)", "read(text, module)"],
 };
 const option = (sig, owner) => {
   const open = sig.indexOf("(");
@@ -559,7 +562,7 @@ export function smartOptions(list, boost = 0) {
 /**
  * After `goblin.` what a Goblin has, after `scores.` the array tools, after Maths. (and the other
  * tool boxes) what's in it; anywhere else, Cas's words and the program's own names. Without
- * Cas 0.14 to ask, Maths., Random., Save. and Ease. still offer what's in them.
+ * Cas 0.14 to ask, Maths., Random., Save., Ease. and Json. still offer what's in them.
  */
 export async function casComplete(ctx) {
   // Libraries (Cas 0.25): after `from "` in an import (or `from '`, Cas 0.29), the libraries in the game's libraries/ folder.
@@ -594,7 +597,7 @@ export async function casComplete(ctx) {
     if (ctx.aborted) return null;
     if (r?.length) return { from: dot.to - /\w*$/.exec(dot.text)[0].length, options: smartOptions(r), validFor: /^\w*$/ };
   }
-  const lib = ctx.matchBefore(/\b(Maths|Random|Save|Ease)\.\w*$/);
+  const lib = ctx.matchBefore(/\b(Maths|Random|Save|Ease|Json)\.\w*$/);
   if (lib) {
     const dot = lib.text.indexOf(".");
     return { from: lib.from + dot + 1, options: LIB_OPTIONS[lib.text.slice(0, dot)], validFor: /^\w*$/ };
@@ -609,7 +612,8 @@ export async function casComplete(ctx) {
   if (made) upFront = await smart.made(ctx).catch(() => null);
   if (ctx.aborted) return null;
   // Cas 0.22: a module as an array's key (`loot[`, `loot.get(`, `loot.has(key: `), and the module a
-  // save is put back into (`Save.read("game", `). Their values in reach come first.
+  // save is put back into (`Save.read("game", `), or JSON text is read into (Cas 0.36: `Json.read(text, `).
+  // Their values in reach come first.
   if (!upFront?.length && !dot && smart?.keys) {
     const key = ctx.matchBefore(/\b[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:\[|\.get\(|\.(?:has|remove)\(\s*key:)\s*\w*$/);
     if (key) upFront = await smart.keys(ctx, key).catch(() => null);
@@ -626,8 +630,8 @@ export async function casComplete(ctx) {
       if (ctx.aborted) return null;
     }
   }
-  const into = !upFront?.length && !dot && smart?.saveInto ? ctx.matchBefore(/\bSave\.read\(\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')\s*,\s*\w*$/) : null;
-  if (into) upFront = await smart.saveInto(ctx).catch(() => null);
+  const into = !upFront?.length && !dot && smart?.saveInto ? ctx.matchBefore(/\b(?:Save\.read\(\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|Json\.read\(\s*(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[A-Za-z_][\w.]*))\s*,\s*\w*$/) : null;
+  if (into) upFront = await smart.saveInto(ctx, into.text.startsWith("Json") ? "json" : "save").catch(() => null);
   if (ctx.aborted) return null;
   const words = casWords(ctx);
   const names = smart && words && !dot ? await smart.names(ctx).catch(() => null) : null;
@@ -773,8 +777,23 @@ export function parseCasCheck(text) {
     .map((m) => ({ kind: m.kind === "hint" ? "hint" : "mistake", file: m.file.replace(/^\.[\\/]/, ""), line: Math.max(1, +m.line || 1), column: Math.max(1, +m.column || 1), message: m.message }));
 }
 
-/** How Problems shows an entry: a mistake as an error (1), a hint in the lighter info style (3), not counted as an error. */
-export const casSeverity = (kind) => (kind === "hint" ? 3 : 1);
+/**
+ * How Problems shows an entry: a mistake as an error (1), a warning shown while the game ran (Cas
+ * 0.36) as a warning (2), and a hint in the lighter info style (3); only mistakes count as errors.
+ */
+export const casSeverity = (kind) => (kind === "hint" ? 3 : kind === "warning" ? 2 : 1);
+
+/**
+ * A warning as Cas shows it (Cas 0.36): `main.cas, line 12: Warning: Json.read gave nothing: …`.
+ * Something went wrong that the code carried on from: it stops nothing, even with `strict;`, `try`
+ * doesn't catch it, and it never fails a test.
+ */
+const WARNING = /^(.+?\.cas)(?:, line (\d+))?: Warning: (.*)$/;
+/** The file, line (from 1, or null) and words of a warning line, or null when the line isn't one. */
+export function casWarningIn(text) {
+  const m = WARNING.exec(String(text ?? "").replace(/\r$/, ""));
+  return m ? { file: m[1].replace(/^\.[\\/]/, ""), line: m[2] ? +m[2] : null, message: m[3] } : null;
+}
 
 /** What Check (Ctrl Alt C) says when it's done: the mistakes count, and hints are only mentioned. */
 export function casCheckSummary(list, name) {
@@ -801,9 +820,11 @@ export function casTestsIn(text) {
 
 /**
  * What `cas test` printed, as one entry per file:
- *   { file, tests: [{ name, line, passed, printed, message, at }], mistakes: [{ file, line, message }] }
+ *   { file, tests: [{ name, line, passed, printed, warnings, message, at }], mistakes: [{ file, line, message }] }
  * line is from 1 as cas writes it; `at` is where a failed test went wrong ({ file, line } or null);
- * mistakes are the file's mistakes when it couldn't run at all ("Nothing was run.").
+ * warnings (Cas 0.36) are the lines `cas test` shows under what the test printed, each as Cas wrote
+ * it: they never fail a test, so they're never its `at` or `message`; mistakes are the file's
+ * mistakes when it couldn't run at all ("Nothing was run.").
  */
 export function parseCasTests(text) {
   const files = [];
@@ -814,10 +835,11 @@ export function parseCasTests(text) {
     if (head) { file = { file: head[1].replace(/^\.[\\/]/, ""), tests: [], mistakes: [] }; files.push(file); test = null; continue; }
     if (!file) continue;
     const t = /^ {2}(passed|failed): (.*) \(line (\d+)\)$/.exec(raw);
-    if (t) { test = { name: t[2], line: +t[3], passed: t[1] === "passed", printed: [], message: "", at: null }; file.tests.push(test); continue; }
+    if (t) { test = { name: t[2], line: +t[3], passed: t[1] === "passed", printed: [], warnings: [], message: "", at: null }; file.tests.push(test); continue; }
     if (test && raw.startsWith("    ")) {
       const body = raw.slice(4);
       if (body.startsWith("| ") || body === "|") { test.printed.push(body.slice(2)); continue; }
+      if (casWarningIn(body)) { test.warnings.push(body); continue; }
       const w = where.exec(body);
       if (w && !test.at) { test.at = { file: w[1].replace(/^\.[\\/]/, ""), line: +w[2] }; test.message = w[3]; continue; }
       // "t.cas: The test was still running…": a problem with no line.
@@ -827,6 +849,7 @@ export function parseCasTests(text) {
     }
     if (raw.startsWith("  ") && !raw.startsWith("    ")) {
       test = null;
+      if (casWarningIn(raw.slice(2))) continue; // a warning is never a mistake
       const w = where.exec(raw.slice(2));
       if (w) file.mistakes.push({ file: w[1].replace(/^\.[\\/]/, ""), line: +w[2], message: w[3] });
     }
@@ -834,10 +857,13 @@ export function parseCasTests(text) {
   return files;
 }
 
-/** The whole failure of a test as the Tests panel shows it: what it printed, then what went wrong. */
+/** The whole failure of a test as the Tests panel shows it: what it printed, its warnings, then what went wrong. */
 export function casFailure(t) {
-  return [...t.printed.map((l) => "| " + l), t.message].filter(Boolean).join("\n");
+  return [...t.printed.map((l) => "| " + l), ...(t.warnings || []), t.message].filter(Boolean).join("\n");
 }
+
+/** What a passed test shows in the Tests panel: what it printed, then its warnings (Cas 0.36). */
+export const casPassedOutput = (t) => [...t.printed, ...(t.warnings || [])].join("\n");
 
 // ----- installing and updating Cas (step L3) -----
 // Settings › Cas downloads Cas's ready-made release from GitHub: the zip for this computer,

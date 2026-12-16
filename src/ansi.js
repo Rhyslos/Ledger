@@ -17,6 +17,8 @@ const MSB = /^(\s*)(.+?\.(?:cs|csproj|props|targets|sln|slnx|xaml|[cm]?[jt]sx?|v
 const TRACE = /( in )(.+?\.cs):line (\d+)/;
 // Cas names a place in words: sub/hero.cas, line 14: …
 const CAS = /((?:[A-Za-z]:[\\/])?[^\s,:*?"<>|]*[^\s,:*?"<>|.]\.cas), line (\d+)/g;
+// …and its warnings (Cas 0.36): main.cas, line 12: Warning: …, at the start of the line, or under a test.
+const CAS_WARNING = /^(\s*)((?:[A-Za-z]:[\\/])?[^\s,:*?"<>|]*[^\s,:*?"<>|.]\.cas)(?:, line (\d+))?: Warning: (.*)$/;
 
 function linkify(text) {
   let m = MSB.exec(text);
@@ -28,6 +30,13 @@ function linkify(text) {
   if (m) {
     const i = m.index;
     return esc(text.slice(0, i)) + esc(m[1]) + link(m[2], m[3], 1, `${m[2]}:line ${m[3]}`) + esc(text.slice(i + m[0].length));
+  }
+  // A Cas warning (Cas 0.36): something went wrong that the code carried on from. Its place links
+  // to the line, and the rest is in the warning colour, so it reads apart from a problem.
+  const warn = CAS_WARNING.exec(text);
+  if (warn) {
+    const place = warn[3] ? link(warn[2], warn[3], 1, `${warn[2]}, line ${warn[3]}`) : esc(warn[2]);
+    return esc(warn[1]) + place + `: <span class="a-33 a-b">Warning:</span> <span class="a-33">${esc(warn[4])}</span>`;
   }
   if (/\.cas, line \d/.test(text)) {
     let out = "", last = 0;

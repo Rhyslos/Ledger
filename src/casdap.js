@@ -348,6 +348,13 @@ export class CasAdapter {
         // the output says so, as `cas run` does. An older Cas doesn't say, and nothing is added.
         emit("output", { category: "stderr", output: problemText(m.file, m.line, m.message) + "\n" + (m.stopped === true ? "The program stopped.\n" : "") });
         break;
+      case "warning":
+        // Cas 0.36: something went wrong that the code carried on from (Json.read given text that
+        // doesn't fit). It never pauses and never stops anything: it's shown as `cas run` shows it,
+        // and told to the debugger for Problems.
+        emit("output", { category: "stderr", output: problemText(m.file, m.line, "Warning: " + (m.message ?? "")) + "\n" });
+        emit("casWarning", { file: m.file ?? null, line: Number.isInteger(m.line) ? m.line : null, message: String(m.message ?? ""), path: casPath(this.cwd, m.file) });
+        break;
       case "paused":
         // Pause on exceptions turned off: Cas always pauses before a problem stops the code, so
         // it's sent straight on, and the problem is shown in the output as with Run.

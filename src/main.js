@@ -1711,14 +1711,42 @@ function casShowFound(target, root, list) {
   }
   for (const [t, m] of casFound) if (t !== target) for (const f of found.keys()) m.delete(f);
   casFound.set(target, found);
-  // Every file's problems: what the checks still speaking for it found, each mistake once.
+  casPublish();
+}
+// Warnings the running game showed (Cas 0.36), file -> Map(key -> diagnostic): kept apart from what
+// the checks found, so a check never drops them (they're from running, which a check doesn't do), and
+// cleared when the next Cas game starts (Run or Debug).
+const casWarned = new Map();
+/** Every file's Cas problems in Problems and the squiggles: what the checks still speaking for it found, and the game's warnings, each once. */
+function casPublish() {
   const all = new Map();
-  for (const m of casFound.values()) for (const [f, l] of m) {
-    if (!all.has(f)) all.set(f, new Map());
-    for (const d of l) all.get(f).set(`${d.range.start.line}:${d.range.start.character}:${d.message}`, d);
-  }
+  const add = (f, d) => { if (!all.has(f)) all.set(f, new Map()); all.get(f).set(`${d.range.start.line}:${d.range.start.character}:${d.message}`, d); };
+  for (const m of casFound.values()) for (const [f, l] of m) { if (!all.has(f)) all.set(f, new Map()); for (const d of l) add(f, d); }
+  for (const [f, l] of casWarned) for (const d of l.values()) add(f, d);
   for (const f of [...casShown]) if (!all.get(f)?.size) { lspHandlers.diagnostics(f, []); casShown.delete(f); }
   for (const [f, l] of all) if (l.size) { casShown.add(f); lspHandlers.diagnostics(f, [...l.values()]); }
+}
+/**
+ * A warning the running game showed (Cas 0.36), into Problems as a warning, underlining its line.
+ * `file` is as Cas names it, from the project folder `root`. One with no line has nowhere to go
+ * but the output, where it's shown already.
+ */
+function casWarning(root, { file, line, message }) {
+  if (!file || !Number.isInteger(line) || line < 1) return;
+  const path = norm(isAbs(file) ? file : join(root, file));
+  const text = S.bufs.get(path)?.state.doc;
+  const lineText = text && line <= text.lines ? text.line(line).text : "";
+  const from = lineText.length - lineText.trimStart().length, to = Math.max(from + 1, lineText.trimEnd().length);
+  if (!casWarned.has(path)) casWarned.set(path, new Map());
+  const d = { range: { start: { line: line - 1, character: from }, end: { line: line - 1, character: to } }, severity: casSeverity("warning"), message, source: "cas" };
+  casWarned.get(path).set(`${line}:${message}`, d);
+  casPublish();
+}
+/** A new Cas game is starting: the last one's warnings go. */
+function casWarningsClear() {
+  if (!casWarned.size) return;
+  casWarned.clear();
+  casPublish();
 }
 function openCasSettings() { openSettings(); requestAnimationFrame(() => { const f = $("sCasPath"); f?.focus(); f?.scrollIntoView({ block: "center" }); }); }
 /** Whether cas can be found; if not, says how to get it (with a way to Settings › Cas). */
@@ -1758,12 +1786,14 @@ async function casCanReload() {
 }
 /** The CasRun for a Run step started with --reload: its output shown as plain cas run shows it. */
 async function casRunFor(step, run, cwd) {
+  casWarningsClear();
   const main = join(cwd, step.args.at(-1));
   const text = S.bufs.get(norm(main))?.state.doc.toString() ?? (await invoke("read_file", { path: main }).catch(() => ""));
   const game = new CasRun({
     send: (o) => { if (S.run === run) invoke("task_input", { text: JSON.stringify(o) }).catch(() => {}); },
     show: (text, partial) => showLine({ run, stream: "stdout", text, partial }),
     onReload: (m) => casReloadShow(m),
+    onWarning: (w) => casWarning(cwd, w),
     strict: casStrict(text),
   });
   game.run = run;
@@ -4452,7 +4482,7 @@ const app = {
   ensureTrusted, isUntrustedError, askTrust, trustHooks,
   indentOf,
   updateCtx, taskKind, projectFor, projectDirs, invoke, keyString, openFolder, closeFolder,
-  casProjectOf, casProgram, haveCas, casRel, openCasSettings, casReloadShow, casShowTyped, casCheck, pathToUri,
+  casProjectOf, casProgram, haveCas, casRel, openCasSettings, casReloadShow, casShowTyped, casCheck, casWarning, casWarningsClear, pathToUri,
   run: (id) => keymap.cmds.get(id)?.run(),
   openPaletteWith: (prefix) => openPalette("files", prefix),
   get fp() { return fp; },
