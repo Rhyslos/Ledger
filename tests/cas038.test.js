@@ -252,7 +252,9 @@ test("with cas: the tools fixture is what cas info writes for it today, laid out
 
 test("with cas: every tool the recorded info lists, Cas lists word for word, so suggestions and hover match it", { skip }, () => {
   const info = parseCasInfo(cas(DIR, ["info", "main.cas"]).stdout);
-  for (const t of INFO.tools) assert.ok(info.tools.some((x) => key(x) === key(t)), key(t));
+  // slice's second number became where to stop in Cas 0.39 (tests/cas039.test.js).
+  const kept = INFO.tools.filter((t) => t.name !== "slice" || compareVersions(version, "0.39.0") < 0);
+  for (const t of kept) assert.ok(info.tools.some((x) => key(x) === key(t)), key(t));
 });
 
 test("with cas: the fixture runs, and its tools give what the guide says", { skip }, () => {
