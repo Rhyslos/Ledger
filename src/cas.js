@@ -501,8 +501,9 @@ function word(w, stream, st, after, prev) {
 // Cas's own modules and what's in them (RULEBOOK.md, sections 9, 14 and 15).
 // Without Cas 0.14's `cas info` to ask, these are offered as they are. Cas 0.26 added smoothStep,
 // the angle tools, bezier, Random.range, insideCircle and insideSphere, and easing as a tool (Ease.Out(t)).
+// Cas 0.38 added tan, asin, acos, atan, log (with a base or without), exp, snap and infinity.
 const LIB = {
-  Maths: ["sqrt(x)", "pow(x, power)", "abs(x)", "sign(x)", "min(a, b)", "max(a, b)", "clamp(x, low, high)", "lerp(a, b, t)", "inverseLerp(a, b, x)", "remap(x, fromLow, fromHigh, toLow, toHigh)", "moveTowards(now, target, step)", "wrap(i, count)", "smoothStep(a, b, x)", "deltaAngle(a, b)", "moveTowardsAngle(now, target, step)", "lerpAngle(a, b, t)", "bezier(start, bend, end, t)", "sin(x)", "cos(x)", "atan2(y, x)", "noise(x, y, z)", "pi"],
+  Maths: ["sqrt(x)", "pow(x, power)", "abs(x)", "sign(x)", "min(a, b)", "max(a, b)", "clamp(x, low, high)", "lerp(a, b, t)", "inverseLerp(a, b, x)", "remap(x, fromLow, fromHigh, toLow, toHigh)", "moveTowards(now, target, step)", "wrap(i, count)", "smoothStep(a, b, x)", "deltaAngle(a, b)", "moveTowardsAngle(now, target, step)", "lerpAngle(a, b, t)", "bezier(start, bend, end, t)", "sin(x)", "cos(x)", "tan(degrees)", "asin(x)", "acos(x)", "atan(x)", "atan2(y, x)", "log(x)", "log(x, base)", "exp(x)", "snap(x, step)", "noise(x, y, z)", "pi", "infinity"],
   Random: ["int(low, high)", "float()", "range(low, high)", "chance(odds)", "pick(items)", "weighted(weights)", "direction()", "insideCircle()", "insideSphere()", "seed(number)"],
   // read(name, module) (Cas 0.22) puts a save back into a module already made: Save.read("game", Game).
   Save: ["write(name, value)", "read(name)", "read(name, module)", "has(name)", "delete(name)"],
