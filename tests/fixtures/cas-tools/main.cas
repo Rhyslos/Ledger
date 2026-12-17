@@ -1,0 +1,48 @@
+-- Cas 0.38's everyday tools: rotations and *, vectors, text, lists and maths.
+module Unit {
+    string name: "Unit";
+    Vector3 at: [0, 0, 0];
+    int cost: 10;
+    Rotation facing: [0, 0, 0];
+}
+
+Vector3 me: [0, 0, 0];
+Array(Unit) units: [];
+units.add(new Unit { name: "Archer", at: [8, 0, 6], cost: 30 });
+units.add(new Unit { name: "Knight", at: [3, 0, 4], cost: 50 });
+
+-- Lists
+Array(Vector3) spots: units.convert(Unit u => u.at);
+int total: units.sum(Unit u => u.cost);
+Unit nearest: units.min(Unit u => u.at.distanceSquared(me));
+Unit dearest: units.max(Unit u => u.cost);
+Array(int) scores: [40, 10, 30];
+print(scores.reverse(), scores.slice(1, 2), scores.keyOf(30), scores.join("+"));
+print(spots, total, nearest.name, dearest.name);
+
+-- Text
+string line: "the cat saw the cat";
+print(line.replace("cat", "dog"), line.replaceAll("cat", "dog"), line.indexOf("cat"));
+print(line.startsWith("the"), line.endsWith("cat"), line.slice(4, 3), "=".repeat(3));
+
+-- Vectors
+Vector3 speed: [6, 0, 8];
+Vector2 east: [1, 0];
+print(speed.distanceSquared(me) < 100, speed.lengthSquared(), speed.limitLength(5));
+print(speed.planeProjection([0, 1, 0]), speed.signedAngleTo(Vector3.forward, Vector3.up), east.signedAngleTo([0, 1]));
+
+-- Rotations
+Rotation facing: [0, 90, 0];
+Rotation tilt: [30, 0, 0];
+Vector3 step: facing * Vector3.forward;
+Rotation both: tilt * facing;
+facing *: Rotation.around(Vector3.up, 45);
+print(step, both, facing.right(), facing.up(), facing.inverse());
+print(facing.lerp(tilt, 0.5), facing.rotateTowards(tilt, 30), facing.angleTo(tilt));
+print(Rotation.between(Vector3.forward, Vector3.right), Rotation.lookAt(me, [0, 0, 5], [1, 0, 0]));
+
+-- Maths
+float closest: Maths.infinity;
+print(Maths.tan(45), Maths.asin(0.5), Maths.acos(0), Maths.atan(1), closest);
+print(Maths.log(8, 2), Maths.log(1), Maths.exp(0), Maths.snap(7.3, 0.5), Maths.snap(speed, 5));
+end

@@ -374,11 +374,19 @@ const atLeast = (cas, want) => {
  * What Cas 0.22 added to Save's tools, which `cas info` doesn't list in their signatures: saving
  * a module and reading one back (decision 172). Said on hover and in the suggestion's help, so
  * `Save.read("game", Game)` is known while typing; and for `Json.write` (Cas 0.36), what it leaves
- * out of a module. "" for other tools, or an older Cas.
+ * out of a module. Cas 0.38's sum, min and max on an array list a rule in their signature that can
+ * be left out, so that's said too, and convert says it's what other languages call map.
+ * "" for other tools, or an older Cas.
  */
 export function toolNote(tool, cas) {
   // Json (Cas 0.36): its help says what read does with text that doesn't fit; write's leaves out what isn't written.
   if (tool?.type === "Json" && tool.box && tool.name === "write") return "A module is written as its public fields, `\"state\"` first: private and static fields are left out, and a field holding another module is written as `null`.";
+  if (tool?.type === "Array" && !tool.box && atLeast(cas, "0.38.0")) {
+    if (tool.name === "sum") return "The rule can be left out: `scores.sum()` adds up the numbers themselves, and `units.sum(Unit u => u.cost)` what the rule gives.";
+    if (tool.name === "min" || tool.name === "max") return `The rule can be left out: \`scores.${tool.name}()\` is the ${tool.name === "min" ? "smallest" : "largest"} number, and \`units.${tool.name}(Unit u => u.at.distanceSquared(me))\` the ${tool.name === "min" ? "nearest" : "furthest"} unit itself.`;
+    if (tool.name === "convert") return "What other languages call `map`: `units.convert(Unit u => u.at)` is every unit's place.";
+    return "";
+  }
   if (tool?.type !== "Save" || !tool.box || !atLeast(cas, "0.22.0")) return "";
   if (tool.name === "read" && !/,/.test(tool.signature)) return "A module comes back too: `Hero h: Save.read(\"hero\");` makes a new Hero with the saved values, without running its `init` or `enter`. `Save.read(\"game\", Game);` puts a save back into a module already made (a single module, or any you have), and a missing save changes nothing.";
   if (tool.name === "write") return "A module can be saved: its fields (private and locked ones too, not static ones), its parts and its state's option. A field holding another module comes back as `nothing`, and an array of modules empty (`cas check` names each with a hint). An array with a module as a key can't be saved.";
