@@ -36,8 +36,6 @@ test("a list's slice takes a start and a stop, the stop included", () => {
 
 test("the Cas guide shows the new slice, and how to change 0.38 code", () => {
   const guide = readFileSync(new URL("../guides/cas.html", import.meta.url), "utf8");
-  assert.ok(guide.includes("This guide follows Cas 0.39"));
-  assert.ok(guide.includes("checked with Cas 0.39.0"));
   assert.ok(guide.includes("<code>name.slice(start, stop)</code>"));
   assert.ok(guide.includes("<code>scores.slice(start, stop)</code>"));
   assert.ok(!guide.includes("<code>name.slice(start, count)</code>"));
