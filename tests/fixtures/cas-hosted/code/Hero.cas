@@ -1,0 +1,15 @@
+import Input, Tag from "game";
+
+export module Hero {
+    -- How fast it walks, in units a second.
+    float speed: 5;
+
+    link entity.Landed: landed;
+    method landed() {
+        entity.position: Input.pointer() * speed;
+        is entity.parent.hasTag(Tag.Enemy)? then {
+            print("carried");
+        }
+    }
+}
+end

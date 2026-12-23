@@ -1,0 +1,4 @@
+import all from "code/Hero";
+import all from "code/Door";
+import all from "enemies/slime.centity";
+end

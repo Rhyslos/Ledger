@@ -1,0 +1,21 @@
+-- The game's tags, as named in Project settings › Tags.
+export state Tag = [Enemy, Coin];
+
+-- The entity a module is put on: every module's `entity`.
+export module Entity {
+    -- Sent as a move comes down onto the ground.
+    event Landed();
+    -- Where it is, in units; relative to its parent, if it has one.
+    Vector2 position: [0, 0];
+    -- The entity it's a child of, or nothing.
+    Entity parent: nothing;
+    -- Whether it has this tag.
+    method bool hasTag(Tag tag) { return false; }
+}
+
+-- What the player presses, pushes and points at.
+export single module Input {
+    -- Where the mouse points, in the world.
+    method Vector2 pointer() { return [0, 0]; }
+}
+end

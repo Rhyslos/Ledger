@@ -15,8 +15,9 @@ import {
   definitionMarkdown, toolMarkdown, resolveChain, dotSuggestions, namesHere, toolAfter, renameProblem, renamePlaces,
   describe, parseFormatMistakes, blueprintSuggestions, selfMarkdown, moduleAt, typedMistakes, loopKeyNote, keyMarkdown,
   keySuggestions, saveIntoSuggestions, newSuggestions, regivenAt, regivenMarkdown, addTypeParams, typeParamAt,
-  typeParamMarkdown, sharedNames, importTarget, filledTypesIn, generatorSuggestions, typeWordMarkdown, optionSuggestions,
+  typeParamMarkdown, sharedNames, aboutOf, importTarget, filledTypesIn, generatorSuggestions, typeWordMarkdown, optionSuggestions,
 } from "./casinfo.js";
+import { CAS_HOST, hostField, hostFieldMarkdown, hostRenameProblem } from "./cashost.js";
 
 const PAUSE = 400; // after typing stops, ms
 const FORMAT_SOURCE = "cas format";
@@ -62,12 +63,12 @@ export function initCasNav(app, formatters) {
   const running = new Map(); // path -> { doc, promise }
   const timers = new Map();
 
-  async function runInfo(root, rel, text) {
+  async function runInfo(root, rel, text, host = null) {
     const args = text == null ? ["info", rel] : ["info", "--stdin", rel];
     const r = await invoke("run_capture", { cwd: root, program: app.casProgram(), args, input: text ?? undefined, timeoutMs: 15000 }).catch((e) => ({ code: -1, out: "", err: String(e) }));
     const info = parseCasInfo(r.out);
     if (!info && isOldCasAnswer(r.err + r.out)) support.set(app.casProgram(), Promise.resolve("old"));
-    if (info) await withTypeParams(info, root, rel, text);
+    if (info) { info.host = host; await withTypeParams(info, root, rel, text); }
     return info;
   }
   // Modules that take a type (Cas 0.25): cas info doesn't say what a module takes, so each
@@ -99,11 +100,11 @@ export function initCasNav(app, formatters) {
     if (r && r.doc === doc) return r.promise;
     if ((await casSupport()) !== "ok") return null;
     const promise = (async () => {
-      const { root, main } = await app.casProjectOf(path);
+      const { root, main, host } = await app.casProjectOf(path);
       const rel = casRel(root, path);
-      const info = await runInfo(root, rel, doc.toString());
+      const info = await runInfo(root, rel, doc.toString(), host);
       if (!info) return null;
-      const entry = { doc, info, root, main, rel };
+      const entry = { doc, info, root, main, rel, host };
       // A newer text may have been asked about meanwhile; keep the newest.
       if (S.bufs.get(path)?.state.doc === doc || !cache.has(path)) cache.set(path, entry);
       showTyped(path, entry);
@@ -164,7 +165,7 @@ export function initCasNav(app, formatters) {
   /** The project's main.cas as Cas reads it from the disk, for uses in files the open one doesn't import. */
   async function mainInfo(entry, path) {
     if (!entry.main || norm(entry.main) === norm(path)) return null;
-    return runInfo(entry.root, casRel(entry.root, entry.main), null);
+    return runInfo(entry.root, casRel(entry.root, entry.main), null, entry.host);
   }
 
   // ---------- places ----------
@@ -217,7 +218,14 @@ export function initCasNav(app, formatters) {
     if (word === "Spring" || word === "Tween") return /^\s*\./.test(rest) ? null : word;
     return word === "Random" && /^\s+[A-Za-z_]/.test(rest) ? word : null;
   };
+  /** The field the program running the game gives every module (`entity`), when it's the word at `pos`. */
+  const hostFieldAt = (entry, pos) => {
+    const w = wordRange(entry.doc, pos);
+    return w && entry.doc.sliceString(w.from - 1, w.from) !== "." ? hostField(entry.info, entry.doc.sliceString(w.from, w.to)) : null;
+  };
   const notAName = (entry, path, pos) => {
+    const given = hostFieldAt(entry, pos);
+    if (given) return `\`${given.name}\` is given to every module by ${entry.host.program}, so it's written nowhere in your files and can't be renamed. F12 on it goes to what it is.`;
     if (isSelfAt(entry.doc, pos)) return "`self` is one of Cas's own words, the module whose code is running, not a name your program defines, so it can't be renamed. F12 on it goes to that module.";
     const tool = toolHere(entry, path, pos);
     return tool ? `\`${tool.name}\` is one of Cas's own tools, so there's no definition of it in your files. Hover it (or press Ctrl K) to see what it does.`
@@ -232,7 +240,13 @@ export function initCasNav(app, formatters) {
     return list.filter((e) => e.is_dir).map((e) => e.name);
   }
   /** The file `import … from "name"` brings in, from the project folder (importTarget), when it's there. */
-  async function importFile(root, path, name) {
+  async function importFile(root, path, name, host = null) {
+    // The library of the program that runs the game, or code it keeps there itself.
+    if (host) {
+      const theirs = `${CAS_HOST}/${String(name).replace(/\\/g, "/")}.cas`;
+      const [there] = await invoke("file_stats", { paths: [join(root, theirs)] }).catch(() => [null]);
+      if (there != null && !/(^|\/)\.\.(\/|$)/.test(theirs)) return theirs;
+    }
     const libs = new Set(await libraryNames(root));
     const target = importTarget(name, casRel(root, path), (n) => libs.has(n));
     if (!target) return null;
@@ -255,8 +269,8 @@ export function initCasNav(app, formatters) {
     const at = pos ?? (b && (app.view.state === b.state ? app.view.state.selection.main.head : b.state.selection.main.head));
     const name = b && at != null ? importNameAt(b.state.doc, at) : null;
     if (name) {
-      const { root } = await app.casProjectOf(path);
-      const target = await importFile(root, path, name);
+      const { root, host } = await app.casProjectOf(path);
+      const target = await importFile(root, path, name, host);
       if (target) { await app.openFile(norm(join(root, target))); return; }
       app.toast(`There's no library or file called ${name} here. A library goes in this game's libraries/ folder, as libraries/${name}/main.cas.`, 7000);
       return;
@@ -264,7 +278,9 @@ export function initCasNav(app, formatters) {
     const r = await hitAt(path, pos, true);
     if (!r) return;
     // F12 on `self` goes to the module it is.
-    const self = !r.hit && isSelfAt(r.entry.doc, r.pos) ? moduleAt(r.entry.info, r.entry.rel, r.line) : null;
+    const given = !r.hit ? hostFieldAt(r.entry, r.pos) : null;
+    const self = given ? r.entry.info.definitions.find((d) => d.kind === "module" && d.name === given.type && d.inside == null) ?? null
+      : !r.hit && isSelfAt(r.entry.doc, r.pos) ? moduleAt(r.entry.info, r.entry.rel, r.line) : null;
     if (!r.hit && !self) { app.toast(notAName(r.entry, path, r.pos).replace(/`/g, ""), 5000); return; }
     const d = r.hit?.def ?? self, file = abs(r.entry, d.file);
     const lines = await linesOf(file);
@@ -300,6 +316,8 @@ export function initCasNav(app, formatters) {
     if (!r) return;
     if (!r.hit) { app.toast(notAName(r.entry, path, r.pos).replace(/`/g, ""), 5000); return; }
     const old = r.hit.def;
+    const theirs = hostRenameProblem(r.entry.info, old, []);
+    if (theirs) { app.toast(theirs, 7000); return; }
     const to = (await app.promptText(`Rename ${describe(old)} everywhere`, old.name))?.trim();
     if (!to || to === old.name) return;
     // Renaming across files reads the other files from the disk, so unsaved changes in them come first.
@@ -324,7 +342,10 @@ export function initCasNav(app, formatters) {
     if (problem) { app.toast(problem.replace(/`/g, ""), 9000); return; }
     const changes = {};
     let count = 0;
-    for (const [file, places] of renamePlaces(infos, def)) {
+    const writes = [...renamePlaces(infos, def)];
+    const kept = hostRenameProblem(r.entry.info, def, writes.map(([file]) => file));
+    if (kept) { app.toast(kept, 8000); return; }
+    for (const [file, places] of writes) {
       const p = abs(r.entry, file), lines = await linesOf(p);
       const edits = [];
       for (const x of places) {
@@ -343,7 +364,7 @@ export function initCasNav(app, formatters) {
     const n = await app.applyWorkspaceEdit({ changes });
     if (!n) return;
     cache.clear();
-    app.toast(`Renamed ${def.name} to ${to}: ${count} place${count === 1 ? "" : "s"} in ${n} file${n === 1 ? "" : "s"}. Ctrl Z undoes it in each file; files that weren't open were saved.`, 6000);
+    app.toast(`Renamed ${def.name} to ${to}: ${count} place${count === 1 ? "" : "s"} in ${n} file${n === 1 ? "" : "s"}. Ctrl Z undoes it in each file; files that weren't open were saved.${r.entry.host && ["module", "field"].includes(def.kind) ? ` Entities already using ${def.name} in ${r.entry.host.program} keep its old name: its Problems list says which.` : ""}`, r.entry.host ? 9000 : 6000);
   }
 
   // ---------- hover and Ctrl K ----------
@@ -404,6 +425,8 @@ export function initCasNav(app, formatters) {
       return definitionMarkdown(entry.info, d) + (note ? "\n\n" + note : "") + filledNote(entry, hit, pos);
     }
     if (isSelfAt(entry.doc, pos)) return selfMarkdown(entry.info, entry.rel, line);
+    const given = hostFieldAt(entry, pos);
+    if (given) return hostFieldMarkdown(entry.info, given);
     // A type a module takes (Cas 0.25): T in module Pool(T), and all through Pool's body.
     const w = wordRange(entry.doc, pos);
     const param = w && typeParamAt(entry.info, entry.rel, line, entry.doc.sliceString(w.from, w.to));
@@ -455,7 +478,7 @@ export function initCasNav(app, formatters) {
       const first = { line: line.number, column: letterCol(line.text, match.from - line.from) };
       // The info may be from a moment ago: the chain's first name is followed only when it's still where it was.
       const fresh = entry.doc === ctx.state.doc ? first : null;
-      return dotSuggestions(resolveChain(entry.info, entry.rel, line.number, chainText.split("."), fresh));
+      return dotSuggestions(resolveChain(entry.info, entry.rel, line.number, chainText.split("."), fresh), entry.info);
     },
     async blueprints(ctx, match) {
       const path = pathOfState(ctx.state);
@@ -510,19 +533,20 @@ export function initCasNav(app, formatters) {
     async libraries(ctx) {
       const path = pathOfState(ctx.state);
       if (!path) return null;
-      const { root } = await app.casProjectOf(path);
+      const { root, host } = await app.casProjectOf(path);
       const own = /^libraries\/([^/]+)\//.exec(casRel(root, path))?.[1];
-      return (await libraryNames(root)).filter((n) => n !== own).map((n) => ({ label: n, detail: "library", kind: "module", info: `libraries/${n}/: what its main.cas exports`, insert: n }));
+      const theirs = host ? [{ label: host.library, detail: `${host.program}'s library`, kind: "module", info: `Everything ${host.program} gives this game's code`, insert: host.library }] : [];
+      return [...theirs, ...(await libraryNames(root)).filter((n) => n !== own).map((n) => ({ label: n, detail: "library", kind: "module", info: `libraries/${n}/: what its main.cas exports`, insert: n }))];
     },
     // After `import ` in `import … from "cas-kit";`: what that library (or file) shares.
     async shared(ctx, name) {
       const path = pathOfState(ctx.state);
       if (!path || (await casSupport()) !== "ok") return null;
-      const { root } = await app.casProjectOf(path);
-      const target = await importFile(root, path, name);
+      const { root, host } = await app.casProjectOf(path);
+      const target = await importFile(root, path, name, host);
       if (!target) return null;
       const key = norm(join(root, target));
-      if (!shared.has(key)) shared.set(key, runInfo(root, target, null).then((info) => sharedNames(info, target)).catch(() => null));
+      if (!shared.has(key)) shared.set(key, runInfo(root, target, null, host).then((info) => sharedNames(info, target)).catch(() => null));
       const r = await shared.get(key);
       if (!r) shared.delete(key);
       return r;
@@ -532,7 +556,9 @@ export function initCasNav(app, formatters) {
       if (!path || (await casSupport()) !== "ok") return null;
       const entry = await quickInfo(path);
       if (!entry) return null;
-      return namesHere(entry.info, entry.rel, ctx.state.doc.lineAt(ctx.pos).number).map((d) => ({ label: d.name, detail: d.type, kind: d.kind }));
+      const line = ctx.state.doc.lineAt(ctx.pos).number, here = moduleAt(entry.info, entry.rel, line);
+      const given = here && here.single !== true ? (entry.host?.fields ?? []).map((f) => ({ label: f.name, detail: f.type, kind: "field", info: `Given to every module by ${entry.host.program}` })) : [];
+      return [...given, ...namesHere(entry.info, entry.rel, line).map((d) => ({ label: d.name, detail: d.type, kind: d.kind, info: aboutOf(d) }))];
     },
   });
   /** The open file an editor state belongs to (either pane). */
@@ -588,6 +614,11 @@ export function initCasNav(app, formatters) {
   app.casNav = {
     handles: isCas,
     definition, references, rename, info,
+    /** What cas said before may be out of date (the program running a game wrote its library again): ask afresh. */
+    forget() {
+      cache.clear(); diskLines.clear(); shared.clear();
+      for (const [p, b] of S.bufs) if (isCas(b)) schedule(p, 0);
+    },
   };
   return app.casNav;
 }

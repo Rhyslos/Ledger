@@ -15,6 +15,7 @@ import { casVersion, compareVersions } from "./cas.js";
 import { ansiToHtml } from "./ansi.js";
 import { norm } from "./lsp.js";
 import { dotOf } from "./langs.js";
+import { hostRuns } from "./cashost.js";
 import { followBottom } from "./follow.js";
 
 const isWin = navigator.userAgent.includes("Windows");
@@ -230,7 +231,8 @@ export function initDebugger(app) {
   /** Cas: the project's main.cas (or the open file), as Run starts it, with `cas run --debug`. */
   async function debugCas() {
     const file = S.active;
-    const { root, main } = await app.casProjectOf(file);
+    const { root, main, host } = await app.casProjectOf(file);
+    if (host) { app.toast(hostRuns(host), 7000); return; }
     if (!(await app.haveCas())) return;
     const prog = app.casProgram();
     const r = await invoke("run_capture", { cwd: ".", program: prog, args: ["--version"], timeoutMs: 10000 }).catch(() => null);

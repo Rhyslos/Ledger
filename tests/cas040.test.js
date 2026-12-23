@@ -7,9 +7,9 @@ import { readFileSync } from "node:fs";
 
 const guide = readFileSync(new URL("../guides/cas.html", import.meta.url), "utf8");
 
-test("the Cas guide follows Cas 0.40, checked with 0.40.0", () => {
-  assert.ok(guide.includes("This guide follows Cas 0.40"));
-  assert.ok(guide.includes("checked with Cas 0.40.0"));
+test("the Cas guide follows Cas 0.41, checked with 0.41.0", () => {
+  assert.ok(guide.includes("This guide follows Cas 0.41"));
+  assert.ok(guide.includes("checked with Cas 0.41.0"));
 });
 
 test("the Cas guide says names like timer are free", () => {
