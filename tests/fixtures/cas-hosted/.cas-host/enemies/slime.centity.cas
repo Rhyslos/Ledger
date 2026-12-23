@@ -1,0 +1,6 @@
+import Hero from "code/Hero";
+
+export module Slime {
+    Hero target: nothing;
+}
+end

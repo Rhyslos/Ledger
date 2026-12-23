@@ -55,6 +55,7 @@ import { ansiToHtml, esc } from "./ansi.js";
 import { LANGS, langOf, dotOf, fenceLanguage } from "./langs.js";
 import { Keymap, keyString } from "./keys.js";
 import { settings, DEFAULTS, loadSettings, setSetting, initSettings, settingsHtml, applySettingsFind, wireSettings, isRecording, refreshSettingsTools, openInBrowser, browserApp, INSTALLS, INSTALL_FOR, installTool, findCas, casProgram } from "./settings.js";
+import { CAS_HOST_FILE, CAS_HOST, CAS_HOST_FROM, casHostUpdate, parseCasHost, isHostFile, hostRuns } from "./cashost.js";
 import { casFolders, casRoot, casLibraryFolder, casRel, parseCasCheck, casSeverity, casCheckSummary, CAS_MISSING, casVersion, compareVersions, casColourSet } from "./cas.js";
 import { CasRun, casStrict, reloadNotice, reloadReport, reloadFiles, CAS_RELOAD_FROM, CAS_RELOAD_UPDATE, CAS_NOTHING_RUNNING } from "./casreload.js";
 import { APP_NAME } from "./app.js";
@@ -1212,7 +1213,7 @@ function makeBuffer(path, text, opts = {}) {
   b.bom = text.startsWith("\uFEFF");
   if (b.bom) text = text.slice(1);
   Object.assign(b, eolOf(text));
-  b.ro = !!opts.virtual || (!isUnder(path, S.root) && TOOLCHAIN.test(path));
+  b.ro = !!opts.virtual || isHostFile(path) || (!isUnder(path, S.root) && TOOLCHAIN.test(path));
   b.saved = Text.of(text.split(/\r?\n/));
   b.indent = detectIndent(text.length > 2_000_000 ? text.slice(0, 200_000) : text, b.lang === "markdown");
   b.state = EditorState.create({ doc: b.saved, extensions: extensionsFor(path, b) });
@@ -1650,15 +1651,61 @@ saveHooks.push((path, b) => { if (b.lang === "lust") lustCheck(path); if (b.lang
 // info style, and aren't counted as errors.
 // Cas runs from the project folder, the nearest one up with a main.cas (cas's own rule), and
 // names files from there, so clicking a mistake opens the right file.
-const casProjects = new Map(); // a .cas file -> { root, main } (main: the project's main.cas, if it has one)
+// A game another program runs, such as Cascade Engine, is the folder that program left its library
+// in (cashost.js): `host` says who, and `main` is the file there that imports the whole game.
+const casProjects = new Map(); // a .cas file -> { root, main, host } (main: the project's main.cas, if it has one)
+const casHosts = new Map(); // a game's folder -> { when, host }: host.json read, and the time it was written
 async function casProjectOf(path) {
   const file = norm(path), dirs = casFolders(file);
-  const stats = await invoke("file_stats", { paths: dirs.map((d) => join(d, "main.cas")) }).catch(() => []);
-  const root = norm(casRoot(file, (d) => stats[dirs.indexOf(d)] != null));
-  const main = stats[dirs.indexOf(root)] != null ? join(root, "main.cas") : null;
-  const p = { root, main };
+  const stats = await invoke("file_stats", { paths: [...dirs.map((d) => join(d, "main.cas")), ...dirs.map((d) => join(d, CAS_HOST_FILE))] }).catch(() => []);
+  const when = (d) => stats[dirs.length + dirs.indexOf(d)] ?? null;
+  const hosted = dirs.find((d) => when(d) != null);
+  const host = hosted != null ? await casHostOf(hosted, when(hosted)) : null;
+  const root = norm(casRoot(file, (d) => stats[dirs.indexOf(d)] != null, (d) => !!host && d === hosted));
+  const main = host ? (host.whole ? join(root, `${CAS_HOST}/${host.whole}.cas`) : null) : stats[dirs.indexOf(root)] != null ? join(root, "main.cas") : null;
+  const p = { root, main, host };
   casProjects.set(file, p);
   return p;
+}
+/** Who runs the game in `dir`, or null when it can't be read or this Cas is too old to use it (said once). */
+async function casHostOf(dir, when) {
+  if (casHosts.get(dir)?.when !== when) {
+    const host = parseCasHost(await invoke("read_file", { path: join(dir, CAS_HOST_FILE) }).catch(() => ""));
+    casHosts.set(dir, { when, host, times: await casHostTimes(dir, host) });
+  }
+  const { host } = casHosts.get(dir);
+  if (!host || (await casKnowsHosts())) return host;
+  if (casHostSaid !== casProgram()) { casHostSaid = casProgram(); toast(casHostUpdate(host), 9000); }
+  return null;
+}
+let casHostSaid = null, casHostAsked = { prog: null, knows: null };
+function casKnowsHosts() {
+  const prog = casProgram();
+  if (casHostAsked.prog === prog) return casHostAsked.knows;
+  const asked = { prog, knows: casVersionNow().then((v) => {
+    // A missing Cas, or one too old, can be put right in place: ask again in a minute.
+    const ok = !!v && compareVersions(v, CAS_HOST_FROM) >= 0;
+    if (!ok) setTimeout(() => { if (casHostAsked === asked) casHostAsked = { prog: null, knows: null }; }, 60000);
+    return ok || !v;
+  }) };
+  casHostAsked = asked;
+  return asked.knows;
+}
+/** Coming back to Ledger: a host that wrote its library again (a sound added) has the open files looked at afresh. */
+async function casHostsChanged() {
+  let changed = false;
+  for (const [dir, h] of casHosts) {
+    const now = await casHostTimes(dir, h.host);
+    if (now !== h.times) { h.times = now; changed = true; }
+  }
+  if (!changed) return;
+  app.casNav?.forget();
+  for (const [p, b] of S.bufs) if (b.lang === "cas" && !b.virtual && !b.dirty) casCheck(p);
+}
+/** When the host last wrote host.json and its library, as one thing to compare. */
+async function casHostTimes(dir, host) {
+  const files = [CAS_HOST_FILE, ...(host ? [`${CAS_HOST}/${host.library}.cas`] : [])];
+  return JSON.stringify(await invoke("file_stats", { paths: files.map((f) => join(dir, f)) }).catch(() => null));
 }
 // What each check found: the file checked -> Map(file -> its problems). A check speaks for the file
 // it checked and every file it found mistakes in, so older findings about those files are dropped.
@@ -3001,7 +3048,8 @@ async function runAction(action) {
     if (action === "check") return casCheckNow();
     if (action === "test" && keymap.cmds.has("tests.all")) return keymap.cmds.get("tests.all").run();
     if (action === "run") {
-      await casProjectOf(S.active);
+      const { host } = await casProjectOf(S.active);
+      if (host) { toast(hostRuns(host), 7000); return; }
       if (!(await haveCas())) return;
       casRunReloads = await casCanReload();
     }
@@ -3437,6 +3485,7 @@ function applySetting(key) {
   each(settingHooks, key);
 }
 const settingHooks = [];
+settingHooks.push((key) => { if (key === "cas") { casHostAsked = { prog: null, knows: null }; casHostSaid = null; } });
 function applyStatusBar() {
   $("app").classList.toggle("status-top", settings.statusBar === "top");
 }
@@ -4643,7 +4692,7 @@ async function boot() {
   // Coming back to Ledger looks for files changed meanwhile; the whole-folder walk at most every
   // 10 seconds, so Alt-Tabbing in a big repository stays cheap.
   let lastWalk = 0;
-  window.addEventListener("focus", () => { clearTimeout(focusT); focusT = setTimeout(() => { reloadClean(); if (S.root && Date.now() - lastWalk > 10000) { lastWalk = Date.now(); refreshTree(); } }, 150); });
+  window.addEventListener("focus", () => { clearTimeout(focusT); focusT = setTimeout(() => { reloadClean(); casHostsChanged(); if (S.root && Date.now() - lastWalk > 10000) { lastWalk = Date.now(); refreshTree(); } }, 150); });
   setInterval(() => { if (document.hasFocus()) reloadClean(); }, 3000);
   window.addEventListener("blur", () => { if (settings.autoSave === "focus") saveAll(); });
 

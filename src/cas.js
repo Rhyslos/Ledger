@@ -718,10 +718,13 @@ export function casFolders(path) {
 /**
  * A Cas file's project folder: the nearest folder up holding a main.cas, the same rule `cas`
  * itself follows, or the file's own folder when there's none. `hasMain(folder)` says whether a
- * folder holds a main.cas.
+ * folder holds a main.cas. A game another program runs (cashost.js) is the folder that program
+ * left its library in (`hasHost(folder)`), whatever main.cas is inside.
  */
-export function casRoot(path, hasMain) {
+export function casRoot(path, hasMain, hasHost = () => false) {
   const dirs = casFolders(path);
+  const hosted = dirs.find(hasHost);
+  if (hosted != null) return hosted;
   const found = dirs.find(hasMain);
   if (found == null) return dirs[0] ?? ".";
   // A library (Cas 0.25) has its own main.cas, but a file of one inside a game's `libraries/`

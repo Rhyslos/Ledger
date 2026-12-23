@@ -1,0 +1,11 @@
+{
+  "about": "Written by Cascade Engine so that Cas knows its library here. Changes to this folder are written over.",
+  "format": 1,
+  "program": "Cascade Engine",
+  "library": "game",
+  "fields": [{"name": "entity", "type": "Entity"}],
+  "whole": "whole-game",
+  "things": [
+    {"state": "Tag", "add": "Add it in File › Project settings › Tags.", "noneYet": false}
+  ]
+}

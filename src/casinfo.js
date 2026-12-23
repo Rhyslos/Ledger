@@ -8,6 +8,7 @@
 // Lines and columns are counted from 1, as Cas writes them, and a column counts letters, not the
 // UTF-16 units the editor counts in: unitCol and letterCol turn one into the other.
 import { casBlank } from "./cas.js";
+import { hostField, madeByHost } from "./cashost.js";
 
 /** The first Cas with `cas info` and `cas format`. */
 export const CAS_SMART_FROM = "0.14.0";
@@ -274,11 +275,25 @@ const abilitiesOf = (def) => (Array.isArray(def.can) ? def.can.filter((x) => typ
 /** Where a definition is and what it belongs to, in words: "Goblin's, in enemies.cas, line 3". */
 export function whereIs(info, def) {
   const owner = def.inside != null ? info.byId.get(def.inside) : null;
+  const host = madeByHost(info, def);
+  if (host) return owner ? `${owner.name}'s, from ${host}` : `From ${host}`;
   return `${owner ? `${owner.name}'s, in ` : "In "}${def.file}, line ${def.line}`;
 }
 
 /** The Markdown shown on hover and on Ctrl K for a name a program defines. */
 export function definitionMarkdown(info, def) {
+  // What the comment right above it says (Cas 0.41): the words the game's author, or an engine, gave it.
+  const about = aboutOf(def);
+  const text = definitionFacts(info, def);
+  if (!about) return text;
+  const i = text.indexOf("\n\n");
+  return text.slice(0, i) + "\n\n" + escapeMd(about).replace(/\n/g, "  \n") + text.slice(i);
+}
+/** What the comment right above a definition says, or "". */
+export const aboutOf = (def) => (typeof def?.about === "string" ? def.about.trim() : "");
+// A comment is plain words, so what Markdown would read as marks (<, *, _, #, [) is shown as written; `code` stays code.
+const escapeMd = (t) => t.split(/(`[^`\n]*`)/).map((part, i) => (i % 2 ? part : part.replace(/[\\<>*_#[\]|~]/g, "\\$&"))).join("");
+function definitionFacts(info, def) {
   const can = abilitiesOf(def);
   const what = [];
   if (can.length) what.push(def.kind === "ability" ? `Builds on ${andList(can)}: it lists their methods too.` : `Can ${andList(can)}: it fits wherever ${can.length === 1 ? "that is" : "one of those is"} asked for.`);
@@ -326,7 +341,7 @@ export function definitionMarkdown(info, def) {
   const gives = /^(?:async\s+)?method\s+(.+?)\(/.exec(type)?.[1];
   const named = [...type.matchAll(new RegExp(`\\b${word}(?:\\(\\w+\\))?\\s+(\\w+)`, "g"))].map((m) => m[1]);
   if (gives && named.some((k) => new RegExp(`\\b${k}\\b`).test(gives))) what.push("Called with a module's name, it gives back that very module (or `nothing`), known before running.");
-  return `\`${summary(def)}\`\n\n${whereIs(info, def)}${def.exported ? " (exported)" : ""}${def.locked ? " (locked: can't be given a new value)" : ""}` +
+  return `\`${summary(def)}\`\n\n${whereIs(info, def)}${def.exported && !madeByHost(info, def) ? " (exported)" : ""}${def.locked ? " (locked: can't be given a new value)" : ""}` +
     (what.length ? "\n\n" + what.join(" ") : "");
 }
 /**
@@ -658,6 +673,8 @@ export function resolveChain(info, file, line, chain, first) {
   d ??= inScope(info, file, line, chain[0])[0] ?? null;
   let cur;
   if (d) cur = HOLDS.has(d.kind) ? { def: d } : { type: d.type };
+  // `entity.` in a game an engine runs: the field it gives every module.
+  else if (hostField(info, chain[0])) cur = { type: hostField(info, chain[0]).type };
   else if (info.tools.some((t) => t.box && t.type === chain[0])) return chain.length === 1 ? { tools: info.tools.filter((t) => t.box && t.type === chain[0]), box: chain[0], cas: info.cas } : null;
   else return null;
   return followChain(info, file, line, cur, chain);
@@ -721,7 +738,7 @@ export function paramNames(sig) {
  * Suggestions for what follows a dot: { label, detail, info, kind, insert } each, where insert is
  * a snippet ("hit(${1:damage})") for methods and plain text for the rest.
  */
-export function dotSuggestions(found) {
+export function dotSuggestions(found, info = null) {
   if (!found) return [];
   const call = (name, sig) => {
     const ps = paramNames(sig);
@@ -731,7 +748,7 @@ export function dotSuggestions(found) {
   if (found.members) {
     return found.members.map((m) => ({
       label: m.name, detail: m.type, kind: m.kind,
-      info: m.from && found.of && m.from !== found.of.name ? `From ${m.from}` : "",
+      info: [aboutOf(m.definition != null ? info?.byId.get(m.definition) : null), m.from && found.of && m.from !== found.of.name ? `From ${m.from}` : ""].filter(Boolean).join("\n"),
       insert: m.kind === "method" ? call(m.name, m.type) : m.name,
     }));
   }
@@ -764,7 +781,8 @@ function chainType(info, file, line, chain, first) {
     let d = first ? nameAt(info, file, first.line, first.column)?.def : null;
     if (d && d.name !== chain[0]) d = null;
     d ??= inScope(info, file, line, chain[0])[0] ?? null;
-    return d && !HOLDS.has(d.kind) && d.kind !== "option" ? d.type ?? null : null;
+    if (!d) return hostField(info, chain[0])?.type ?? null;
+    return !HOLDS.has(d.kind) && d.kind !== "option" ? d.type ?? null : null;
   }
   const found = resolveChain(info, file, line, chain.slice(0, -1), first);
   return found?.members?.find((m) => m.name === chain.at(-1) && m.kind !== "option")?.type ?? null;
@@ -1006,7 +1024,7 @@ export function sharedNames(info, file) {
   file = slash(file);
   const seen = new Set();
   return info.definitions.filter((d) => d.file === file && d.inside == null && d.exported && !seen.has(d.name) && seen.add(d.name))
-    .map((d) => ({ label: d.name, detail: d.type === d.kind ? d.kind : `${d.kind}, ${d.type}`, kind: d.kind, info: "Shared by it", insert: d.name }));
+    .map((d) => ({ label: d.name, detail: d.type === d.kind ? d.kind : `${d.kind}, ${d.type}`, kind: d.kind, info: aboutOf(d) || "Shared by it", insert: d.name }));
 }
 
 /**

@@ -1,0 +1,659 @@
+{
+ "format": 1,
+ "cas": "0.41.0",
+ "file": "code/Hero.cas",
+ "files": [
+  "code/Hero.cas",
+  ".cas-host/game.cas"
+ ],
+ "definitions": [
+  {
+   "id": 0,
+   "name": "Tag",
+   "kind": "state",
+   "type": "state",
+   "file": ".cas-host/game.cas",
+   "line": 2,
+   "column": 14,
+   "endColumn": 17,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 1,
+    "to": 21
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false,
+   "about": "The game's tags, as named in Project settings › Tags.",
+   "members": [
+    {
+     "name": "Enemy",
+     "kind": "option",
+     "type": "Tag",
+     "definition": 1,
+     "from": "Tag"
+    },
+    {
+     "name": "Coin",
+     "kind": "option",
+     "type": "Tag",
+     "definition": 2,
+     "from": "Tag"
+    }
+   ]
+  },
+  {
+   "id": 1,
+   "name": "Enemy",
+   "kind": "option",
+   "type": "Tag",
+   "file": ".cas-host/game.cas",
+   "line": 2,
+   "column": 21,
+   "endColumn": 26,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 1,
+    "to": 21
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Enemy"
+  },
+  {
+   "id": 2,
+   "name": "Coin",
+   "kind": "option",
+   "type": "Tag",
+   "file": ".cas-host/game.cas",
+   "line": 2,
+   "column": 28,
+   "endColumn": 32,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 1,
+    "to": 21
+   },
+   "inside": 0,
+   "exported": false,
+   "locked": false,
+   "path": "Coin"
+  },
+  {
+   "id": 3,
+   "name": "Entity",
+   "kind": "module",
+   "type": "module",
+   "file": ".cas-host/game.cas",
+   "line": 5,
+   "column": 15,
+   "endColumn": 21,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 1,
+    "to": 21
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false,
+   "about": "The entity a module is put on: every module's `entity`.",
+   "members": [
+    {
+     "name": "position",
+     "kind": "field",
+     "type": "Vector2",
+     "definition": 4,
+     "from": "Entity"
+    },
+    {
+     "name": "parent",
+     "kind": "field",
+     "type": "Entity",
+     "definition": 5,
+     "from": "Entity"
+    },
+    {
+     "name": "hasTag",
+     "kind": "method",
+     "type": "method bool(Tag tag)",
+     "definition": 6,
+     "from": "Entity"
+    },
+    {
+     "name": "Landed",
+     "kind": "event",
+     "type": "event()",
+     "definition": 8,
+     "from": "Entity"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "name": "position",
+   "kind": "field",
+   "type": "Vector2",
+   "file": ".cas-host/game.cas",
+   "line": 9,
+   "column": 13,
+   "endColumn": 21,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 5,
+    "to": 14
+   },
+   "inside": 3,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "Vector2",
+    "value": [
+     0.0,
+     0.0
+    ]
+   },
+   "about": "Where it is, in units; relative to its parent, if it has one."
+  },
+  {
+   "id": 5,
+   "name": "parent",
+   "kind": "field",
+   "type": "Entity",
+   "file": ".cas-host/game.cas",
+   "line": 11,
+   "column": 12,
+   "endColumn": 18,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 5,
+    "to": 14
+   },
+   "inside": 3,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "nothing",
+    "value": null
+   },
+   "about": "The entity it's a child of, or nothing."
+  },
+  {
+   "id": 6,
+   "name": "hasTag",
+   "kind": "method",
+   "type": "method bool(Tag tag)",
+   "file": ".cas-host/game.cas",
+   "line": 13,
+   "column": 17,
+   "endColumn": 23,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 5,
+    "to": 14
+   },
+   "inside": 3,
+   "exported": false,
+   "locked": false,
+   "about": "Whether it has this tag."
+  },
+  {
+   "id": 7,
+   "name": "tag",
+   "kind": "parameter",
+   "type": "Tag",
+   "file": ".cas-host/game.cas",
+   "line": 13,
+   "column": 28,
+   "endColumn": 31,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 13,
+    "to": 13
+   },
+   "inside": 6,
+   "exported": false,
+   "locked": false
+  },
+  {
+   "id": 8,
+   "name": "Landed",
+   "kind": "event",
+   "type": "event()",
+   "file": ".cas-host/game.cas",
+   "line": 7,
+   "column": 11,
+   "endColumn": 17,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 5,
+    "to": 14
+   },
+   "inside": 3,
+   "exported": false,
+   "locked": false,
+   "about": "Sent as a move comes down onto the ground."
+  },
+  {
+   "id": 9,
+   "name": "Input",
+   "kind": "module",
+   "type": "module",
+   "file": ".cas-host/game.cas",
+   "line": 17,
+   "column": 22,
+   "endColumn": 27,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 1,
+    "to": 21
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false,
+   "about": "What the player presses, pushes and points at.",
+   "single": true,
+   "members": [
+    {
+     "name": "pointer",
+     "kind": "method",
+     "type": "method Vector2()",
+     "definition": 10,
+     "from": "Input"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "name": "pointer",
+   "kind": "method",
+   "type": "method Vector2()",
+   "file": ".cas-host/game.cas",
+   "line": 19,
+   "column": 20,
+   "endColumn": 27,
+   "visible": {
+    "file": ".cas-host/game.cas",
+    "from": 17,
+    "to": 20
+   },
+   "inside": 9,
+   "exported": false,
+   "locked": false,
+   "about": "Where the mouse points, in the world."
+  },
+  {
+   "id": 11,
+   "name": "Hero",
+   "kind": "module",
+   "type": "module",
+   "file": "code/Hero.cas",
+   "line": 3,
+   "column": 15,
+   "endColumn": 19,
+   "visible": {
+    "file": "code/Hero.cas",
+    "from": 1,
+    "to": 15
+   },
+   "inside": null,
+   "exported": true,
+   "locked": false,
+   "members": [
+    {
+     "name": "speed",
+     "kind": "field",
+     "type": "float",
+     "definition": 12,
+     "from": "Hero"
+    },
+    {
+     "name": "landed",
+     "kind": "method",
+     "type": "method()",
+     "definition": 13,
+     "from": "Hero"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "name": "speed",
+   "kind": "field",
+   "type": "float",
+   "file": "code/Hero.cas",
+   "line": 5,
+   "column": 11,
+   "endColumn": 16,
+   "visible": {
+    "file": "code/Hero.cas",
+    "from": 3,
+    "to": 14
+   },
+   "inside": 11,
+   "exported": false,
+   "locked": false,
+   "start": {
+    "kind": "float",
+    "value": 5.0
+   },
+   "about": "How fast it walks, in units a second."
+  },
+  {
+   "id": 13,
+   "name": "landed",
+   "kind": "method",
+   "type": "method()",
+   "file": "code/Hero.cas",
+   "line": 8,
+   "column": 12,
+   "endColumn": 18,
+   "visible": {
+    "file": "code/Hero.cas",
+    "from": 3,
+    "to": 14
+   },
+   "inside": 11,
+   "exported": false,
+   "locked": false
+  }
+ ],
+ "uses": [
+  {
+   "file": "code/Hero.cas",
+   "line": 1,
+   "column": 8,
+   "length": 5,
+   "definition": 9
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 1,
+   "column": 15,
+   "length": 3,
+   "definition": 0
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 7,
+   "column": 17,
+   "length": 6,
+   "definition": 8
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 7,
+   "column": 25,
+   "length": 6,
+   "definition": 13
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 9,
+   "column": 16,
+   "length": 8,
+   "definition": 4
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 9,
+   "column": 26,
+   "length": 5,
+   "definition": 9
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 9,
+   "column": 32,
+   "length": 7,
+   "definition": 10
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 9,
+   "column": 44,
+   "length": 5,
+   "definition": 12
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 10,
+   "column": 19,
+   "length": 6,
+   "definition": 5
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 10,
+   "column": 26,
+   "length": 6,
+   "definition": 6
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 10,
+   "column": 33,
+   "length": 3,
+   "definition": 0
+  },
+  {
+   "file": "code/Hero.cas",
+   "line": 10,
+   "column": 37,
+   "length": 5,
+   "definition": 1
+  },
+  {
+   "file": ".cas-host/game.cas",
+   "line": 11,
+   "column": 5,
+   "length": 6,
+   "definition": 3
+  },
+  {
+   "file": ".cas-host/game.cas",
+   "line": 13,
+   "column": 24,
+   "length": 3,
+   "definition": 0
+  }
+ ],
+ "links": [
+  {
+   "kind": "link",
+   "event": "Landed",
+   "from": "host",
+   "fromName": "entity",
+   "sender": "Entity",
+   "method": "landed",
+   "receiver": "Hero",
+   "module": "Hero",
+   "file": "code/Hero.cas",
+   "line": 7,
+   "column": 5
+  }
+ ],
+ "mistakes": [],
+ "tools": [
+  {
+   "type": "string",
+   "name": "count",
+   "signature": "method int count()",
+   "help": "how many letters",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "upper",
+   "signature": "method string upper()",
+   "help": "in capitals",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "lower",
+   "signature": "method string lower()",
+   "help": "in small letters",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "contains",
+   "signature": "method bool contains(string part)",
+   "help": "whether that text is in it",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "split",
+   "signature": "method Array(string) split(string between)",
+   "help": "the pieces between each split",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "trim",
+   "signature": "method string trim()",
+   "help": "without spaces at either end",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "int",
+   "signature": "method int int()",
+   "help": "the text read as a whole number, or nothing",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "float",
+   "signature": "method float float()",
+   "help": "the text read as a number, or nothing",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "replace",
+   "signature": "method string replace(string find, string with)",
+   "help": "the first time find is in it replaced with with, as plain text",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "replaceAll",
+   "signature": "method string replaceAll(string find, string with)",
+   "help": "every time find is in it replaced with with, as plain text",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "startsWith",
+   "signature": "method bool startsWith(string start)",
+   "help": "whether it starts with that text",
+   "box": false
+  },
+  {
+   "type": "string",
+   "name": "endsWith",
+   "signature": "method bool endsWith(string ending)",
+   "help": "whether it ends with that text",
+   "box": false
+  }
+ ],
+ "words": {
+  "kept": [
+   "int",
+   "bigInt",
+   "float",
+   "bool",
+   "string",
+   "Array",
+   "key",
+   "Timer",
+   "Cooldown",
+   "Task",
+   "Grid",
+   "Vector2",
+   "Vector3",
+   "Rotation",
+   "Colour",
+   "Color",
+   "Blueprint",
+   "Spring",
+   "Tween",
+   "true",
+   "false",
+   "nothing",
+   "delta",
+   "dt",
+   "print",
+   "end",
+   "lock",
+   "is",
+   "or",
+   "not",
+   "check",
+   "state",
+   "loop",
+   "stop",
+   "skip",
+   "return",
+   "in",
+   "either",
+   "module",
+   "assembly",
+   "method",
+   "new",
+   "like",
+   "destroy",
+   "data",
+   "attach",
+   "update",
+   "enter",
+   "exit",
+   "event",
+   "send",
+   "link",
+   "unlink",
+   "async",
+   "await",
+   "wait",
+   "after",
+   "every",
+   "tween",
+   "try",
+   "assert",
+   "test",
+   "export",
+   "import",
+   "init",
+   "quit",
+   "single",
+   "private",
+   "static",
+   "base",
+   "ability",
+   "self",
+   "Maths",
+   "Random",
+   "Save",
+   "Ease",
+   "Json"
+  ],
+  "inPlace": [
+   "from",
+   "by",
+   "over",
+   "ease",
+   "then",
+   "when",
+   "error",
+   "all",
+   "first",
+   "strict",
+   "can",
+   "group",
+   "has"
+  ]
+ }
+}
