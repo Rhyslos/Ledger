@@ -542,7 +542,7 @@ td pre.code { margin: 0.2em 0; }
 <p><strong>A new name.</strong> Cas is the scripting language for Cascade Engine. It was called Veer until 0.35, when only the name changed: files end in <code>.cas</code> (a game starts from <code>main.cas</code>) and the command is <code>cas</code>. Code written for Veer works as it is once its files are renamed.</p>
 </div>
 <div class="note">
-<p>This guide follows Cas 0.41, which lets Ledger know <a href="#engine-code">an engine's own names</a>, with nothing new to write. 0.40 made names like <code>timer</code> work everywhere. 0.39 changed <a href="#text-tools"><code>slice</code></a> to take where to stop, included: <code>"blåbær".slice(2, 3)</code> is letters 2 and 3, <code>"åb"</code> (see <a href="#slice-039">Changing your code</a>). 0.38 added the missing everyday tools: <a href="#rotations">turning with <code>*</code></a> and more rotation tools, the <a href="#vectors">quick range check</a> and other vector tools, more <a href="#maths-tools">maths</a> (<code>Maths.tan</code>, <code>Maths.log</code>, <code>Maths.snap</code>, <code>Maths.infinity</code>…), more <a href="#text-tools">text tools</a> (<code>replace</code>, <code>slice</code>, <code>indexOf</code>…) and more <a href="#array-tools">array tools</a> (<code>convert</code>, <code>join</code>, <code>sum</code>, <code>min</code> and <code>max</code> with a rule…). 0.37 let game engines give Cas <a href="#engine-work">heavy work to wait for</a>, with nothing new to write. 0.36 added <a href="#json"><code>Json</code></a>: values as JSON text and back, for data files, settings, mods and the web (<code>Json</code> is now one of Cas's words), and <a href="#warnings">warnings</a>, shown when something goes wrong that the code carries on from. 0.35 only gave the language its new name. 0.30 to 0.33 made Cas faster without changing what any program does, and 0.34 added a tool for game engines only, and gave <a href="#vectors">vectors with a part that is nothing</a> a proper message. Before that, 0.29's <a href="#statements">comments over several lines</a> and <a href="#text">text in single quotes</a>, 0.28's <a href="#module">fields written straight in a module</a> (<code>has { }</code> is gone: see <a href="#no-has">Changing your code</a>), 0.27's <a href="#short-options">options written without the state's name</a>, 0.26's game extras (<a href="#spring">smooth following with a <code>Spring</code></a>, <a href="#easing-tool">easing as a tool</a>, <a href="#angles">angles the short way round</a>, <a href="#curves">curves</a>, <a href="#vectors">vector</a> and <a href="#colours">colour</a> extras, <a href="#looping-tweens">tweens that go round again</a>, <a href="#tween-values">a tween kept as a value</a>, <a href="#random">more random tools</a> and <a href="#own-random">random numbers of the game's own</a>; <code>Spring</code> and <code>Tween</code> are now Cas's words, see <a href="#types">Every type</a>), 0.25's <a href="#libraries">libraries</a>, <a href="#typed-modules">modules that take a type</a> and <a href="#number-patterns">number patterns in text</a> (nothing written for 0.24 needs changing), 0.24's <a href="#blueprints">blueprints</a> (called kinds before), 0.23's <a href="#new-blueprint">modules made from a blueprint</a> and <a href="#short-fields">short re-given fields</a>, 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/Cas">Cas's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Cas 0.41.0, and laid out as <code>cas format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
+<p>This guide follows Cas 0.48. 0.44 and 0.48 made <a href="#ready-locks">locks ready for single modules</a>: a <code>lock</code> written out, or worked out from numbers and other such locks (<code>lock int size: tile * 4;</code>), can be used in a single module, and anything else there is a mistake that says why. 0.45 and 0.47 added <a href="#state-from"><code>Item.from</code></a>, which finds an option by its name (<code>Item.from("Oak")</code>) or its place (<code>Item.from(1)</code>), and let <a href="#save">save names</a> have spaces and letters of any language; 0.48 refuses the save names Windows keeps for itself, like <code>con</code>. 0.46 made <a href="#never-runs">a line that never runs</a> after a state change in an <code>enter</code> a mistake. 0.42 and 0.43 were for game engines only, with nothing new to write. 0.41 lets Ledger know <a href="#engine-code">an engine's own names</a>, with nothing new to write. 0.40 made names like <code>timer</code> work everywhere. 0.39 changed <a href="#text-tools"><code>slice</code></a> to take where to stop, included: <code>"blåbær".slice(2, 3)</code> is letters 2 and 3, <code>"åb"</code> (see <a href="#slice-039">Changing your code</a>). 0.38 added the missing everyday tools: <a href="#rotations">turning with <code>*</code></a> and more rotation tools, the <a href="#vectors">quick range check</a> and other vector tools, more <a href="#maths-tools">maths</a> (<code>Maths.tan</code>, <code>Maths.log</code>, <code>Maths.snap</code>, <code>Maths.infinity</code>…), more <a href="#text-tools">text tools</a> (<code>replace</code>, <code>slice</code>, <code>indexOf</code>…) and more <a href="#array-tools">array tools</a> (<code>convert</code>, <code>join</code>, <code>sum</code>, <code>min</code> and <code>max</code> with a rule…). 0.37 let game engines give Cas <a href="#engine-work">heavy work to wait for</a>, with nothing new to write. 0.36 added <a href="#json"><code>Json</code></a>: values as JSON text and back, for data files, settings, mods and the web (<code>Json</code> is now one of Cas's words), and <a href="#warnings">warnings</a>, shown when something goes wrong that the code carries on from. 0.35 only gave the language its new name. 0.30 to 0.33 made Cas faster without changing what any program does, and 0.34 added a tool for game engines only, and gave <a href="#vectors">vectors with a part that is nothing</a> a proper message. Before that, 0.29's <a href="#statements">comments over several lines</a> and <a href="#text">text in single quotes</a>, 0.28's <a href="#module">fields written straight in a module</a> (<code>has { }</code> is gone: see <a href="#no-has">Changing your code</a>), 0.27's <a href="#short-options">options written without the state's name</a>, 0.26's game extras (<a href="#spring">smooth following with a <code>Spring</code></a>, <a href="#easing-tool">easing as a tool</a>, <a href="#angles">angles the short way round</a>, <a href="#curves">curves</a>, <a href="#vectors">vector</a> and <a href="#colours">colour</a> extras, <a href="#looping-tweens">tweens that go round again</a>, <a href="#tween-values">a tween kept as a value</a>, <a href="#random">more random tools</a> and <a href="#own-random">random numbers of the game's own</a>; <code>Spring</code> and <code>Tween</code> are now Cas's words, see <a href="#types">Every type</a>), 0.25's <a href="#libraries">libraries</a>, <a href="#typed-modules">modules that take a type</a> and <a href="#number-patterns">number patterns in text</a> (nothing written for 0.24 needs changing), 0.24's <a href="#blueprints">blueprints</a> (called kinds before), 0.23's <a href="#new-blueprint">modules made from a blueprint</a> and <a href="#short-fields">short re-given fields</a>, 0.22's <code>check</code> on values and with questions, saving modules and modules as keys, 0.21's <code>self</code>, 0.20's hints for a Properties panel, keys that must be there and words freed outside their place, 0.17's <code>single</code>, <code>private</code>, <code>static</code> and <code>base</code>, 0.18's abilities, 0.14's tools for editors, 0.15's debugger and 0.16's changing code while the game runs. The full rulebook is <code>RULEBOOK.md</code> in <a href="https://github.com/Rhyslos/Cas">Cas's own repository</a>; when the two ever differ, the rulebook wins. Every example here was checked with Cas 0.48.0, and laid out as <code>cas format</code> lays it out, and what it shows when it runs is printed under it, headed <strong>Output</strong>. In Ledger, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> and type <strong>Docs</strong> to open this guide again.</p>
 </div>
 
 <h3 id="the-short-version">The short version</h3>
@@ -585,7 +585,7 @@ ada<span class="cas-punct">.</span>hurt<span class="cas-punct">(</span><span cla
 <a href="#start"><strong>Getting started</strong>Install Cas, a first program, mistakes</a>
 <a href="#basics"><strong>The basics</strong><code>int</code> <code>float</code> <code>string</code> <code>bool</code>, <code>--</code> and <code>--[[ ]]</code>, <code>lock</code>, <code>nothing</code></a>
 <a href="#questions"><strong>Questions</strong>which one to use, <code>is … ? then</code>, <code>or</code>, <code>either</code>, <code>??</code>, <code>check lives { when 0 =&gt; … }</code></a>
-<a href="#states"><strong>States</strong><code>state</code>, <code>mood: Busy</code>, <code>check</code> / <code>when</code>, <code>in</code></a>
+<a href="#states"><strong>States</strong><code>state</code>, <code>mood: Busy</code>, <code>Item.from(name)</code>, <code>check</code> / <code>when</code>, <code>in</code></a>
 <a href="#maths"><strong>Maths, text and ranges</strong><code>Maths</code>, <code>"{hp} hp"</code>, <code>'it\'s'</code>, <code>"{gold:000}"</code>, <code>1..6</code></a>
 <a href="#loops"><strong>Loops and methods</strong><code>loop</code>, <code>stop</code>, <code>skip</code>, <code>method</code>, <code>return</code></a>
 <a href="#arrays"><strong>Arrays and grids</strong><code>Array(int)</code>, keys (modules too), <code>get</code>, <code>find</code>, <code>Grid</code></a>
@@ -806,6 +806,7 @@ maxLives<span class="cas-punct">:</span> <span class="cas-value">4</span><span c
 <span class="cas-struct">end</span></code></pre>
 <pre class="code" data-lang="text" data-output data-file="Output"><code>main.cas, line 2: `maxLives` is locked: it keeps the value it starts with. To change it, take `lock` off where it's made (line 1).
 Nothing was run.</code></pre>
+<p>A lock worked out from numbers is ready before anything else, so a <a href="#ready-locks">single module</a> can use it too.</p>
 </section>
 
 <section id="nothing">
@@ -1104,6 +1105,47 @@ print<span class="cas-punct">(</span><span class="cas-state">Busy</span><span cl
 <pre class="code" data-lang="text" data-output data-file="Output"><code>main.cas, line 2: `Busy` is one of `Mood`'s options, but nothing here says which state it's from, so write the state's name in front: `Mood.Busy`. Without it, an option works only where Cas knows the state, like `Mood now: Busy;`.
 Nothing was run.</code></pre>
 <p><strong>Changing your code from 0.26 or older:</strong> nothing needs changing. The one exception is a variable with the same name as an option, used where that state's value goes: Cas can't tell which you mean, and asks you to write the option in full (<code>Mood.Busy</code>) or give the variable another name.</p>
+</section>
+
+<section id="state-from">
+<h3>Finding an option by its name or place: Item.from</h3>
+<p>Sometimes the option comes as text: a name read from a table, a file or something the player typed. <strong><code>Item.from(name)</code> gives the option that text names</strong> (Cas 0.45), or <code>nothing</code> when no option has that name, so <code>??</code> gives one to fall back on:</p>
+<pre class="code" data-lang="cas"><code><span class="cas-state">state</span> <span class="cas-state">Item</span> <span class="cas-punct">=</span> <span class="cas-punct">[</span><span class="cas-state">Oak</span><span class="cas-punct">,</span> <span class="cas-state">Pine</span><span class="cas-punct">,</span> <span class="cas-state">Fruit</span> <span class="cas-punct">[</span><span class="cas-state">Apple</span><span class="cas-punct">,</span> <span class="cas-state">Pear</span><span class="cas-punct">]</span><span class="cas-punct">]</span><span class="cas-punct">;</span>
+
+<span class="cas-type">Array</span><span class="cas-punct">(</span><span class="cas-type">string</span><span class="cas-punct">)</span> names<span class="cas-punct">:</span> <span class="cas-punct">[</span><span class="cas-value">"Pine"</span><span class="cas-punct">,</span> <span class="cas-value">"Fruit.Apple"</span><span class="cas-punct">,</span> <span class="cas-value">"Birch"</span><span class="cas-punct">]</span><span class="cas-punct">;</span>
+<span class="cas-flow">loop</span> <span class="cas-punct">(</span><span class="cas-type">string</span> name <span class="cas-flow">in</span> names<span class="cas-punct">)</span> <span class="cas-punct">{</span>
+    <span class="cas-class">Item</span> found<span class="cas-punct">:</span> <span class="cas-class">Item</span><span class="cas-punct">.</span>from<span class="cas-punct">(</span>name<span class="cas-punct">)</span> <span class="cas-flow">??</span> <span class="cas-state">Oak</span><span class="cas-punct">;</span>
+    print<span class="cas-punct">(</span><span class="cas-value">"</span><span class="cas-punct">{</span>name<span class="cas-punct">}</span><span class="cas-value">: </span><span class="cas-punct">{</span>found<span class="cas-punct">}</span><span class="cas-value">"</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+<span class="cas-punct">}</span>
+<span class="cas-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>Pine: Pine
+Fruit.Apple: Fruit.Apple
+Birch: Oak</code></pre>
+<ul>
+<li><strong>The name is the one shown</strong> when an option is printed, so an option inside another is named by its path: <code>Item.from("Fruit.Apple")</code>. Capitals matter, and a group (like <code>Fruit</code>) is never found, since nothing is ever in a group itself.</li>
+<li><strong>A name written out that no option has</strong> (<code>Item.from("Oka")</code>) is a mistake before running, since it would always be <code>nothing</code>.</li>
+</ul>
+<p><strong>A number gives the option at that place</strong> (Cas 0.47), counted from 0 in the order the options are written, which is the order a loop over the state goes in. An option inside another counts, its group doesn't, and past either end it's <code>nothing</code>:</p>
+<pre class="code" data-lang="cas"><code><span class="cas-state">state</span> <span class="cas-state">Item</span> <span class="cas-punct">=</span> <span class="cas-punct">[</span><span class="cas-state">Oak</span><span class="cas-punct">,</span> <span class="cas-state">Pine</span><span class="cas-punct">,</span> <span class="cas-state">Fruit</span> <span class="cas-punct">[</span><span class="cas-state">Apple</span><span class="cas-punct">,</span> <span class="cas-state">Pear</span><span class="cas-punct">]</span><span class="cas-punct">]</span><span class="cas-punct">;</span>
+
+<span class="cas-flow">loop</span> <span class="cas-punct">(</span><span class="cas-type">int</span> place <span class="cas-flow">in</span> <span class="cas-value">0</span><span class="cas-flow">..</span><span class="cas-value">4</span><span class="cas-punct">)</span> <span class="cas-punct">{</span>
+    print<span class="cas-punct">(</span>place<span class="cas-punct">,</span> <span class="cas-class">Item</span><span class="cas-punct">.</span>from<span class="cas-punct">(</span>place<span class="cas-punct">)</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+<span class="cas-punct">}</span>
+<span class="cas-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>0 Oak
+1 Pine
+2 Fruit.Apple
+3 Fruit.Pear
+4 nothing</code></pre>
+<p>Giving a state text or a number straight away is a mistake, and Cas shows the way with <code>from</code>:</p>
+<pre class="code" data-lang="cas" data-check="mistake"><code><span class="cas-state">state</span> <span class="cas-state">Item</span> <span class="cas-punct">=</span> <span class="cas-punct">[</span><span class="cas-state">Oak</span><span class="cas-punct">,</span> <span class="cas-state">Pine</span><span class="cas-punct">]</span><span class="cas-punct">;</span>
+
+<span class="cas-type">string</span> name<span class="cas-punct">:</span> <span class="cas-value">"Oak"</span><span class="cas-punct">;</span>
+<span class="cas-class">Item</span> item<span class="cas-punct">:</span> name<span class="cas-punct">;</span>
+<span class="cas-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.cas, line 4: `item` is an `Item`, but `name` is text. To find the option it names, write `Item.from(name)`, which is `nothing` if there's none.
+Nothing was run.</code></pre>
+<p>In Ledger, the suggestions after <code>Item.</code> offer the state's options and then <code>from</code>, and resting the mouse on <code>from</code> says what it does.</p>
 </section>
 
 <section id="check">
@@ -2197,7 +2239,7 @@ false</code></pre>
 <li><strong>A field can use the fields above it,</strong> and what's at the top of the file; fields below it are still <code>nothing</code>.</li>
 <li><strong><code>init</code> runs after every field is set,</strong> before the module's links are made and before it comes into its option (its <code>enter</code>). A module has one <code>init</code> at most, and <code>init</code> can't wait.</li>
 <li>A module built on another with <a href="#like"><code>like</code></a> gets the other's <code>init</code>, unless it has its own, which replaces it, as methods do. Its own can run the one it replaced first, with <a href="#base"><code>base.init();</code></a>.</li>
-<li>A <a href="#one-of-a-kind">single module</a> is made before the first line of the file runs, so its starting values can't use the file's variables yet.</li>
+<li>A <a href="#one-of-a-kind">single module</a> is made before the first line of the file runs, so its starting values can't use the file's variables yet, except <a href="#ready-locks">locks worked out from numbers</a>.</li>
 </ul>
 <p><strong>Code that does something never goes straight in a module</strong> (Cas 0.28): only fields, methods and blocks like <code>init</code> and <code>update</code> do. A line of code there is a mistake that shows it moved into <code>init</code>, or, for code that waits, into an <a href="#wait"><code>async</code> method</a>:</p>
 <pre class="code" data-lang="cas" data-check="mistake"><code><span class="cas-struct">module</span> <span class="cas-class">Goblin</span> <span class="cas-punct">{</span>
@@ -2289,6 +2331,56 @@ Nothing was run.</code></pre>
 </table>
 <p>A module that's never made with <code>new</code> and never used by its name is now a template no one makes, so its <code>init</code> and <code>update</code> don't run: add <code>single</code> if it's meant to be there from the start. Names like <code>single</code>, <code>private</code>, <code>static</code>, <code>base</code> and <code>ability</code> are Cas's own words now, so a variable, field, method or module called one of them needs another name. (<code>can</code> was one too, until 0.20 freed it <a href="#freed-words">outside its place</a>.)</p>
 </div>
+</section>
+
+<section id="ready-locks">
+<h3>Locks a single module can use</h3>
+<p>A single module is made before the first line of the file runs, so the file's variables don't have their values yet. <strong>A <code>lock</code> worked out from numbers is the exception</strong> (Cas 0.44 and 0.48): its value can never be anything else, so it's ready from the very start. That's a lock whose value is written out (a number, text without values in it, <code>true</code> or <code>false</code>), or worked out from numbers and other such locks with <code>+</code>, <code>-</code>, <code>*</code>, <code>/</code> and <code>%</code> (brackets and a <code>-</code> in front are fine too). It's handy for sizes and limits that the whole game shares:</p>
+<pre class="code" data-lang="cas"><code><span class="cas-struct">lock</span> <span class="cas-type">int</span> tile<span class="cas-punct">:</span> <span class="cas-value">16</span><span class="cas-punct">;</span>
+<span class="cas-struct">lock</span> <span class="cas-type">int</span> across<span class="cas-punct">:</span> <span class="cas-value">8</span><span class="cas-punct">;</span>
+<span class="cas-struct">lock</span> <span class="cas-type">int</span> width<span class="cas-punct">:</span> tile <span class="cas-punct">*</span> across<span class="cas-punct">;</span>
+
+<span class="cas-struct">single</span> <span class="cas-struct">module</span> <span class="cas-class">Board</span> <span class="cas-punct">{</span>
+    <span class="cas-type">int</span> size<span class="cas-punct">:</span> width<span class="cas-punct">;</span>
+    <span class="cas-type">int</span> edge<span class="cas-punct">:</span> width <span class="cas-punct">-</span> tile<span class="cas-punct">;</span>
+
+    <span class="cas-struct">init</span> <span class="cas-punct">{</span>
+        print<span class="cas-punct">(</span><span class="cas-value">"The board is </span><span class="cas-punct">{</span>size<span class="cas-punct">}</span><span class="cas-value"> wide: </span><span class="cas-punct">{</span>across<span class="cas-punct">}</span><span class="cas-value"> tiles of </span><span class="cas-punct">{</span>tile<span class="cas-punct">}</span><span class="cas-value">"</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+    <span class="cas-punct">}</span>
+<span class="cas-punct">}</span>
+
+print<span class="cas-punct">(</span><span class="cas-class">Board</span><span class="cas-punct">.</span>edge<span class="cas-punct">)</span><span class="cas-punct">;</span>
+<span class="cas-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>The board is 128 wide: 8 tiles of 16
+112</code></pre>
+<ul>
+<li><strong>Where they work:</strong> a single module's starting values, its <code>init</code> and the methods <code>init</code> calls, and the starting values of <a href="#static">static fields</a>.</li>
+<li><strong>The locks can be in other files,</strong> and in any order: each is worked out after the locks it uses. A lock that uses itself, or two that use each other, is never ready.</li>
+<li><strong>Only numbers:</strong> text joined with <code>+</code> (<code>lock string name: "Big " + kind;</code>) isn't ready, and neither is a lock with a method call, a list or an ordinary variable in it.</li>
+<li><strong>Code that runs later can use anything:</strong> <code>update</code>, a method, or a timer, even one started in <code>init</code>.</li>
+<li>A problem working a lock out, like dividing by a lock that's 0, is shown on the lock's own line.</li>
+</ul>
+<p><strong>Anything else is a mistake, found before running,</strong> once for each variable, with the fix. Before Cas 0.44, the field silently held <code>nothing</code>:</p>
+<pre class="code" data-lang="cas" data-check="mistake"><code><span class="cas-type">int</span> most<span class="cas-punct">:</span> <span class="cas-value">99</span><span class="cas-punct">;</span>
+
+<span class="cas-struct">single</span> <span class="cas-struct">module</span> <span class="cas-class">Bag</span> <span class="cas-punct">{</span>
+    <span class="cas-type">int</span> size<span class="cas-punct">:</span> most<span class="cas-punct">;</span>
+<span class="cas-punct">}</span>
+
+<span class="cas-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.cas, line 4: `most` has no value here yet: `Bag` is single, so it's made before the first line of the file runs, and `most` is made on line 1. Make it a field of `Bag` instead (`int most: 99;`), above what uses it, and write `Bag.most` outside `Bag`. Or, if it never changes, write `lock` in front of it where it is: `lock int most: 99;`.
+Nothing was run.</code></pre>
+<p>A lock that uses an ordinary variable isn't ready either, and the message names the variable:</p>
+<pre class="code" data-lang="cas" data-check="mistake"><code><span class="cas-type">int</span> bonus<span class="cas-punct">:</span> <span class="cas-value">1</span><span class="cas-punct">;</span>
+<span class="cas-struct">lock</span> <span class="cas-type">int</span> most<span class="cas-punct">:</span> <span class="cas-value">99</span> <span class="cas-punct">+</span> bonus<span class="cas-punct">;</span>
+
+<span class="cas-struct">single</span> <span class="cas-struct">module</span> <span class="cas-class">Bag</span> <span class="cas-punct">{</span>
+    <span class="cas-type">int</span> size<span class="cas-punct">:</span> most<span class="cas-punct">;</span>
+<span class="cas-punct">}</span>
+
+<span class="cas-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.cas, line 5: `most` has no value here yet: `Bag` is single, so it's made before the first line of the file runs, and `most` is made on line 2. A `lock` is ready by then only when its value is worked out from numbers and other such locks, like `lock int size: tile * 4;`, and `most` uses `bonus`, which isn't a `lock`. Make it a field of `Bag` instead (`lock int most: 99 + bonus;`), above what uses it, and write `Bag.most` outside `Bag`. Or, if `bonus` never changes, write `lock` in front of it too, on line 1.
+Nothing was run.</code></pre>
 </section>
 
 <section id="own-state">
@@ -2397,7 +2489,7 @@ print<span class="cas-punct">(</span><span class="cas-value">"</span><span class
 <li><strong>From outside, it's used with the module's name:</strong> <code>Goblin.count</code>, <code>Goblin.count +: 1;</code>, <code>Goblin.spawnWave(3);</code>. Inside the module's own code, by its name alone, as any field or method is.</li>
 <li><strong>Through one goblin (<code>boss.count</code>) is a mistake,</strong> so it's always plain that the value is shared: "`count` is static: one value shared by every goblin, not kept in each one, so it's used with the module's name: `Goblin.count`."</li>
 <li><strong>A static method has no goblin of its own,</strong> so it can't use one goblin's fields, methods or state by name alone. Give it one to work on: <code>static method heal(Goblin goblin)</code>, then <code>goblin.hp</code>.</li>
-<li><strong>Starting values are worked out as the program starts,</strong> before the first line of the file runs and before single modules are made, so they can't use the file's variables yet.</li>
+<li><strong>Starting values are worked out as the program starts,</strong> before the first line of the file runs and before single modules are made, so they can't use the file's variables yet, except <a href="#ready-locks">locks worked out from numbers</a>.</li>
 <li><strong>A module built on Goblin with <code>like</code> shares Goblin's static parts:</strong> one <code>count</code> for both, so <code>Orc.count</code> is <code>Goblin.count</code>.</li>
 <li>A static field works wherever a field does: with <code>lock</code> and <code>private</code>, in a tween (<code>tween Goblin.speed: 0 over 1;</code>) and in text (<code>"{Goblin.count} goblins"</code>). <code>new Goblin { count: 3 }</code> is a mistake, since <code>new</code> gives one goblin's own fields.</li>
 <li>A single module has no <code>static</code>: there's only one, so everything in it is shared already.</li>
@@ -3531,6 +3623,53 @@ Sheathes sword</code></pre>
 <li><strong>Options inside options:</strong> going from <code>Battle.Melee</code> to <code>Battle.Ranged</code> runs <code>exit Battle.Melee</code> and <code>enter Battle.Ranged</code>, but not <code>exit Battle</code> or <code>enter Battle</code>: the module never left Battle.</li>
 <li>A new module comes into the option it starts in, so its <code>enter</code> runs when it's made (after its <a href="#setup"><code>init</code></a>). <a href="#destroy"><code>destroy</code></a> runs <code>exit</code> for the option it's in, so tidying up happens whichever way it leaves.</li>
 </ul>
+<p id="never-runs"><strong>Changing the state inside an <code>enter</code> ends that <code>enter</code> there,</strong> since the module has left the option it was entering. So a line written after it never runs, and that's a mistake before running (Cas 0.46):</p>
+<pre class="code" data-lang="cas" data-check="mistake"><code><span class="cas-state">state</span> <span class="cas-state">Mood</span> <span class="cas-punct">=</span> <span class="cas-punct">[</span><span class="cas-state">Asleep</span><span class="cas-punct">,</span> <span class="cas-state">Waking</span><span class="cas-punct">,</span> <span class="cas-state">Awake</span><span class="cas-punct">]</span><span class="cas-punct">;</span>
+
+<span class="cas-struct">single</span> <span class="cas-struct">module</span> <span class="cas-class">Cat</span> <span class="cas-punct">{</span>
+    <span class="cas-state">state</span><span class="cas-punct">:</span> <span class="cas-class">Mood</span><span class="cas-punct">.</span><span class="cas-state">Asleep</span><span class="cas-punct">;</span>
+
+    <span class="cas-struct">method</span> <span class="cas-name">wake</span><span class="cas-punct">(</span><span class="cas-punct">)</span> <span class="cas-punct">{</span>
+        <span class="cas-state">state</span><span class="cas-punct">:</span> <span class="cas-state">Waking</span><span class="cas-punct">;</span>
+    <span class="cas-punct">}</span>
+
+    <span class="cas-struct">enter</span> <span class="cas-state">Waking</span> <span class="cas-punct">{</span>
+        <span class="cas-state">state</span><span class="cas-punct">:</span> <span class="cas-state">Awake</span><span class="cas-punct">;</span>
+        print<span class="cas-punct">(</span><span class="cas-value">"Stretches"</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+    <span class="cas-punct">}</span>
+<span class="cas-punct">}</span>
+
+<span class="cas-class">Cat</span><span class="cas-punct">.</span>wake<span class="cas-punct">(</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+<span class="cas-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.cas, line 12: This line never runs: `state: Awake;` above it (line 11) leaves `Waking`, which ends this `enter`. Move it above `state: Awake;`, or put it in `enter Awake { … }`.
+Nothing was run.</code></pre>
+<p>Moving the line above the change, or into the next option's <code>enter</code>, does what was meant:</p>
+<pre class="code" data-lang="cas"><code><span class="cas-state">state</span> <span class="cas-state">Mood</span> <span class="cas-punct">=</span> <span class="cas-punct">[</span><span class="cas-state">Asleep</span><span class="cas-punct">,</span> <span class="cas-state">Waking</span><span class="cas-punct">,</span> <span class="cas-state">Awake</span><span class="cas-punct">]</span><span class="cas-punct">;</span>
+
+<span class="cas-struct">single</span> <span class="cas-struct">module</span> <span class="cas-class">Cat</span> <span class="cas-punct">{</span>
+    <span class="cas-state">state</span><span class="cas-punct">:</span> <span class="cas-class">Mood</span><span class="cas-punct">.</span><span class="cas-state">Asleep</span><span class="cas-punct">;</span>
+
+    <span class="cas-struct">method</span> <span class="cas-name">wake</span><span class="cas-punct">(</span><span class="cas-punct">)</span> <span class="cas-punct">{</span>
+        <span class="cas-state">state</span><span class="cas-punct">:</span> <span class="cas-state">Waking</span><span class="cas-punct">;</span>
+    <span class="cas-punct">}</span>
+
+    <span class="cas-struct">enter</span> <span class="cas-state">Waking</span> <span class="cas-punct">{</span>
+        print<span class="cas-punct">(</span><span class="cas-value">"Stretches"</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+        <span class="cas-state">state</span><span class="cas-punct">:</span> <span class="cas-state">Awake</span><span class="cas-punct">;</span>
+    <span class="cas-punct">}</span>
+
+    <span class="cas-struct">enter</span> <span class="cas-state">Awake</span> <span class="cas-punct">{</span>
+        print<span class="cas-punct">(</span><span class="cas-value">"Looks for breakfast"</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+    <span class="cas-punct">}</span>
+<span class="cas-punct">}</span>
+
+<span class="cas-class">Cat</span><span class="cas-punct">.</span>wake<span class="cas-punct">(</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+print<span class="cas-punct">(</span><span class="cas-class">Cat</span><span class="cas-punct">.</span><span class="cas-state">state</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+<span class="cas-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>Stretches
+Looks for breakfast
+Awake</code></pre>
+<p><strong>Changing your code from 0.45 or older:</strong> such a line never ran, so taking it out or moving it changes nothing a game does.</p>
 </section>
 
 <section id="state-time">
@@ -4404,9 +4543,22 @@ There's a save</code></pre>
 <li><strong>What can be saved:</strong> numbers, text, <code>true</code>/<code>false</code>, vectors, rotations, colours, state options, <a href="#blueprints">blueprints</a> (by their module's name), data blocks, arrays and grids of them, and <a href="#save-modules">modules</a> (Cas 0.22).</li>
 <li><strong>Saves hold values only, never what's happening:</strong> timers, tweens, tasks and waiting code are never saved, so loading a save made in the middle of a cutscene doesn't resume the cutscene.</li>
 <li><strong>Reading a save whose values don't fit</strong> the type it's read as gives <code>nothing</code>, never half a value.</li>
-<li>A save's name is 1 to 64 letters, digits, <code>_</code> and <code>-</code>, and capitals don't matter: <code>"Slot1"</code> and <code>"slot1"</code> are the same save.</li>
+<li><strong>A save's name</strong> is 1 to 64 letters, digits, spaces, <code>_</code> and <code>-</code>, in any language (Cas 0.45), so a player can name their own: <code>"Day 3"</code>, <code>"Åses gård"</code>. Capitals don't matter, in any language: <code>"Slot1"</code> and <code>"slot1"</code> are the same save. A name Windows keeps for itself (<code>con</code>, <code>prn</code>, <code>aux</code>, <code>nul</code>, <code>com1</code> to <code>com9</code>, <code>lpt1</code> to <code>lpt9</code>, whatever the capitals) can't be used, since no file on Windows can have it (Cas 0.48); <code>"console"</code> and <code>"com10"</code> are fine. See <a href="#save-names">Names for saves</a>.</li>
 <li><strong>Where saves go:</strong> <code>cas run</code> keeps each save as a small, readable file in a <code>saves</code> folder in the project folder (<code>saves/slot1.json</code>), so they're easy to find, copy or delete while you make the game. <code>cas test</code> keeps them in memory, so tests never touch your saves.</li>
 </ul>
+<p id="save-names"><strong>Names for saves.</strong> A save's name can have spaces and letters of any language, and capitals don't matter:</p>
+<pre class="code" data-lang="cas"><code><span class="cas-class">Save</span><span class="cas-punct">.</span>write<span class="cas-punct">(</span><span class="cas-value">"Day 3"</span><span class="cas-punct">,</span> <span class="cas-value">120</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+<span class="cas-class">Save</span><span class="cas-punct">.</span>write<span class="cas-punct">(</span><span class="cas-value">"Åses gård"</span><span class="cas-punct">,</span> <span class="cas-value">45</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+<span class="cas-type">int</span> coins<span class="cas-punct">:</span> <span class="cas-class">Save</span><span class="cas-punct">.</span>read<span class="cas-punct">(</span><span class="cas-value">"day 3"</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+<span class="cas-type">int</span> farm<span class="cas-punct">:</span> <span class="cas-class">Save</span><span class="cas-punct">.</span>read<span class="cas-punct">(</span><span class="cas-value">"ÅSES GÅRD"</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+print<span class="cas-punct">(</span>coins<span class="cas-punct">,</span> farm<span class="cas-punct">)</span><span class="cas-punct">;</span>
+<span class="cas-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>120 45</code></pre>
+<p>A name that won't do is a mistake before running when it's written out, and stops the program with the same message when it's worked out while the game runs. Each says why, and shows one that would do:</p>
+<pre class="code" data-lang="cas" data-check="mistake"><code><span class="cas-class">Save</span><span class="cas-punct">.</span>write<span class="cas-punct">(</span><span class="cas-value">"con"</span><span class="cas-punct">,</span> <span class="cas-value">1</span><span class="cas-punct">)</span><span class="cas-punct">;</span>
+<span class="cas-struct">end</span></code></pre>
+<pre class="code" data-lang="text" data-output data-file="Output"><code>main.cas, line 1: "con" is a name Windows keeps for itself, so a save can't use it: no file on Windows can have it. Give it another, like "con1".
+Nothing was run.</code></pre>
 </section>
 
 <section id="save-modules">
