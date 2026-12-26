@@ -67,6 +67,7 @@ export const DEFAULTS = {
   browser: "default",
   browserPath: "",
   livePort: 5500,
+  liveLan: false, // Go Live and dev servers listen on the Wi-Fi too, for a phone
   autoUpdate: true,
   updateOnStart: true, // the small window that checks before Ledger opens (read by splash.rs)
   debugRust: "",
@@ -414,6 +415,7 @@ export function settingsHtml() {
       ${row("Browser", select("sBrowser", "browser", [["default", "Windows default"], ["chrome", "Google Chrome"], ["edge", "Microsoft Edge"], ["firefox", "Firefox"], ["brave", "Brave"], ["custom", "Another program…"]]), "Where Run and Live Server open pages.", "sBrowser")}
       ${row("Browser program", text("sBrowserPath", "browserPath", "C:\\Program Files\\Vivaldi\\Application\\vivaldi.exe"), "Used when Browser is set to Another program. A name on PATH or a full path.", "sBrowserPath")}
       ${row("Live Server port", text("sLivePort", "livePort", "5500", "number", 'min="1024" max="65535"'), "Go Live in the status bar serves the open folder here and reloads the browser when you save. If the port is busy, the next free one is used.", "sLivePort")}
+      ${row("Your phone", check("sLiveLan", "liveLan", "Share on my Wi-Fi"), "Lets a phone or tablet on the same Wi-Fi open Go Live's pages and your dev server (Vite, Next.js and the like), with a QR code to scan. Only devices on the same network can connect; nothing is opened to the internet. On a public Wi-Fi, others on it could connect too, so leave it off there. The first time, Windows may ask whether Ledger may use networks: choose Private networks only.", "sLiveLan")}
     </section>
 
     <section aria-labelledby="sDbg"><h2 id="sDbg">Debugging</h2>

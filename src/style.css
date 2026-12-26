@@ -1058,3 +1058,14 @@ th.db-n { z-index: 2; background: var(--side); }
 .media-doc-icon { display: flex; justify-content: center; }
 .media-doc-icon .fi, .media-doc-icon .dot { width: 56px; height: 56px; margin: 0 0 14px; }
 .media-doc-acts { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+
+/* Open it on your phone: the link to Go Live on the Wi-Fi, with a QR code. */
+.phone { width: min(420px, 100%); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 18px 20px; display: grid; gap: 10px; }
+.phone h2 { margin: 0; font-size: 15px; }
+.phone p { margin: 0; line-height: 1.5; }
+.phone .qr { justify-self: center; width: 200px; height: 200px; background: #fff; border-radius: 8px; padding: 6px; }
+.phone .qr svg { width: 100%; height: 100%; display: block; }
+.phone .link { display: flex; gap: 8px; align-items: center; }
+.phone .link code { flex: 1; user-select: all; padding: 6px 8px; background: var(--panel, var(--side)); border: 1px solid var(--line); border-radius: 6px; overflow-wrap: anywhere; }
+.phone .bar { justify-content: flex-end; }
+

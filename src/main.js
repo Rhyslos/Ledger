@@ -1908,8 +1908,10 @@ async function casApplyNow() {
 }
 
 // ---------- Live Server ----------
-// Serves the open folder on localhost and reloads the page whenever a file in it is saved.
-const live = { port: 0, root: null };
+// Serves the open folder on localhost and reloads the page whenever a file in it is saved. With
+// "Share on my Wi-Fi" (Settings › Web), devices on the same Wi-Fi can open it too; see showPhone.
+const live = { port: 0, root: null, lan: false };
+let devLan = null; // a dev server's link on the Wi-Fi (Vite's "Network: http://192.168…"), for showPhone
 let updater = null;
 let testsUi = null; // the Tests panel (initTests), asked whether Cas's tests are running
 function liveUrl() {
@@ -1933,7 +1935,7 @@ async function startDevLive(P) {
   await runAction("run");
   if (!S.running) devLive = null; // didn't start (restricted mode said no, say)
 }
-async function startLive() {
+async function startLive({ open = true } = {}) {
   if (!S.root) { toast("Open a folder first."); return; }
   const P = await updateCtx().catch(() => null);
   if (P && taskKind(P) === "node" && runScript(P)) {
@@ -1942,16 +1944,18 @@ async function startLive() {
     if (needsDevServer(pkg)) { await startDevLive(P); return; }
   }
   try {
-    live.port = await invoke("live_start", { root: S.root, port: +settings.livePort || 5500 });
+    live.port = await invoke("live_start", { root: S.root, port: +settings.livePort || 5500, lan: !!settings.liveLan });
     live.root = S.root;
+    live.lan = !!settings.liveLan;
   } catch (e) { toast("Live Server couldn't start: " + e, 5000); return; }
   renderStatus();
-  openLive();
+  if (open) openLive();
+  if (live.lan) showPhone();
 }
 async function stopLive(quiet) {
   if (!live.port) return;
   await invoke("live_stop").catch(() => {});
-  live.port = 0; live.root = null;
+  live.port = 0; live.root = null; live.lan = false;
   renderStatus();
   if (!quiet) toast("Live Server stopped.");
 }
@@ -1962,6 +1966,64 @@ function openLive() {
 saveHooks.push((path, b) => {
   if (live.port && isUnder(path, live.root)) invoke("live_reload", { css: b.lang === "css" }).catch(() => {});
 });
+
+// ---------- On your phone ----------
+// The link (and a QR code for the phone's camera) to the page on this computer's Wi-Fi address.
+// Only devices on the same network can open it: Ledger opens nothing on the router.
+async function phoneLinks() {
+  if (devLan) return [devLan];
+  if (!live.port || !live.lan) return [];
+  const rel = liveUrl().replace(/^http:\/\/localhost:\d+\//, "");
+  const addrs = await invoke("lan_addresses").catch(() => []);
+  return addrs.map((a) => `http://${a.ip}:${live.port}/${rel}`);
+}
+async function showPhone() {
+  if (!devLan && !(live.port && live.lan)) {
+    if (!settings.liveLan) { toast("Turn on Share on my Wi-Fi first (Go Live: share on my Wi-Fi, in the command list)."); return; }
+    toast(live.port ? "Go Live again to share it on the Wi-Fi." : "Go Live first, and the link for your phone shows here."); return;
+  }
+  const links = await phoneLinks();
+  $("phoneOv")?.remove();
+  const ov = document.createElement("div");
+  ov.className = "overlay"; ov.id = "phoneOv";
+  const qr = links[0] ? await invoke("qr_svg", { text: links[0] }).catch(() => "") : "";
+  ov.innerHTML = `<div class="phone" role="dialog" aria-modal="true" aria-labelledby="phoneHead">
+    <h2 id="phoneHead">Open it on your phone</h2>
+    ${links.length ? `<div class="qr" aria-hidden="true">${qr.replace(/^<\?xml[^>]*>/, "")}</div>
+    <p>Scan the code with your phone's camera, or type the link. The phone has to be on the same Wi-Fi as this computer.</p>
+    <div class="link"><code id="phoneLink">${esc(links[0])}</code><button class="btn" id="phoneCopy">Copy</button></div>
+    ${links.length > 1 ? `<p class="hint">If that one doesn't open, try ${links.slice(1).map((l) => `<code>${esc(l)}</code>`).join(" or ")}.</p>` : ""}
+    <p class="hint">Only devices on the same network can open it; nothing outside your Wi-Fi can connect. On a public Wi-Fi (a café's), others on it could open it too, so turn sharing off there. The first time, Windows may ask whether Ledger may use networks: choose <b>Private networks</b> only.</p>`
+    : `<p>This computer doesn't seem to be on a network right now. Connect it to your Wi-Fi, then try again.</p>`}
+    <div class="bar"><button class="btn primary" id="phoneClose">Close</button></div>
+  </div>`;
+  document.body.append(ov);
+  const back = document.activeElement;
+  const close = () => { ov.remove(); if (back?.focus && document.contains(back)) back.focus({ preventScroll: true }); };
+  ov.addEventListener("mousedown", (e) => { if (e.target === ov) close(); });
+  ov.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } });
+  ov.querySelector("#phoneClose").onclick = close;
+  const copy = ov.querySelector("#phoneCopy");
+  if (copy) copy.onclick = () => navigator.clipboard.writeText(links[0]).then(() => { copy.textContent = "Copied"; }, () => toast("Couldn't copy the link."));
+  ov.querySelector("#phoneClose").focus();
+}
+async function toggleLan() {
+  setSetting("liveLan", !settings.liveLan);
+  toast(settings.liveLan ? "Share on my Wi-Fi is on: Go Live and dev servers can be opened from your phone." : "Share on my Wi-Fi is off: only this computer can open Go Live.", 4500);
+}
+// A dev server started with --host says where it is on the network ("Network: http://192.168.1.23:5173/").
+const DEV_LAN = /https?:\/\/(?:10\.\d+|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d+\.\d+:\d+[^\s"')]*/;
+// How to ask a dev server to listen on the Wi-Fi too, from the command its script runs.
+async function devHostArgs(P) {
+  let pkg = null;
+  try { pkg = JSON.parse(await invoke("read_file", { path: join(P.dir, "package.json") })); } catch { return null; }
+  const cmd = pkg?.scripts?.[runScript(P)] || "";
+  if (/(^|\s)(--host|-H|--hostname)\b/.test(cmd)) return null; // it already says
+  if (/\bnext\b/.test(cmd)) return ["-H", "0.0.0.0"];
+  if (/\bng\s+serve\b/.test(cmd)) return ["--host", "0.0.0.0"];
+  if (/\b(vite|astro|nuxi|nuxt|remix\s+vite:dev|svelte-kit)\b/.test(cmd)) return ["--host"];
+  return null;
+}
 async function saveAll() {
   let ok = true;
   for (const [p, b] of S.bufs) if (b.dirty) ok = (await save(p)) && ok;
@@ -2994,7 +3056,9 @@ function taskSteps(action, P = S.ctx) {
   if (kind === "node") {
     const pm = P.pm || "npm", has = (n) => P.scripts?.includes(n);
     const install = { label: pm + " install", program: pm, args: ["install"], cwd: P.dir };
-    const script = (n, input) => [...(P.needs_install ? [install] : []), { label: `${pm} run ${n}`, program: pm, args: ["run", n], cwd: P.dir, input }];
+    // npm passes what comes after -- to the script; pnpm, yarn and bun pass it as it is.
+    const host = (n) => (P.hostArgs && n === runScript(P) ? (pm === "npm" ? ["--", ...P.hostArgs] : P.hostArgs) : []);
+    const script = (n, input) => [...(P.needs_install ? [install] : []), { label: [pm, "run", n, ...host(n)].join(" "), program: pm, args: ["run", n, ...host(n)], cwd: P.dir, input }];
     if (action === "install") return [install];
     if (action.startsWith("script:")) return script(action.slice(7), true);
     const lint = ["lint", "typecheck", "check"].find(has);
@@ -3042,6 +3106,8 @@ function taskLabel(action) {
 async function runAction(action) {
   if (!S.root) { toast("Open a folder first."); return; }
   const P = await updateCtx();
+  // Share on my Wi-Fi: a dev server is asked to listen on the network too (Vite's --host).
+  if (P && taskKind(P) === "node") P.hostArgs = action === "run" && settings.liveLan ? await devHostArgs(P) : null;
   // Cas: Check fills Problems (no output to read), Test runs through the Tests panel, and Run
   // first finds the project folder and makes sure cas is there.
   if (taskKind(P) === "cas") {
@@ -3249,6 +3315,13 @@ function showLine(line) {
 }
 // Other modules watching program output (build errors, "Now listening on: http://…").
 const outputHooks = [], taskDoneHooks = [];
+// A dev server sharing on the Wi-Fi (see devHostArgs): its link for the phone, while it runs.
+outputHooks.push((text) => {
+  if (!settings.liveLan || !S.running || devLan) return;
+  const m = text.replace(/\x1b\[[0-9;]*m/g, "").match(DEV_LAN);
+  if (m) { devLan = m[0]; renderStatus(); }
+});
+taskDoneHooks.push(() => { if (devLan) { devLan = null; renderStatus(); } });
 // cargo check / build / clippy / test / run: their errors and warnings go to Problems and the
 // editor, so Rust shows them even without rust-analyzer (its own, fresher list wins per file).
 let cargoRun = null, cargoDir = null;
@@ -3350,8 +3423,9 @@ function renderStatus() {
   if (live.port && live.root !== S.root) stopLive(true); // another folder was opened in this window
   lv.hidden = !live.port && !(S.root && (hasAny(/\.html?$/i) || taskKind() === "html"));
   lv.classList.toggle("on", !!live.port);
-  lv.textContent = live.port ? "Port " + live.port : "Go Live";
-  lv.title = live.port ? `Live Server at localhost:${live.port}. Click to stop.` : "Serve this folder and reload the browser on save";
+  lv.textContent = live.port ? "Port " + live.port + (live.lan ? " · Wi-Fi" : "") : "Go Live";
+  lv.title = live.port ? `Live Server at localhost:${live.port}${live.lan ? ", and on your Wi-Fi" : ""}. Click to stop.` : "Serve this folder and reload the browser on save" + (settings.liveLan ? ", on your Wi-Fi too" : "");
+  $("stPhone").hidden = !((live.port && live.lan) || devLan);
   $("stStop").title = "Stop" + k("task.stop");
   const showIn = S.running && S.runInput && S.ptab === "output";
   if ($("stdinForm").hidden === showIn) $("stdinForm").hidden = !showIn;
@@ -3405,6 +3479,7 @@ setInterval(() => {
   }
 }, 1000);
 $("stLive").onclick = () => (live.port ? stopLive() : startLive());
+$("stPhone").onclick = () => showPhone();
 $("stToggle").onclick = () => toggleExplorer();
 $("stSearch").onclick = () => openPalette("files");
 $("stProblems").onclick = () => showPanel("problems", true);
@@ -3468,6 +3543,8 @@ function reconfigureAll() {
   for (const [p, b] of S.bufs) dispatchBuf(p, { effects: cfg.reconfigure(cfgExt(b)) });
 }
 function applySetting(key) {
+  // Sharing on the Wi-Fi turned on or off while Go Live runs: start it again the new way.
+  if (key === "liveLan") { renderStatus(); if (live.port && live.lan !== !!settings.liveLan) stopLive(true).then(() => startLive({ open: false })); }
   if (key === "fileIcons") { renderTree(); renderTabs(); renderPaneHeads(); }
   if ((key === "luaVersion" || key === "luaServer") && started(servers.lua)) startServer("lua");
   if (key === "detectIndent") reconfigureAll();
@@ -3990,6 +4067,8 @@ async function openGuide(name) {
   try { await invoke("open_guide", { name, browser: browserApp() || null }); toast(`The ${GUIDE_NAMES[name]} is opening in your browser.`); }
   catch (e) { toast(`Couldn't open the ${GUIDE_NAMES[name]}: ${e}`, 6000); }
 }
+C("live.lan", "Go Live: share on my Wi-Fi, to open it on your phone (on or off)", [], toggleLan, { alias: "lan network phone mobile host local wifi wireless tablet device" });
+C("live.phone", "Go Live: show the link and QR code for your phone", [], showPhone, { alias: "lan network phone mobile qr wifi tablet device" });
 C("docs.lust", "Docs: Lust language guide (in your browser)", [], () => openGuide("lust"), { alias: "help manual reference syntax documentation guide rulebook how lust" });
 C("cas.reload", "Cas: apply changes to the running game", [], casApplyNow, { alias: "hot reload live code change update running game play cas apply" });
 C("docs.cas", "Docs: Cas language guide (in your browser)", [], () => openGuide("cas"), { alias: "help manual reference syntax documentation guide rulebook how cas learn" });
