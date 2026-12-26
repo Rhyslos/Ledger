@@ -1,0 +1,14 @@
+lock int tile: 16;
+lock int size: tile * 4;
+
+state Item = [Oak, Pine, Fruit [Apple, Pear]];
+
+single module Bag {
+    int slots: size;
+}
+
+string name: "Pine";
+Item found: Item.from(name) ?? Oak;
+Item third: Item.from(2) ?? Oak;
+print(found, third, Bag.slots);
+end

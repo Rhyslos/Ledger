@@ -402,6 +402,8 @@ export function toolNote(tool, cas) {
     if (tool.name === "convert") return "What other languages call `map`: `units.convert(Unit u => u.at)` is every unit's place.";
     return "";
   }
+  // A state's from (Cas 0.45, and a place from 0.47): what to fall back on, and how a path is written.
+  if (tool?.type === "State" && tool.box && tool.name === "from") return "It gives one of that state's options, so `Item.from(name) ?? Oak` has one to fall back on. An option inside another is named by its path (`Item.from(\"Fruit.Apple\")`), and capitals matter. A number counts the options in the order a loop goes in, a group not counted, and past either end it's `nothing`.";
   if (tool?.type !== "Save" || !tool.box || !atLeast(cas, "0.22.0")) return "";
   if (tool.name === "read" && !/,/.test(tool.signature)) return "A module comes back too: `Hero h: Save.read(\"hero\");` makes a new Hero with the saved values, without running its `init` or `enter`. `Save.read(\"game\", Game);` puts a save back into a module already made (a single module, or any you have), and a missing save changes nothing.";
   if (tool.name === "write") return "A module can be saved: its fields (private and locked ones too, not static ones), its parts and its state's option. A field holding another module comes back as `nothing`, and an array of modules empty (`cas check` names each with a hint). An array with a module as a key can't be saved.";
@@ -411,7 +413,7 @@ export function toolNote(tool, cas) {
 /** The Markdown for one of Cas's ready-made tools: its signature and short help (and what `toolNote` adds). */
 export function toolMarkdown(tool, cas) {
   const note = toolNote(tool, cas);
-  const on = tool.box ? tool.type : tool.type === "Random" ? "a game's own Random generator (`Random dice: 42;`), from its own numbers, apart from the shared `Random`" : `any ${tool.type}`;
+  const on = tool.box && tool.type === "State" ? "every state, after its name (`Item.from`)" : tool.box ? tool.type : tool.type === "Random" ? "a game's own Random generator (`Random dice: 42;`), from its own numbers, apart from the shared `Random`" : `any ${tool.type}`;
   return "```cas\n" + tool.signature + "\n```\n\n" + (tool.help ? tool.help[0].toUpperCase() + tool.help.slice(1) + "." : "") +
     (note ? " " + note : "") + `\n\n*Cas's own tool, on ${on}.*`;
 }
@@ -675,7 +677,7 @@ export function resolveChain(info, file, line, chain, first) {
   if (d) cur = HOLDS.has(d.kind) ? { def: d } : { type: d.type };
   // `entity.` in a game an engine runs: the field it gives every module.
   else if (hostField(info, chain[0])) cur = { type: hostField(info, chain[0]).type };
-  else if (info.tools.some((t) => t.box && t.type === chain[0])) return chain.length === 1 ? { tools: info.tools.filter((t) => t.box && t.type === chain[0]), box: chain[0], cas: info.cas } : null;
+  else if (chain[0] !== "State" && info.tools.some((t) => t.box && t.type === chain[0])) return chain.length === 1 ? { tools: info.tools.filter((t) => t.box && t.type === chain[0]), box: chain[0], cas: info.cas } : null;
   else return null;
   return followChain(info, file, line, cur, chain);
 }
@@ -701,7 +703,11 @@ function followChain(info, file, line, cur, chain) {
     cur = { type: tool.signature.replace(new RegExp(`\\s*\\b${name}$`), "") }; // a value: "float x" → float
   }
   // Right after a state's name, only its top options: Mood. offers Calm and Awake, not Awake.Alert.
-  if (cur.def?.kind === "state") return { members: (cur.def.members ?? []).filter((m) => !m.name.includes(".")), of: cur.def };
+  // Then what every state has by its name, as cas info lists it (Cas 0.45's `from`: Item.from("Oak")).
+  if (cur.def?.kind === "state") {
+    const tools = info.tools.filter((t) => t.box && t.type === "State");
+    return { members: (cur.def.members ?? []).filter((m) => !m.name.includes(".")), of: cur.def, ...(tools.length && chain.length === 1 ? { tools, cas: info.cas } : {}) };
+  }
   const here = moduleAt(info, file, line);
   if (cur.def) return { members: reachable(info, cur.def.members ?? [], cur.def, !cur.self, here), of: cur.def };
   const td = typeDef(info, limitAt(info, file, line, cur.type) ?? cur.type);
@@ -745,14 +751,15 @@ export function dotSuggestions(found, info = null) {
     if (ps) return `${name}(${ps.map((p, i) => "${" + (i + 1) + ":" + p + "}").join(", ")})`;
     return /^(async\s+)?method\b/.test(sig) ? `${name}(\${1})` : name;
   };
+  const tools = (found.tools ?? []).map((t) => ({ label: t.name, detail: t.signature, kind: /^(async\s+)?method\b/.test(t.signature) ? "method" : "value", info: [t.help, toolNote(t, found.cas)].filter(Boolean).join(". "), insert: call(t.name, t.signature) }));
   if (found.members) {
-    return found.members.map((m) => ({
+    return [...found.members.map((m) => ({
       label: m.name, detail: m.type, kind: m.kind,
       info: [aboutOf(m.definition != null ? info?.byId.get(m.definition) : null), m.from && found.of && m.from !== found.of.name ? `From ${m.from}` : ""].filter(Boolean).join("\n"),
       insert: m.kind === "method" ? call(m.name, m.type) : m.name,
-    }));
+    })), ...tools];
   }
-  return found.tools.map((t) => ({ label: t.name, detail: t.signature, kind: /^(async\s+)?method\b/.test(t.signature) ? "method" : "value", info: [t.help, toolNote(t, found.cas)].filter(Boolean).join(". "), insert: call(t.name, t.signature) }));
+  return tools;
 }
 
 /** The names a program defines that can be used by name alone at this line: for suggestions anywhere. */
