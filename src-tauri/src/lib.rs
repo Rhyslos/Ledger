@@ -3150,6 +3150,8 @@ pub fn run() {
             db::db_close,
             db::db_stop,
             live::live_start,
+            live::lan_addresses,
+            live::qr_svg,
             live::live_stop,
             live::live_reload,
             js_log,

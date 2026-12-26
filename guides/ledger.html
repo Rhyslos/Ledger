@@ -23,6 +23,7 @@
 <a href="#run"><strong>Run / stop</strong><kbd>F5</kbd> / <kbd>Shift F5</kbd>, input with <kbd>Ctrl I</kbd></a>
 <a href="#red-thread"><strong>Red Thread</strong><kbd>Shift Alt F12</kbd>: follow everywhere it's used</a>
 <a href="#search"><strong>Search in files</strong><kbd>Ctrl Shift F</kbd>, replace with <kbd>Ctrl Shift H</kbd></a>
+<a href="#phone"><strong>On your phone</strong>Share on my Wi-Fi, then scan the QR code</a>
 <a href="#debugging"><strong>Debug</strong><kbd>Shift F9</kbd>, breakpoint <kbd>F9</kbd>, step <kbd>F10</kbd> <kbd>F11</kbd></a>
 <a href="#git"><strong>Git</strong><kbd>Ctrl Shift G</kbd>: stage, commit, push</a>
 <a href="#shortcuts"><strong>Every shortcut</strong>in one place</a>
@@ -406,6 +407,23 @@
 <li>HTML, CSS (SCSS, Less), JavaScript and TypeScript with React: completions, errors and go to definition through the TypeScript, HTML, CSS and JSON servers. Tailwind classes complete with colour swatches.</li>
 <li><code>package.json</code> projects run their <code>dev</code>/<code>start</code> script with <kbd>F5</kbd>; Build, Test and Lint use their scripts. A single <code>.js</code> or <code>.ts</code> file runs with Node. ESLint's problems link to the right file and line.</li>
 <li><strong>Go Live</strong> in the status bar serves the folder and reloads the browser on save (CSS changes swap in without a reload). Settings › Web picks the browser and port.</li>
+</ul>
+</section>
+
+<section id="phone">
+<h3>Checking a page on your phone</h3>
+<p>Go Live and your dev server can be opened from a phone or tablet on the same Wi-Fi, to see how a page looks and feels there. Nothing is opened to the internet: it works only inside your own network.</p>
+<ol class="steps">
+<li>Turn on <strong>Share on my Wi-Fi</strong> in Settings › Web (or run <strong>Go Live: share on my Wi-Fi</strong> from the command list).</li>
+<li>Click <strong>Go Live</strong>, or run a Vite, Next.js, Astro, Nuxt or Angular project with <kbd>F5</kbd>.</li>
+<li>Scan the QR code with your phone's camera, or type the link it shows (like <code>http://192.168.1.23:5500/</code>). <strong>Phone</strong> in the status bar shows it again.</li>
+</ol>
+<ul>
+<li>Saving reloads the page on the phone too.</li>
+<li>Go Live answers only this computer and devices with home-network addresses (192.168…, 10…, 172.16–31…), and only when asked for by address, so a website can't reach it either.</li>
+<li>A dev server is started with <code>--host</code> (Next.js: <code>-H 0.0.0.0</code>) so it listens on the network too.</li>
+<li>The first time, Windows asks whether Ledger may use networks: choose <strong>Private networks</strong> only.</li>
+<li>On a public Wi-Fi (a café's or a school's), others on it could open the page too, so turn sharing off there.</li>
 </ul>
 </section>
 
